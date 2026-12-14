@@ -3,6 +3,7 @@
 
   agent run       --repo PATH --issue "title" [--body TEXT] --repro-test PATH [--model M]
   agent evaluate  [--limit N] [--only ID ...] [--experiment-id ID]
+  agent video     --repo PATH --video FILE [--note TEXT]   bug video -> report -> RED-gated test -> repair
   agent demo      scripted negative-path demo: bad patch -> REGRESSION -> feedback -> fix -> ADMITTED
 
 Existing `python main.py` flags are unaffected.
@@ -66,6 +67,31 @@ def _cmd_run(args: argparse.Namespace) -> int:
     if state.final_status and state.final_status.value == "SETUP_FAILURE":
         print(f"SETUP_FAILURE: {state.final_message}", file=sys.stderr)
     return 0 if state.final_status and state.final_status.value == "ADMITTED" else 1
+
+
+def _cmd_video(args: argparse.Namespace) -> int:
+    from repair.video.frames import VideoError
+    from repair.video.pipeline import repair_from_video, reproduce_from_video
+
+    config = _config(args)
+    try:
+        if args.reproduce_only:
+            vr = reproduce_from_video(os.path.abspath(args.repo), args.video, config, note=args.note or "",
+                                      base_ref=args.base, run_id=args.run_id, printer=print)
+            print(json.dumps({"run_id": vr.run_id, "out_dir": vr.out_dir, "title": vr.report.title,
+                              "reproduced": vr.repro.reproduced}, indent=2))
+            return 0 if vr.repro.reproduced else 1
+        summary = repair_from_video(os.path.abspath(args.repo), args.video, config, note=args.note or "",
+                                    base_ref=args.base, run_id=args.run_id, printer=print,
+                                    reviewer=_interactive_reviewer)
+    except VideoError as exc:
+        print(f"VIDEO_ERROR: {exc}", file=sys.stderr)
+        return 2
+    except LLMError as exc:
+        print(f"LLM_FAILURE: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps({k: summary[k] for k in ("run_id", "out_dir", "reproduced", "final_status", "admitted")}, indent=2))
+    return 0 if summary["admitted"] else 1
 
 
 def _cmd_resume(args: argparse.Namespace) -> int:
@@ -171,6 +197,17 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--experiment-id")
     common(e)
     e.set_defaults(func=_cmd_evaluate)
+
+    v = sub.add_parser("video", help="Repair a bug shown in a screen recording (free models only)")
+    v.add_argument("--repo", required=True)
+    v.add_argument("--video", required=True, help="Screen recording of the bug (.mp4, .mov, .webm, ...)")
+    v.add_argument("--note", default="", help="Optional one-line note from the reporter")
+    v.add_argument("--base", help="Base commit (default: HEAD)")
+    v.add_argument("--run-id")
+    v.add_argument("--reproduce-only", action="store_true",
+                   help="Stop after the RED-gated reproduction test (no repair)")
+    common(v)
+    v.set_defaults(func=_cmd_video)
 
     rs = sub.add_parser("resume", help="Resume a langgraph run (failed, interrupted or awaiting review) by run id")
     rs.add_argument("run_id")

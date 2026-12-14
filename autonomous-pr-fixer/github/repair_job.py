@@ -54,12 +54,24 @@ def main(argv: Optional[List[str]] = None) -> int:
     try:
         with open(spec["repro_test_path"], encoding="utf-8") as f:
             repro = f.read()
-        task = RepairTask(repo_dir=spec["repo_dir"], issue_id=f"#{spec['issue_number']}", title=spec["issue_title"],
-                          body=spec["issue_body"] or spec["issue_title"], reproduction_test=repro,
-                          base_ref=spec["base_sha"], issue_number=int(spec["issue_number"]))
         config = RepairConfig.from_env()
         retrieval = (spec.get("retrieval") or "none").lower()
         config = config.model_copy(update={"retrieval": None if retrieval == "none" else retrieval})
+        if not repro.strip() and spec.get("video_path"):
+            from repair.video.pipeline import reproduce_from_video
+            vr = reproduce_from_video(spec["repo_dir"], spec["video_path"], config, note=spec["issue_body"][:2000],
+                                      base_ref=spec["base_sha"], run_id=f"{spec['run_id']}-video",
+                                      out_root=spec["out_root"])
+            if not vr.repro.reproduced:
+                _write(args.result, {**failure, "final_status": "NOT_REPRODUCED", "failure_code": vr.repro.refusal_code,
+                                     "message": "Cerberus could not write a reproduction test from the bug video "
+                                                f"that the RED gate accepts: {vr.repro.message}"[:1000]})
+                return 1
+            repro = vr.repro.test_code
+            spec["issue_body"] = vr.report.as_issue_body(spec["issue_body"][:2000])
+        task = RepairTask(repo_dir=spec["repo_dir"], issue_id=f"#{spec['issue_number']}", title=spec["issue_title"],
+                          body=spec["issue_body"] or spec["issue_title"], reproduction_test=repro,
+                          base_ref=spec["base_sha"], issue_number=int(spec["issue_number"]))
         result = run_repair(task, config, run_id=spec["run_id"], out_root=spec["out_root"])
     except Exception as exc:
         status = "LLM_FAILURE" if type(exc).__name__ == "LLMError" else "ERROR"

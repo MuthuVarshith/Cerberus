@@ -87,6 +87,20 @@ def extract_reproduction_test(body: str) -> Optional[str]:
     return None
 
 
+# A bug video attached to the issue: GitHub's upload URLs only, never an arbitrary link.
+_VIDEO_URL_RE = re.compile(
+    r"https://(?:github\.com/user-attachments/assets/[0-9a-fA-F-]{36}"
+    r"|github\.com/[\w.-]+/[\w.-]+/assets/\d+/[0-9a-fA-F-]{36}"
+    r"|(?:private-)?user-images\.githubusercontent\.com/[\w./%-]+\.(?:mp4|mov|webm))"
+)
+
+
+def extract_video_url(body: str) -> Optional[str]:
+    """The first bug video uploaded to GitHub in the issue body, or None."""
+    match = _VIDEO_URL_RE.search(body or "")
+    return match.group(0) if match else None
+
+
 def reproduction_test_problem(body: str) -> Optional[str]:
     """Why the issue body does not satisfy the input contract, or None if it does."""
     code = extract_reproduction_test(body)

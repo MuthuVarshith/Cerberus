@@ -43,7 +43,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from github.check_report import check_run_output
 from github.client import GitHubClient
-from github.issue_commands import FIX_LABEL, ISSUE_COMMANDS, TRUSTED_ASSOCIATIONS, parse_command, reproduction_test_problem
+from github.issue_commands import (FIX_LABEL, ISSUE_COMMANDS, TRUSTED_ASSOCIATIONS, extract_video_url, parse_command,
+                                   reproduction_test_problem)
 from github.pr_publisher import _auth_env, redact_secrets
 from github.run_store import RunStore
 from harness.docker_sandbox import ISOLATION_DOCKER, host_unsafe_environment, resolve_isolation
@@ -308,6 +309,8 @@ class CerberusApp:
         if job.kind != "issue_fix":
             return {"status": "queued", "kind": job.kind}, job
         problem = reproduction_test_problem(job.extra.get("issue_body", ""))
+        if problem and extract_video_url(job.extra.get("issue_body", "")):
+            problem = None  # a bug video: Cerberus writes the reproduction test and the RED gate checks it
         if problem:
             from github.issue_service import missing_repro_comment
             return refuse("no reproduction test", missing_repro_comment(problem))

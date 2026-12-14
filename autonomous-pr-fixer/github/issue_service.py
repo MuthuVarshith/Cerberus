@@ -21,7 +21,8 @@ import time
 from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 from github.client import GitHubAPIError, GitHubClient
-from github.issue_commands import REPRO_FORMAT_HELP, extract_reproduction_test, fence, reproduction_test_problem
+from github.issue_commands import (REPRO_FORMAT_HELP, extract_reproduction_test, extract_video_url, fence,
+                                   reproduction_test_problem)
 from github.issue_report import admitted_diff, check_output, render_comment, render_pr_body
 from github.pr_publisher import PRPublisher, redact_secrets
 from harness.docker_sandbox import host_unsafe_environment
@@ -146,9 +147,19 @@ class IssueRepairService:
         else:  # jobs queued before this field existed
             issue = client.get_issue(job.owner, job.repo, job.number)
         problem = reproduction_test_problem(issue.get("body") or "")
-        if problem:
+        video_url = extract_video_url(issue.get("body") or "") if problem else None
+        if problem and not video_url:
             return self._finish(client, job, "error", None, None, None, f"{problem}\n\n{REPRO_FORMAT_HELP}")
         repro = extract_reproduction_test(issue.get("body") or "") or ""
+        video_path = ""
+        if video_url:
+            # No test in the issue, but a bug video: the job writes a reproduction test from it, and that
+            # test must pass the RED gate before any repair starts.
+            from github.video_download import VideoDownloadError, download_video
+            try:
+                video_path = download_video(video_url, os.path.join(app._run_dir(job.run_id), "bug-video.mp4"))
+            except (VideoDownloadError, OSError) as exc:
+                return self._finish(client, job, "error", None, None, None, f"Could not use the bug video: {exc}")
 
         branch = client.get_repo(job.owner, job.repo).get("default_branch", "") if hasattr(client, "get_repo") else ""
         branch = branch or job.extra.get("default_branch") or "main"
@@ -175,6 +186,7 @@ class IssueRepairService:
             json.dump({"run_id": job.run_id, "repo_dir": path, "base_sha": sha, "issue_number": job.number,
                        "issue_title": (issue.get("title") or f"#{job.number}")[:256],
                        "issue_body": (issue.get("body") or "")[:60_000], "repro_test_path": repro_path,
+                       "video_path": video_path,
                        "retrieval": s.retrieval, "out_root": os.path.join(s.data_dir, "repair"),
                        "tmp_dir": os.path.join(s.data_dir, "tmp")}, f)
         argv = [sys.executable, "-m", "github.repair_job", "--spec", spec_path, "--result", result_path]
