@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.1, pluggy-1.6.0 -- /tmp/claude-0/s/261992709222/scratchpad/venv312/bin/python
+rootdir: /home/user/Cerberus
+plugins: langsmith-0.14.4, anyio-4.15.1
+collecting ... collected 4 items
+
+../docs/cerberus-x/probes/test_phase0_probes.py::test_probe_synchronize_on_labeled_pr_skips_permission_check PASSED [ 25%]
+../docs/cerberus-x/probes/test_phase0_probes.py::test_probe_synchronize_bypasses_rate_limits PASSED [ 50%]
+../docs/cerberus-x/probes/test_phase0_probes.py::test_probe_verify_runs_head_at_execution_time_not_at_approval PASSED [ 75%]
+../docs/cerberus-x/probes/test_phase0_probes.py::test_probe_issue_fix_uses_issue_body_at_execution_time PASSED [100%]
+
+============================== 4 passed in 0.20s ===============================

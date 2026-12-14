@@ -1,0 +1,25 @@
+repair/cli.py
+
+
+def _use_project_tempdir() -> None:
+    """Keep sandbox workspaces out of %TEMP%.
+
+    On Windows a temp cleaner deleted a live agent workspace mid-run (files the agent had just
+    read came back NOT_FOUND). Every Sandbox and gate run in this process creates its temporary
+    directories through `tempfile`, so pointing `tempfile.tempdir` at artifacts/tmp moves them
+    without changing harness/. CERBERUS_TMPDIR overrides the location.
+    """
+    root = os.environ.get("CERBERUS_TMPDIR") or os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "artifacts", "tmp")
+    os.makedirs(root, exist_ok=True)
+    tempfile.tempdir = root
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    _load_dotenv()
+    _use_project_tempdir()
+    args = build_parser().parse_args(argv)
+    return args.func(args)
+tests/test_github_app.py:226:def test_repair_is_refused_when_no_patch_source_is_configured(tmp_path):
+tests/test_phase2_generalization.py:249:def test_configured_allowed_paths_restrict_an_existing_change(scenario, tmp_path, _isolated_run_artifacts):
+tests/test_repair_openai_compat.py:164:def test_temperature_and_seed_are_sent_only_when_configured():

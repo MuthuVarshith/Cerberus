@@ -1,0 +1,82 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 672B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.11
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/4] FROM docker.io/library/python:3.11@sha256:540a82a61964e04df689de5f0a278cf15e192b5689df41a252f76b46786c6867
+#4 resolve docker.io/library/python:3.11@sha256:540a82a61964e04df689de5f0a278cf15e192b5689df41a252f76b46786c6867 0.0s done
+#4 DONE 0.1s
+
+#4 [1/4] FROM docker.io/library/python:3.11@sha256:540a82a61964e04df689de5f0a278cf15e192b5689df41a252f76b46786c6867
+#4 extracting sha256:133e21d3e00f3d2179ee10bc16a86f143abd8d09d42089b8b8542a3f01c80448
+#4 extracting sha256:133e21d3e00f3d2179ee10bc16a86f143abd8d09d42089b8b8542a3f01c80448 0.8s done
+#4 DONE 0.9s
+
+#4 [1/4] FROM docker.io/library/python:3.11@sha256:540a82a61964e04df689de5f0a278cf15e192b5689df41a252f76b46786c6867
+#4 extracting sha256:f0be6780dc18eb58a60fabb4c8bedb0c3ea852f4f3c7d199d0dd2ca073068d3c
+#4 extracting sha256:f0be6780dc18eb58a60fabb4c8bedb0c3ea852f4f3c7d199d0dd2ca073068d3c 0.4s done
+#4 DONE 1.3s
+
+#4 [1/4] FROM docker.io/library/python:3.11@sha256:540a82a61964e04df689de5f0a278cf15e192b5689df41a252f76b46786c6867
+#4 extracting sha256:c2acb1a7e2440113768de2c5a81ca8c6c89281a433d4e9f05eecc3082aac2c04
+#4 extracting sha256:c2acb1a7e2440113768de2c5a81ca8c6c89281a433d4e9f05eecc3082aac2c04 1.4s done
+#4 DONE 2.6s
+
+#4 [1/4] FROM docker.io/library/python:3.11@sha256:540a82a61964e04df689de5f0a278cf15e192b5689df41a252f76b46786c6867
+#4 extracting sha256:54a0408b6d3e86504c9cc8cccb51282fdd539a96dddcdd39b4f544e2033ceed1
+#4 extracting sha256:54a0408b6d3e86504c9cc8cccb51282fdd539a96dddcdd39b4f544e2033ceed1 3.8s done
+#4 DONE 6.4s
+
+#4 [1/4] FROM docker.io/library/python:3.11@sha256:540a82a61964e04df689de5f0a278cf15e192b5689df41a252f76b46786c6867
+#4 extracting sha256:dafd90dd5b4bb59608a94c96da9583c1b952a921ae76d5b3c91bb7dd6bead285 0.1s done
+#4 DONE 6.5s
+
+#4 [1/4] FROM docker.io/library/python:3.11@sha256:540a82a61964e04df689de5f0a278cf15e192b5689df41a252f76b46786c6867
+#4 extracting sha256:ac69749d960c84fa31d14cb7b6620344b40e3f8619204f5910309588fadeb2e2
+#4 extracting sha256:ac69749d960c84fa31d14cb7b6620344b40e3f8619204f5910309588fadeb2e2 0.4s done
+#4 DONE 7.0s
+
+#4 [1/4] FROM docker.io/library/python:3.11@sha256:540a82a61964e04df689de5f0a278cf15e192b5689df41a252f76b46786c6867
+#4 extracting sha256:c91c090a63484d35d293dcb0923301b4eeb4d31b262a5a7a9484085fd0368ead done
+#4 DONE 7.0s
+
+#5 [2/4] RUN pip install --no-cache-dir "pytest>=8,<9"
+#5 1.222 WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1018)'))': /simple/pytest/
+#5 1.735 WARNING: Retrying (Retry(total=3, connect=None, read=None, redirect=None, status=None)) after connection broken by 'SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1018)'))': /simple/pytest/
+#5 2.748 WARNING: Retrying (Retry(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1018)'))': /simple/pytest/
+#5 4.758 WARNING: Retrying (Retry(total=1, connect=None, read=None, redirect=None, status=None)) after connection broken by 'SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1018)'))': /simple/pytest/
+#5 8.767 WARNING: Retrying (Retry(total=0, connect=None, read=None, redirect=None, status=None)) after connection broken by 'SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1018)'))': /simple/pytest/
+#5 8.780 Could not fetch URL https://pypi.org/simple/pytest/: There was a problem confirming the ssl certificate: HTTPSConnectionPool(host='pypi.org', port=443): Max retries exceeded with url: /simple/pytest/ (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1018)'))) - skipping
+#5 8.789 ERROR: Could not find a version that satisfies the requirement pytest<9,>=8 (from versions: none)
+#5 8.790 ERROR: No matching distribution found for pytest<9,>=8
+#5 8.801 Could not fetch URL https://pypi.org/simple/pip/: There was a problem confirming the ssl certificate: HTTPSConnectionPool(host='pypi.org', port=443): Max retries exceeded with url: /simple/pip/ (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1018)'))) - skipping
+#5 ERROR: process "/bin/sh -c pip install --no-cache-dir \"pytest>=8,<9\"" did not complete successfully: exit code: 1
+------
+ > [2/4] RUN pip install --no-cache-dir "pytest>=8,<9":
+1.222 WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1018)'))': /simple/pytest/
+1.735 WARNING: Retrying (Retry(total=3, connect=None, read=None, redirect=None, status=None)) after connection broken by 'SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1018)'))': /simple/pytest/
+2.748 WARNING: Retrying (Retry(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1018)'))': /simple/pytest/
+4.758 WARNING: Retrying (Retry(total=1, connect=None, read=None, redirect=None, status=None)) after connection broken by 'SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1018)'))': /simple/pytest/
+8.767 WARNING: Retrying (Retry(total=0, connect=None, read=None, redirect=None, status=None)) after connection broken by 'SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1018)'))': /simple/pytest/
+8.780 Could not fetch URL https://pypi.org/simple/pytest/: There was a problem confirming the ssl certificate: HTTPSConnectionPool(host='pypi.org', port=443): Max retries exceeded with url: /simple/pytest/ (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1018)'))) - skipping
+8.789 ERROR: Could not find a version that satisfies the requirement pytest<9,>=8 (from versions: none)
+8.790 ERROR: No matching distribution found for pytest<9,>=8
+8.801 Could not fetch URL https://pypi.org/simple/pip/: There was a problem confirming the ssl certificate: HTTPSConnectionPool(host='pypi.org', port=443): Max retries exceeded with url: /simple/pip/ (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1018)'))) - skipping
+------
+Dockerfile:6
+--------------------
+   4 |     # which already contains git and coreutils. Everything else is identical.
+   5 |     FROM python:3.11
+   6 | >>> RUN pip install --no-cache-dir "pytest>=8,<9"
+   7 |     RUN git config --system --add safe.directory '*' \
+   8 |         && git config --system user.name "Cerberus" \
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c pip install --no-cache-dir \"pytest>=8,<9\"" did not complete successfully: exit code: 1

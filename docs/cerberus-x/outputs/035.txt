@@ -1,0 +1,12 @@
+== job 114592315253
+All checks passed!
+=========================== short test summary info ============================
+FAILED tests/test_reproduction.py::test_valid_assertion_failure_is_reproduced - AssertionError: assert {'artifacts.t...sertionError'} == {'.cerberus.t...sertionError'}
+FAILED tests/test_reproduction.py::test_exception_raised_inside_repository_code_is_accepted - KeyError: '.cerberus.test_reproduce::test_zero_total'
+2 failed, 309 passed, 13 skipped in 194.62s (0:03:14)
+== job 114592315295
+All checks passed!
+=========================== short test summary info ============================
+FAILED tests/test_reproduction.py::test_valid_assertion_failure_is_reproduced - AssertionError: assert {'artifacts.t...sertionError'} == {'.cerberus.t...sertionError'}
+FAILED tests/test_reproduction.py::test_exception_raised_inside_repository_code_is_accepted - KeyError: '.cerberus.test_reproduce::test_zero_total'
+2 failed, 309 passed, 13 skipped in 221.62s (0:03:41)

@@ -1,0 +1,8 @@
+closed form P(Bin(25,0.29)>=6)=0.776  P(Bin(25,0.30)>=6)=0.807
+type-I k=3 n=25 pA=0.2 sigma=0.0: 0.029
+type-I k=3 n=25 pA=0.4 sigma=0.0: 0.031
+type-I k=3 n=25 pA=0.2 sigma=1.5: 0.018
+type-I k=3 n=25 pA=0.4 sigma=1.5: 0.032
+type-I k=3 n=25 pA=0.2 sigma=3.0: 0.015
+type-I k=3 n=25 pA=0.4 sigma=3.0: 0.028
+type-I k=1 exact McNemar n=25 independent pA=0.2: 0.0190

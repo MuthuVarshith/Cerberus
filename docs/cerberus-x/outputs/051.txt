@@ -1,0 +1,5 @@
+Phase1 false admissions / admitted runs (docs/phase1-results.md)       0/11 = 0.000  Wilson95 [0.000, 0.259]
+Phase1 admitted-and-hidden-pass / valid tasks                          10/10 = 1.000  Wilson95 [0.722, 1.000]
+Phase1 admitted-and-correct / all 12 tasks (2 no valid result)         10/12 = 0.833  Wilson95 [0.552, 0.953]
+SWE-bench gold ADMITTED / validated                                    4/5 = 0.800  Wilson95 [0.376, 0.964]
+Live s4-baseline-r1-d2 admitted / 3 tasks                              1/3 = 0.333  Wilson95 [0.061, 0.792]

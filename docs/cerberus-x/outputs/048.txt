@@ -1,0 +1,5 @@
+'--agent-command=touch /tmp/x' -> argparse exit 2
+'--demo' -> argparse exit 2
+'--unsafe-local' -> argparse exit 2
+'-h x' -> argparse exit 2
+'normal text' -> parsed; body='normal text' demo=False agent_command=None unsafe=False

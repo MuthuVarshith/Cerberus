@@ -1,0 +1,77 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 763B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.11-slim
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/5] FROM docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+#4 resolve docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 0.0s done
+#4 extracting sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861
+#4 extracting sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 0.5s done
+#4 DONE 0.5s
+
+#4 [1/5] FROM docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+#4 extracting sha256:ac4f3e55c8492b4403bd1889a560387dc9a1fadff3bfc48a7b085e0738a5fcb4 0.0s done
+#4 extracting sha256:03bf319e97a9288588235831373f7e1eb9277b2b24375f84d97bd3c6192ba808
+#4 extracting sha256:03bf319e97a9288588235831373f7e1eb9277b2b24375f84d97bd3c6192ba808 0.3s done
+#4 DONE 0.9s
+
+#4 [1/5] FROM docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+#4 extracting sha256:7cb68d39cd284bb0f746ee037b6c487e5cb431f600487f124bca7f6b433851ea done
+#4 DONE 0.9s
+
+#5 [2/5] RUN apt-get update     && apt-get install -y --no-install-recommends git coreutils     && rm -rf /var/lib/apt/lists/*
+#5 0.191 Ign:1 http://deb.debian.org/debian trixie InRelease
+#5 0.192 Ign:2 http://deb.debian.org/debian trixie-updates InRelease
+#5 0.192 Ign:3 http://deb.debian.org/debian-security trixie-security InRelease
+#5 1.195 Ign:3 http://deb.debian.org/debian-security trixie-security InRelease
+#5 1.196 Ign:2 http://deb.debian.org/debian trixie-updates InRelease
+#5 1.197 Ign:1 http://deb.debian.org/debian trixie InRelease
+#5 3.199 Ign:1 http://deb.debian.org/debian trixie InRelease
+#5 3.199 Ign:2 http://deb.debian.org/debian trixie-updates InRelease
+#5 3.200 Ign:3 http://deb.debian.org/debian-security trixie-security InRelease
+#5 7.202 Err:3 http://deb.debian.org/debian-security trixie-security InRelease
+#5 7.202   Could not resolve 'deb.debian.org'
+#5 7.203 Err:2 http://deb.debian.org/debian trixie-updates InRelease
+#5 7.203   Could not resolve 'deb.debian.org'
+#5 7.203 Err:1 http://deb.debian.org/debian trixie InRelease
+#5 7.203   Could not resolve 'deb.debian.org'
+#5 7.207 Reading package lists...
+#5 7.214 W: Failed to fetch http://deb.debian.org/debian/dists/trixie/InRelease  Could not resolve 'deb.debian.org'
+#5 7.214 W: Failed to fetch http://deb.debian.org/debian/dists/trixie-updates/InRelease  Could not resolve 'deb.debian.org'
+#5 7.214 W: Failed to fetch http://deb.debian.org/debian-security/dists/trixie-security/InRelease  Could not resolve 'deb.debian.org'
+#5 7.214 W: Some index files failed to download. They have been ignored, or old ones used instead.
+#5 7.221 Reading package lists...
+#5 7.227 Building dependency tree...
+#5 7.227 Reading state information...E: Unable to locate package git
+#5 7.229 
+#5 ERROR: process "/bin/sh -c apt-get update     && apt-get install -y --no-install-recommends git coreutils     && rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 100
+------
+ > [2/5] RUN apt-get update     && apt-get install -y --no-install-recommends git coreutils     && rm -rf /var/lib/apt/lists/*:
+7.203   Could not resolve 'deb.debian.org'
+7.207 Reading package lists...
+7.214 W: Failed to fetch http://deb.debian.org/debian/dists/trixie/InRelease  Could not resolve 'deb.debian.org'
+7.214 W: Failed to fetch http://deb.debian.org/debian/dists/trixie-updates/InRelease  Could not resolve 'deb.debian.org'
+7.214 W: Failed to fetch http://deb.debian.org/debian-security/dists/trixie-security/InRelease  Could not resolve 'deb.debian.org'
+7.214 W: Some index files failed to download. They have been ignored, or old ones used instead.
+7.221 Reading package lists...
+7.227 Building dependency tree...
+7.227 Reading state information...E: Unable to locate package git
+7.229 
+------
+Dockerfile:5
+--------------------
+   4 |     
+   5 | >>> RUN apt-get update \
+   6 | >>>     && apt-get install -y --no-install-recommends git coreutils \
+   7 | >>>     && rm -rf /var/lib/apt/lists/*
+   8 |     
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c apt-get update     && apt-get install -y --no-install-recommends git coreutils     && rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 100
