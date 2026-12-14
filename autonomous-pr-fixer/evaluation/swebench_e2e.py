@@ -38,7 +38,9 @@ RESULTS = os.path.join(ROOT, "results", "swebench")
 SEED = "cerberus-swebench-v1"
 SUBSET_SIZE = 25
 #: Minimum free disk (GB) before the official harness may pull images; per-image sizes are in the docs.
-MIN_FREE_GB = 120
+# Free disk required before `score` pulls SWE-bench images. 120 GB is the swebench guidance for the
+# whole benchmark; the 25-instance subset needs far less. Override with SWEBENCH_MIN_FREE_GB.
+MIN_FREE_GB = float(os.environ.get("SWEBENCH_MIN_FREE_GB", "120"))
 
 
 def load_instances() -> Dict[str, Dict[str, Any]]:
@@ -161,37 +163,73 @@ def give_up_model():
     return FakeChatModel([respond(text="I give up.")] * 5, model="fake-give-up")
 
 
+def _quota_stop(res: Any) -> bool:
+    """The model provider ran out of quota (free tiers: per-day request caps). Not a task outcome."""
+    msg = res.message or ""
+    return res.final_status == "LLM_FAILURE" and ("QUOTA_EXHAUSTED" in msg or "HTTP 429" in msg)
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     from repair.config import RepairConfig
     from repair.interface import RepairTask, run_repair
     insts = load_instances()
     out = os.path.join(RESULTS, args.experiment_id)
-    if os.path.exists(out):
-        print(f"{out} exists; experiments are never overwritten.")
-        return 2
-    os.makedirs(out)
     config = RepairConfig.from_env(retrieval=None if args.retrieval in (None, "none") else args.retrieval)
     ids = subset_ids(args)
-    with open(os.path.join(out, "config.json"), "w", encoding="utf-8") as f:
-        json.dump({"experiment_id": args.experiment_id, "fake": args.fake, "instances": ids,
-                   "config": config.model_dump(), "parquet_sha256": sha256_file(parquet_path()),
-                   "started_utc": _dt.datetime.now(_dt.timezone.utc).isoformat()}, f, indent=2)
-    preds, rows = [], []
-    for iid in ids:
+    plan = {"experiment_id": args.experiment_id, "fake": args.fake, "instances": ids,
+            "config": config.model_dump(), "parquet_sha256": sha256_file(parquet_path())}
+    config_path = os.path.join(out, "config.json")
+    if os.path.exists(out):
+        if not args.resume:
+            print(f"{out} exists; experiments are never overwritten. Use --resume to continue it.")
+            return 2
+        saved = json.load(open(config_path, encoding="utf-8"))
+        current = json.loads(json.dumps(plan))  # same JSON types as the saved file
+        changed = [k for k in current if saved.get(k) != current[k]]
+        if changed:
+            # A pre-registered experiment keeps one configuration from its first task to its last.
+            print(f"--resume refused: {', '.join(changed)} differ from {config_path}")
+            return 2
+        with open(os.path.join(out, "resumes.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps({"resumed_utc": _dt.datetime.now(_dt.timezone.utc).isoformat()}) + "\n")
+    else:
+        os.makedirs(out)
+        with open(config_path, "w", encoding="utf-8") as f:
+            json.dump({**plan, "started_utc": _dt.datetime.now(_dt.timezone.utc).isoformat()}, f, indent=2)
+    preds = read_jsonl(os.path.join(out, "predictions.jsonl")) if os.path.exists(os.path.join(out, "predictions.jsonl")) else []
+    rows = read_jsonl(os.path.join(out, "results.jsonl")) if os.path.exists(os.path.join(out, "results.jsonl")) else []
+    interrupted_path = os.path.join(out, "interrupted.jsonl")
+    interrupted = read_jsonl(interrupted_path) if os.path.exists(interrupted_path) else []
+    done = {r["instance_id"] for r in rows}
+    todo = [i for i in ids if i not in done]
+    print(f"{len(done)} of {len(ids)} instances done; {len(todo)} to run", flush=True)
+    for iid in todo:
         inst = insts[iid]
         prep = prepare(inst)
         task = RepairTask(repo_dir=prep.repo_dir, issue_id=iid, title=issue_title(inst),
                           body=inst["problem_statement"], reproduction_test=prep.reproduction_test, base_ref=prep.head)
-        opts: Dict[str, Any] = {"run_id": f"{args.experiment_id}-{iid}", "out_root": os.path.join(out, "runs"), "printer": print}
+        retry = sum(1 for r in interrupted if r["instance_id"] == iid)
+        run_id = f"{args.experiment_id}-{iid}" + (f"-r{retry}" if retry else "")
+        opts: Dict[str, Any] = {"run_id": run_id, "out_root": os.path.join(out, "runs"), "printer": print}
         if args.fake == "gold":
             opts["model"] = gold_model(inst["patch"])
         elif args.fake == "give-up":
             opts["model"] = give_up_model()
         res = run_repair(task, config, **opts)
+        if _quota_stop(res):
+            # Out of quota mid-task: the attempt is logged but not scored, and the task is re-run from the
+            # start on --resume, so a provider limit never counts as a repair failure.
+            entry = {"instance_id": iid, "run_id": run_id, "total_tokens": res.total_tokens,
+                     "message": (res.message or "")[:300], "utc": _dt.datetime.now(_dt.timezone.utc).isoformat()}
+            with open(interrupted_path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(entry) + "\n")
+            print(f"Model quota exhausted during {iid}; stopping. Continue later with the same command and --resume.")
+            return 4
         model_name = f"cerberus-{args.fake or config.model}"
         preds.append({"instance_id": iid, "model_name_or_path": model_name, "model_patch": res.patch})
         rows.append({"instance_id": iid, "admitted": res.admitted, "final_status": res.final_status,
                      "failure_code": res.failure_code, "attempts": res.attempts, "total_tokens": res.total_tokens,
+                     "input_tokens": res.input_tokens, "output_tokens": res.output_tokens, "tool_calls": res.tool_calls,
                      "estimated_cost": res.estimated_cost, "duration_seconds": res.duration_seconds,
                      "patch_files": res.changed_files, "ground_truth_files": prep.ground_truth_files,
                      "resolved": None, "false_admission": None})
@@ -222,7 +260,8 @@ def cmd_score(args: argparse.Namespace) -> int:
     with open(ds_path, "w", encoding="utf-8") as f:
         json.dump([{k: (v if not hasattr(v, "item") else v.item()) for k, v in insts[r["instance_id"]].items()}
                    for r in rows], f, default=str)
-    py = os.environ.get("SWEBENCH_PYTHON") or os.path.join(ROOT, "artifacts", "swebench-venv", "Scripts", "python.exe")
+    venv_python = ("Scripts", "python.exe") if os.name == "nt" else ("bin", "python")
+    py = os.environ.get("SWEBENCH_PYTHON") or os.path.join(ROOT, "artifacts", "swebench-venv", *venv_python)
     run_id = f"cerberus-{args.experiment_id}"
     cmd = [py, "-m", "swebench.harness.run_evaluation", "--dataset_name", ds_path, "--split", "test",
            "--predictions_path", os.path.join(out, "predictions.jsonl"), "--max_workers", str(args.workers),
@@ -270,6 +309,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     r.add_argument("--only-admitted", action="store_true", help="with --instances validated-instances.jsonl")
     r.add_argument("--fake", choices=["gold", "give-up"], help="scripted fake model; no LLM calls")
     r.add_argument("--retrieval", choices=["none", "bm25", "hybrid-bge-small", "hybrid-jina-code"])
+    r.add_argument("--resume", action="store_true",
+                   help="continue an existing experiment with the same configuration (e.g. after a daily quota)")
     sc = sub.add_parser("score")
     sc.add_argument("--experiment-id", required=True)
     sc.add_argument("--workers", type=int, default=1)

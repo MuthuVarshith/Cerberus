@@ -27,7 +27,7 @@ dependencies = [
 [project.optional-dependencies]
 retrieval = ["qdrant-client>=1.12", "fastembed>=0.5"]
 langgraph = ["langgraph>=1.0", "langgraph-checkpoint-sqlite>=3.0"]
-swebench = ["swebench>=4.0", "pandas>=2.2", "pyarrow>=17"]
+swebench = ["swebench==4.1.0", "pandas>=2.2", "pyarrow>=17"]
 dev = ["ruff>=0.8", "mypy>=1.13"]
 
 [build-system]

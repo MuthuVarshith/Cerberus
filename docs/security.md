@@ -1,7 +1,7 @@
 # Cerberus security model
 
-Describes what the code does today. Items marked **(in progress, agent D)** are being built on
-`upgrade/phase-4-github` and are not yet on this branch.
+Describes what the code does today. Open weaknesses found by the CERBERUS X Phase 0 audit
+([phase0-audit.md](https://github.com/MuthuVarshith/Cerberus/blob/cerberus-x/phase0-audit/docs/cerberus-x/phase0-audit.md), §3) are listed under **Known gaps**.
 
 ## Threat model
 
@@ -30,6 +30,11 @@ Describes what the code does today. Items marked **(in progress, agent D)** are 
   (`CERBERUS_SANDBOX_MAX_LIFETIME_SECONDS`, default 4 h).
 - Host-side reads and writes of workspace files refuse symlinks (`O_NOFOLLOW`), so planted links
   cannot redirect harness I/O.
+- Docker CLI output is capped while it is read (2 MB per stream), and command output is cut to
+  500,000 characters, so a test that prints gigabytes cannot exhaust the host's memory.
+- Known gaps: the container runs as root (uid 0) with a writable root filesystem (mitigated by
+  the dropped capabilities, `no-new-privileges` and the default seccomp profile), and the workspace
+  bind mount has no size limit, so repository code can fill the host disk.
 - **Fails closed:** without Docker, the daemon or the image, the run ends in `ERROR`/`SETUP_FAILURE`;
   there is no silent fallback to the host.
 - Asserted from inside real containers by `tests/test_docker_integration.py` (skipped when Docker or
@@ -81,16 +86,27 @@ Implemented:
 - Every webhook is verified with HMAC-SHA256 (`X-Hub-Signature-256`, constant-time compare); a
   missing secret fails closed.
 - Short-lived installation tokens from an RS256 App JWT; the private key is read from env or a file.
-- Commands (`/cerberus verify`, `/cerberus repair`) and the `cerberus` label require the actor to have
-  write, maintain or admin permission; bot senders are ignored; duplicate deliveries are dropped.
-- Runs per repository are serialized, capped per hour (`CERBERUS_MAX_RUNS_PER_HOUR`, default 20), and
-  killed at a wall-clock timeout (`CERBERUS_RUN_TIMEOUT_SECONDS`, default 3600). The App refuses to run
+- Commands (`/cerberus verify`, `/cerberus repair`, `/cerberus fix|approve|reject`), the `cerberus`
+  and `cerberus-fix` labels, and pushes to a PR that carries the `cerberus` label all require the actor
+  (for a push: the pusher) to have write, maintain or admin permission; bot senders are ignored;
+  duplicate deliveries are dropped. Pushes to fork PRs never start a run.
+- What runs is what was approved: a PR run is pinned to the head commit of the triggering event (or
+  the head read when `/cerberus verify` is authorized) and is skipped with a neutral Check Run if the
+  PR head has moved; `/cerberus fix` uses the issue text from the authorizing event, not a later edit.
+- Runs per repository are serialized, capped per hour (`CERBERUS_MAX_RUNS_PER_HOUR`, default 20) and
+  per user (`CERBERUS_USER_COOLDOWN_SECONDS`, default 60) for every trigger, and killed at a wall-clock timeout (`CERBERUS_RUN_TIMEOUT_SECONDS`, default 3600). The App refuses to run
   without the Docker sandbox.
 - Output is a Check Run or a draft PR. **Cerberus never merges.**
 
-Known gap today: new commits on a PR that already carries the `cerberus` label are re-verified
-without a fresh permission check, including PRs from forks.
+Issue-triggered `/cerberus fix` runs and `/cerberus approve` human approval before any PR is opened
+are described in [phase-4-github.md](phase-4-github.md).
 
-**(in progress, agent D)**: issue-triggered `/cerberus fix` runs, `/cerberus approve` human approval
-before any PR is opened, and no automatic runs on fork PRs. See
-[phase-4-github.md](phase-4-github.md).
+Known gaps:
+
+- One maintainer can both start a repair (`/cerberus fix`) and approve its PR (`/cerberus approve`);
+  there is no two-person rule.
+- The webhook endpoint has no request-size limit, and with a domain configured the AWS deployment
+  exposes ports 80/443 to the internet (HMAC still rejects forged requests).
+- Deployment: the `cerberus` service user is in the `docker` group, which is root-equivalent on the
+  instance; deploys install `requirements.txt` (version ranges) from a branch, not a pinned lock and tag;
+  the deploy workflow keeps Terraform state on the ephemeral runner.

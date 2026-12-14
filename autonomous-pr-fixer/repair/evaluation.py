@@ -208,7 +208,7 @@ def evaluate(config: RepairConfig, limit: Optional[int] = None, only: Optional[S
              experiment_id: Optional[str] = None, tasks: Optional[List[EvalTask]] = None,
              printer: Callable[[str], None] = print, cooldown_seconds: Optional[float] = None,
              sleep: Callable[[float], None] = time.sleep) -> Dict[str, Any]:
-    from repair.llm.provider import create_model
+    from repair.llm.provider import create_model, require_free_model
 
     if cooldown_seconds is None:
         cooldown_seconds = float(os.environ.get("EVAL_COOLDOWN_SECONDS", "600") or 600)
@@ -261,6 +261,8 @@ def evaluate(config: RepairConfig, limit: Optional[int] = None, only: Optional[S
             else:
                 printer(f"\n=== {t.task_id} ({t.source}) ===")
                 for run_no in range(1, 3):
+                    if not model_factory:
+                        require_free_model(config.provider, config.model)
                     model = model_factory() if model_factory else create_model(config.provider, config.model, config.effort, config.server_fallbacks, config.min_seconds_between_calls,
                              temperature=config.temperature, seed=config.seed)
                     suffix = "" if run_no == 1 else f"-retry{run_no - 1}"

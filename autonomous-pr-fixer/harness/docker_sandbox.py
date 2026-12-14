@@ -39,7 +39,7 @@ import tempfile
 import time
 import uuid
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 from harness.py_interpreter import CONTAINER_PYTHON, HOST_PYTHON
 
@@ -108,6 +108,51 @@ def _bound_output(text: Optional[str]) -> str:
     if len(text) > MAX_OUTPUT_CHARS:
         return text[:MAX_OUTPUT_CHARS] + "\n[... output truncated at 500KB to prevent memory exhaustion ...]"
     return text
+
+
+#: Bytes kept per stream by _run_capped: enough for MAX_OUTPUT_CHARS characters of UTF-8.
+_CAPTURE_LIMIT_BYTES = MAX_OUTPUT_CHARS * 4
+
+
+def _run_capped(argv: Sequence[str], timeout: int, limit: int = _CAPTURE_LIMIT_BYTES) -> subprocess.CompletedProcess:
+    """subprocess.run(capture_output=True, text=True) that keeps at most `limit` bytes per stream.
+
+    The rest is read and discarded, so the child never blocks on a full pipe. Raises
+    subprocess.TimeoutExpired after killing the child, like subprocess.run.
+    """
+    import threading
+
+    proc = subprocess.Popen(list(argv), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    kept: Dict[str, List[bytes]] = {"out": [], "err": []}
+
+    def drain(stream: Any, key: str) -> None:
+        size = 0
+        for chunk in iter(lambda: stream.read(65536), b""):
+            if size < limit:
+                kept[key].append(chunk[: limit - size])
+            size += len(chunk)
+        stream.close()
+
+    readers = [threading.Thread(target=drain, args=(proc.stdout, "out"), daemon=True),
+               threading.Thread(target=drain, args=(proc.stderr, "err"), daemon=True)]
+    for t in readers:
+        t.start()
+    try:
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+        for t in readers:
+            t.join(timeout=5)
+        raise
+    for t in readers:
+        t.join()
+
+    def text(key: str) -> str:
+        # Same newline translation as subprocess.run(text=True) (universal newlines).
+        return b"".join(kept[key]).decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
+
+    return subprocess.CompletedProcess(list(argv), proc.returncode, text("out"), text("err"))
 
 
 def _kill_process_tree(pid: int) -> None:
@@ -381,15 +426,12 @@ class Sandbox:
     # --------------------------------------------------------------- docker
 
     def _docker(self, args: Sequence[str], timeout: int = 60) -> subprocess.CompletedProcess:
-        """Single choke point for Docker CLI calls (and for tests to intercept)."""
-        return subprocess.run(
-            ["docker", *args],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-        )
+        """Single choke point for Docker CLI calls (and for tests to intercept).
+
+        Output is capped while it is read (_run_capped), so a command that prints gigabytes inside
+        the container cannot exhaust the host's memory; exec output is cut to MAX_OUTPUT_CHARS later.
+        """
+        return _run_capped(["docker", *args], timeout=timeout)
 
     def _require_docker(self) -> None:
         if shutil.which("docker") is None:

@@ -11,10 +11,19 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Protocol
 
-# USD per million tokens (input, output). Unknown models get no cost estimate rather
-# than a guessed one; the token budget still applies to them.
+# USD per million tokens (input, output), from https://platform.claude.com/docs/en/about-claude/pricing
+# (read 2026-12-14; no prompt caching is used). Unknown models get no cost estimate rather than a
+# guessed one, so the per-task cost cap does not apply to them: set LLM_INPUT_PRICE_PER_MTOK and
+# LLM_OUTPUT_PRICE_PER_MTOK for those. The token budget applies to every model.
 PRICES_PER_MTOK: Dict[str, tuple] = {
+    "claude-opus-5-5": (4.0, 20.0),
     "claude-sonnet-5-5": (2.0, 10.0),
+    "claude-haiku-5-5": (0.10, 0.50),
+}
+# Prompts above this many input tokens are billed at the long-context price (Claude Haiku 5.5).
+LONG_PROMPT_TOKENS = 100_000
+LONG_PROMPT_PRICES_PER_MTOK: Dict[str, tuple] = {
+    "claude-haiku-5-5": (0.50, 2.50),
 }
 
 
@@ -84,10 +93,37 @@ class ChatModel(Protocol):
 def estimate_cost(model: str, usage: Usage) -> Optional[float]:
     """USD cost of one call, or None when the model has no known price."""
     name = model.split("/")[-1]
+    if name.endswith(":free"):  # free-tier model ids (e.g. OpenRouter): no charge
+        return 0.0
     price = PRICES_PER_MTOK.get(name)
     if price is None:
         return None
+    if usage.input_tokens > LONG_PROMPT_TOKENS:
+        price = LONG_PROMPT_PRICES_PER_MTOK.get(name, price)
     return round(usage.input_tokens * price[0] / 1e6 + usage.output_tokens * price[1] / 1e6, 6)
+
+
+def is_free_model(provider: str, model: str) -> bool:
+    """True for models that are not billed: OpenRouter ':free' model ids, and Google AI Studio (gemini)
+    when LLM_FREE_TIER is not switched off. A paid OpenRouter account is never charged for ':free' ids."""
+    import os
+    provider = provider.lower()
+    if provider == "openrouter":
+        return model.endswith(":free")
+    if provider == "gemini":
+        return os.environ.get("LLM_FREE_TIER", "true").strip().lower() not in ("0", "false", "no")
+    return False
+
+
+def require_free_model(provider: str, model: str) -> None:
+    """Refuse a billed model unless CERBERUS_FREE_MODELS_ONLY=0 is set explicitly (default: free models only)."""
+    import os
+    if os.environ.get("CERBERUS_FREE_MODELS_ONLY", "1").strip().lower() in ("0", "false", "no"):
+        return
+    if not is_free_model(provider, model):
+        raise LLMError(f"Refusing billed model {provider}/{model}: Cerberus runs free models only "
+                       "(OpenRouter ids ending in ':free', or the Gemini free tier). "
+                       "Set CERBERUS_FREE_MODELS_ONLY=0 to allow paid models.")
 
 
 def create_model(provider: str, model: str, effort: Optional[str] = None, server_fallbacks: bool = True,

@@ -139,7 +139,12 @@ class IssueRepairService:
         refusal = app._sandbox_refusal()
         if refusal:
             return self._finish(client, job, "error", None, None, None, f"Cerberus cannot run: {refusal}")
-        issue = client.get_issue(job.owner, job.repo, job.number)
+        # Use the issue text as it was when the command was authorized (webhook payload), not as it is now:
+        # the issue author may not have write access and could otherwise swap the test or the prompt.
+        if "issue_body" in job.extra:
+            issue = {"title": job.extra.get("issue_title") or "", "body": job.extra.get("issue_body") or ""}
+        else:  # jobs queued before this field existed
+            issue = client.get_issue(job.owner, job.repo, job.number)
         problem = reproduction_test_problem(issue.get("body") or "")
         if problem:
             return self._finish(client, job, "error", None, None, None, f"{problem}\n\n{REPRO_FORMAT_HELP}")

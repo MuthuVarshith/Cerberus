@@ -11,7 +11,7 @@ from typing import Callable, Optional
 from harness.docker_sandbox import SandboxError
 from repair.agent import Printer, RepairAgent
 from repair.config import RepairConfig
-from repair.llm.provider import ChatModel, create_model
+from repair.llm.provider import ChatModel, create_model, require_free_model
 from repair.observability.langfuse import Tracer, create_tracer
 from repair.state import FinalStatus, RepairState
 from repair.verification.adapter import CerberusGate
@@ -60,6 +60,7 @@ def run_repair(task: RepairTask, config: RepairConfig, model: Optional[ChatModel
                         issue_id=task.issue_id, issue_title=task.title, issue_description=task.body,
                         max_iterations=config.max_attempts, model=config.model)
     if model is None:
+        require_free_model(config.provider, config.model)
         model = create_model(config.provider, config.model, config.effort, config.server_fallbacks, config.min_seconds_between_calls,
                              temperature=config.temperature, seed=config.seed)  # raises LLMError without a key
     try:

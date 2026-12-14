@@ -308,6 +308,22 @@ def test_false_admission_rate_is_not_measured_without_hidden_checks():
 def test_cost_estimate_uses_published_price_and_refuses_to_guess():
     assert estimate_cost("claude-sonnet-5-5", Usage(1_000_000, 100_000)) == pytest.approx(3.0)
     assert estimate_cost("some-unknown-model", Usage(10, 10)) is None
+    assert estimate_cost("qwen/qwen3-coder:free", Usage(10_000, 10_000)) == 0.0
+    # Claude Haiku 5.5 is billed at the long-context price above 100k prompt tokens.
+    assert estimate_cost("claude-haiku-5-5", Usage(200_000, 0)) == pytest.approx(0.10)
+
+
+def test_only_free_models_are_allowed_by_default(monkeypatch):
+    from repair.llm.provider import require_free_model
+
+    monkeypatch.delenv("CERBERUS_FREE_MODELS_ONLY", raising=False)
+    require_free_model("openrouter", "poolside/laguna-s-2.1:free")
+    for provider, model in [("openrouter", "anthropic/claude-sonnet-5"), ("anthropic", "claude-sonnet-5-5"),
+                            ("openai-compatible", "some-model")]:
+        with pytest.raises(LLMError, match="free models only"):
+            require_free_model(provider, model)
+    monkeypatch.setenv("CERBERUS_FREE_MODELS_ONLY", "0")
+    require_free_model("anthropic", "claude-sonnet-5-5")
 
 
 # ---------------------------------------------------------------- tracing and redaction

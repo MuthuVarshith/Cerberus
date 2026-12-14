@@ -11,7 +11,14 @@ PREFIX="${SSM_PREFIX:-/cerberus}"
 PEM="${1:?usage: put-secrets.sh <github-app-private-key.pem>}"
 
 put() { # name value
-  aws ssm put-parameter --region "$REGION" --name "$PREFIX/$1" --type SecureString --overwrite --value "$2" >/dev/null
+  # The value goes through a private temporary file (file://), not argv, so it is not visible
+  # in the process list while the AWS CLI runs.
+  local tmp
+  tmp="$(umask 077; mktemp)"
+  printf '%s' "$2" > "$tmp"
+  aws ssm put-parameter --region "$REGION" --name "$PREFIX/$1" --type SecureString --overwrite \
+    --value "file://$tmp" >/dev/null || { rm -f "$tmp"; return 1; }
+  rm -f "$tmp"
   echo "stored $PREFIX/$1"
 }
 

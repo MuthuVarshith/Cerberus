@@ -3,7 +3,8 @@ Cerberus GitHub App: event routing, authorization, and run execution.
 
 Triggers
   - pull_request `labeled` with the `cerberus` label, by a user with write access
-  - pull_request `synchronize` / `reopened` on a PR that already carries the label
+  - pull_request `synchronize` / `reopened` on a PR that already carries the label, when the
+    pusher (the event sender) has write access; the same rate limits apply as to any trigger
   - PR comment starting with `/cerberus verify`, by a user with write access
   - issue comment starting with `/cerberus repair`, by a user with write access,
     only when the server has a patch source configured
@@ -17,6 +18,9 @@ Verification of a pull request
     on the base commit and pass with the PR. A PR without exactly one new test
     file is refused with guidance, without running anything.
   - Issue text comes from the issue the PR links with "Fixes #N", else the PR.
+  - The head commit is pinned when the run is requested (event payload, or the PR head read
+    when `/cerberus verify` is authorized). If the PR head has moved by the time the run starts,
+    nothing is executed and a neutral Check Run asks for a new request.
   - The result is a Check Run on the PR head commit. Nothing is pushed or merged.
 
 Execution
@@ -199,7 +203,6 @@ class CerberusApp:
         action = payload.get("action")
 
         job: Optional[Job] = None
-        needs_permission = True
         association: Optional[str] = None
         if event == "issues" and action == "labeled":
             issue = payload.get("issue") or {}
@@ -207,6 +210,7 @@ class CerberusApp:
                 return {"status": "ignored", "reason": "issues event without the cerberus-fix trigger"}, None
             job = Job(self._new_run_id(), "issue_fix", owner, repo, int(issue["number"]), int(installation),
                       sender.get("login", ""), extra={"issue_body": issue.get("body") or "",
+                                                      "issue_title": issue.get("title") or "",
                                                       "default_branch": repository.get("default_branch", "")})
         elif event == "pull_request":
             pr = payload.get("pull_request") or {}
@@ -218,8 +222,8 @@ class CerberusApp:
                 if head_repo != full_name:
                     return {"status": "ignored", "reason": "no automatic runs on pull requests from forks; "
                                                            "a maintainer can comment /cerberus verify"}, None
-                # A maintainer opted the PR in by labelling it; new commits are re-verified.
-                needs_permission = False
+                # A maintainer opted the PR in by labelling it; new commits are re-verified, but only
+                # when the pusher (the sender of this event) has write access, and within the rate limits.
             else:
                 return {"status": "ignored", "reason": "pull_request event without the cerberus trigger"}, None
             job = Job(self._new_run_id(), "verify_pr", owner, repo, int(pr["number"]), int(installation),
@@ -239,6 +243,7 @@ class CerberusApp:
                 job = Job(run_id, kind, owner, repo, int(issue["number"]), int(installation), actor,
                           comment_body=parsed.note,
                           extra={"target_run_id": parsed.run_id, "issue_body": issue.get("body") or "",
+                                 "issue_title": issue.get("title") or "",
                                  "default_branch": repository.get("default_branch", "")})
                 association = str(comment.get("author_association") or "NONE").upper()
             elif command.startswith("/cerberus verify") and issue.get("pull_request"):
@@ -257,17 +262,21 @@ class CerberusApp:
         client = self.client_factory(self.token_for_installation(job.installation_id))
         if job.kind in ISSUE_KINDS:
             return self._route_issue(client, delivery_id, job, association)
-        if needs_permission:
-            permission = client.collaborator_permission(owner, repo, job.requested_by)
-            if permission not in WRITE_PERMISSIONS:
-                return {"status": "ignored", "reason": f"{job.requested_by} does not have write access"}, None
+        permission = client.collaborator_permission(owner, repo, job.requested_by)
+        if permission not in WRITE_PERMISSIONS:
+            return {"status": "ignored", "reason": f"{job.requested_by} does not have write access"}, None
         if job.kind == "repair" and self.settings.repair_patch_source == "none":
             client.create_issue_comment(owner, repo, job.number,
                                         "Cerberus repair is not enabled on this server (no patch source configured).")
             return {"status": "ignored", "reason": "repair is not enabled"}, None
-        limited = self._rate_limit(job) if needs_permission else None
+        limited = self._rate_limit(job)
         if limited:
             return {"status": "rate_limited", "reason": limited}, None
+        if job.kind == "verify_pr" and not job.head_sha:
+            # /cerberus verify: pin the head the maintainer is looking at now, not the head at execution time.
+            job.head_sha = ((client.get_pull(owner, repo, job.number) or {}).get("head") or {}).get("sha")
+            if not job.head_sha:
+                return {"status": "ignored", "reason": "could not read the pull request head commit"}, None
 
         self.store.create_run(job.run_id, delivery_id, job.slug, job.kind, job.number, job.head_sha, job.requested_by)
         return {"status": "queued", "run_id": job.run_id, "kind": job.kind}, job
@@ -346,10 +355,19 @@ class CerberusApp:
 
         if job.kind == "verify_pr":
             pr = client.get_pull(job.owner, job.repo, job.number)
-            job.head_sha = pr["head"]["sha"]
+            current_head = pr["head"]["sha"]
+            pinned_head = job.head_sha or current_head
+            job.head_sha = pinned_head
             base_sha = pr["base"]["sha"]
             check_id = client.create_check_run(job.owner, job.repo, job.head_sha, self.settings.check_name, job.run_id)
             self.store.update_run(job.run_id, check_run_id=check_id, head_sha=job.head_sha)
+            if current_head != pinned_head:
+                self._finish_check(client, job, check_id, "neutral", "Not verified: the pull request head changed",
+                                   f"This run was requested for {pinned_head[:12]}, but the pull request head is now "
+                                   f"{current_head[:12]}. Nothing was executed. A new push to a labelled pull request "
+                                   "starts its own run; otherwise comment `/cerberus verify` again.",
+                                   "SKIPPED", "HEAD_CHANGED")
+                return
 
             refusal = self._sandbox_refusal()
             if refusal:

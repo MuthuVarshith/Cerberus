@@ -211,7 +211,7 @@ def test_other_labels_and_unlabeled_pushes_are_ignored(tmp_path):
 
 
 def test_verify_comment_requires_write_access(tmp_path):
-    app = _app(tmp_path, FakeGitHub(permissions={"alice": "write"}))
+    app = _app(tmp_path, FakeGitHub(permissions={"alice": "write"}, pull={"head": {"sha": "a" * 40}}))
     payload = {
         "action": "created", "sender": {"login": "bob", "type": "User"}, "installation": {"id": 5},
         "repository": {"full_name": "acme/widgets"},
@@ -220,7 +220,8 @@ def test_verify_comment_requires_write_access(tmp_path):
     }
     assert app.route("issue_comment", "d1", payload)[1] is None
     payload["comment"]["user"]["login"] = "alice"
-    assert app.route("issue_comment", "d2", payload)[1].kind == "verify_pr"
+    job = app.route("issue_comment", "d2", payload)[1]
+    assert job.kind == "verify_pr" and job.head_sha == "a" * 40  # pinned when authorized
 
 
 def test_repair_is_refused_when_no_patch_source_is_configured(tmp_path):
@@ -234,6 +235,21 @@ def test_repair_is_refused_when_no_patch_source_is_configured(tmp_path):
     response, job = app.route("issue_comment", "d1", payload)
     assert job is None and response["reason"] == "repair is not enabled"
     assert "not enabled" in github.comments[0][1]
+
+
+def _synchronize_payload(sender):
+    payload = _labeled_payload(sender=sender)
+    payload["action"] = "synchronize"
+    payload["pull_request"]["head"]["repo"] = {"full_name": "acme/widgets"}
+    return payload
+
+
+def test_push_to_labelled_pr_requires_write_access_and_is_rate_limited(tmp_path):
+    app = _app(tmp_path, FakeGitHub(permissions={"alice": "write", "mallory": "none"}), max_runs_per_hour=1)
+    response, job = app.route("pull_request", "d1", _synchronize_payload("mallory"))
+    assert job is None and "write access" in response["reason"]
+    assert app.route("pull_request", "d2", _synchronize_payload("alice"))[0]["status"] == "queued"
+    assert app.route("pull_request", "d3", _synchronize_payload("alice"))[0]["status"] == "rate_limited"
 
 
 def test_runs_per_hour_are_capped(tmp_path):
@@ -281,6 +297,19 @@ def _pr_repo(tmp_path, add_test=True):
 def _job(app, head):
     app.store.create_run("app_test", "d1", "acme/widgets", "verify_pr", 3, head, "alice")
     return Job("app_test", "verify_pr", "acme", "widgets", 3, 5, "alice", head_sha=head)
+
+
+def test_moved_pull_request_head_is_not_executed(tmp_path):
+    runs = []
+    github = FakeGitHub(pull={"number": 3, "base": {"sha": "b" * 40}, "head": {"sha": "n" * 40}})
+    app = _app(tmp_path, github, runner=lambda *a: runs.append(a) or (0, False))
+
+    app.execute(_job(app, "p" * 40))
+
+    assert runs == []
+    assert github.check_runs[99]["head_sha"] == "p" * 40
+    assert github.completed[0]["conclusion"] == "neutral"
+    assert app.store.get_run("app_test").final_state == "SKIPPED"
 
 
 def test_pull_request_verification_end_to_end(tmp_path):
