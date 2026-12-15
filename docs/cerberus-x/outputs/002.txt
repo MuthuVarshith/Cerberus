@@ -1,0 +1,6 @@
+Switched to a new branch 'upgrade/final'
+branch 'upgrade/final' set up to track 'origin/upgrade/final'.
+053e381 Keep shell scripts and Terraform files LF (boot script must not get CRLF on Windows checkouts)
+3e96506 AWS deployment as code (Terraform: EC2 + Docker, SSM secrets, least-privilege IAM, GitHub-only ingress, Session Manager); OIDC deploy workflow; docs and README
+0ef1c0c Final notes and plan changes from the merge
+053e3811f07aefefe67562689bf7b0dc6c2161be

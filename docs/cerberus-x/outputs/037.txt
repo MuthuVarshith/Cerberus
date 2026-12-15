@@ -1,0 +1,26 @@
+........................................................................ [ 22%]
+........................................................................ [ 44%]
+........................................................................ [ 66%]
+...................................F........F........................... [ 88%]
+....................................                                     [100%]
+=================================== FAILURES ===================================
+__________________ test_valid_assertion_failure_is_reproduced __________________
+tests/test_reproduction.py:41: in test_valid_assertion_failure_is_reproduced
+    assert res.failure_types == {".cerberus.test_reproduce::test_discount": "AssertionError"}
+E   AssertionError: assert {'artifacts.t...sertionError'} == {'.cerberus.t...sertionError'}
+E     
+E     Left contains 1 more item:
+E     {'artifacts.tmp.cerberus_ws_yi6d6rr_.ws..cerberus.test_reproduce::test_discount': 'AssertionError'}
+E     Right contains 1 more item:
+E     {'.cerberus.test_reproduce::test_discount': 'AssertionError'}
+E     Use -v to get more diff
+---------------------------- Captured stderr setup -----------------------------
+[UNSAFE] host-unsafe sandbox: repository code runs on this machine as the current user, without container isolation. Use only for trusted local fixtures.
+___________ test_exception_raised_inside_repository_code_is_accepted ___________
+tests/test_reproduction.py:131: in test_exception_raised_inside_repository_code_is_accepted
+    assert res.failure_types[".cerberus.test_reproduce::test_zero_total"] == "ZeroDivisionError"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: '.cerberus.test_reproduce::test_zero_total'
+---------------------------- Captured stderr setup -----------------------------
+[UNSAFE] host-unsafe sandbox: repository code runs on this machine as the current user, without container isolation. Use only for trusted local fixtures.
+2 failed, 322 passed in 269.95s (0:04:29)

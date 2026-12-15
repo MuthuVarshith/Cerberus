@@ -1,0 +1,54 @@
+alpha = 0.05 two-sided, target power = 0.8, gain grid step = 0.01
+numpy 2.2.6, python 3.12.3
+
+Smallest detectable ACR gain (absolute, treatment - baseline)
+==============================================================================
+
+n = 25 eligible instances, baseline ACR = 0.2
+  k=1 exact McNemar, no-loss bound (p10 = 0):           +0.30  (power 0.807)
+  k=1 exact McNemar, latent model independent arms :   +0.43  (power 0.812)
+  k=1 exact McNemar, latent model sigma = 1.5      :   +0.38  (power 0.818)
+  k=1 exact McNemar, latent model sigma = 3.0      :   +0.33  (power 0.813)
+  k=3 sign-flip test, latent model independent arms :  +0.24  (power 0.823)
+  k=3 sign-flip test, latent model sigma = 1.5      :  +0.21  (power 0.818)
+  k=3 sign-flip test, latent model sigma = 3.0      :  +0.18  (power 0.812)
+
+n = 25 eligible instances, baseline ACR = 0.4
+  k=1 exact McNemar, no-loss bound (p10 = 0):           +0.30  (power 0.807)
+  k=1 exact McNemar, latent model independent arms :   +0.43  (power 0.825)
+  k=1 exact McNemar, latent model sigma = 1.5      :   +0.38  (power 0.812)
+  k=1 exact McNemar, latent model sigma = 3.0      :   +0.33  (power 0.800)
+  k=3 sign-flip test, latent model independent arms :  +0.26  (power 0.803)
+  k=3 sign-flip test, latent model sigma = 1.5      :  +0.22  (power 0.805)
+  k=3 sign-flip test, latent model sigma = 3.0      :  +0.19  (power 0.830)
+
+n = 20 eligible instances, baseline ACR = 0.2
+  k=1 exact McNemar, no-loss bound (p10 = 0):           +0.37  (power 0.809)
+  k=1 exact McNemar, latent model independent arms :   +0.49  (power 0.814)
+  k=1 exact McNemar, latent model sigma = 1.5      :   +0.43  (power 0.805)
+  k=1 exact McNemar, latent model sigma = 3.0      :   +0.39  (power 0.812)
+  k=3 sign-flip test, latent model independent arms :  +0.28  (power 0.817)
+  k=3 sign-flip test, latent model sigma = 1.5      :  +0.24  (power 0.828)
+  k=3 sign-flip test, latent model sigma = 3.0      :  +0.21  (power 0.817)
+
+n = 20 eligible instances, baseline ACR = 0.4
+  k=1 exact McNemar, no-loss bound (p10 = 0):           +0.37  (power 0.809)
+  k=1 exact McNemar, latent model independent arms :   +0.47  (power 0.810)
+  k=1 exact McNemar, latent model sigma = 1.5      :   +0.43  (power 0.814)
+  k=1 exact McNemar, latent model sigma = 3.0      :   +0.39  (power 0.810)
+  k=3 sign-flip test, latent model independent arms :  +0.29  (power 0.805)
+  k=3 sign-flip test, latent model sigma = 1.5      :  +0.25  (power 0.808)
+  k=3 sign-flip test, latent model sigma = 3.0      :  +0.22  (power 0.829)
+
+Discordance implied by the latent model at the k=1 detectable gain is printed below
+so the assumption can be compared with the first real paired run:
+  n=25 pA=0.2 sigma=0.0: gain +0.43 -> p10=0.074 p01=0.504 (expected discordant pairs 14.5)
+  n=25 pA=0.2 sigma=1.5: gain +0.38 -> p10=0.039 p01=0.419 (expected discordant pairs 11.5)
+  n=25 pA=0.2 sigma=3.0: gain +0.33 -> p10=0.014 p01=0.344 (expected discordant pairs 9.0)
+  n=25 pA=0.4 sigma=0.0: gain +0.43 -> p10=0.068 p01=0.498 (expected discordant pairs 14.2)
+  n=25 pA=0.4 sigma=1.5: gain +0.38 -> p10=0.041 p01=0.421 (expected discordant pairs 11.6)
+  n=25 pA=0.4 sigma=3.0: gain +0.33 -> p10=0.017 p01=0.347 (expected discordant pairs 9.1)
+
+real	0m28.210s
+user	1m21.797s
+sys	0m0.338s

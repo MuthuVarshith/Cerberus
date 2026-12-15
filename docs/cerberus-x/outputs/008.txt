@@ -1,0 +1,17 @@
+autonomous-pr-fixer/evaluation/localization/results/bm25-sum3.json
+autonomous-pr-fixer/evaluation/localization/results/bm25-sum3.md
+autonomous-pr-fixer/evaluation/localization/results/bm25.json
+autonomous-pr-fixer/evaluation/localization/results/bm25.md
+autonomous-pr-fixer/evaluation/localization/results/phase1-baseline.json
+autonomous-pr-fixer/evaluation/localization/results/phase1-baseline.md
+autonomous-pr-fixer/evaluation/localization/results/sub40-hybrid-bge-small-rerank.json
+autonomous-pr-fixer/evaluation/localization/results/sub40-hybrid-bge-small-rerank.md
+autonomous-pr-fixer/evaluation/localization/results/sub40-hybrid-bge-small.json
+autonomous-pr-fixer/evaluation/localization/results/sub40-hybrid-bge-small.md
+autonomous-pr-fixer/evaluation/localization/results/sub40-vector-bge-small.json
+autonomous-pr-fixer/evaluation/localization/results/sub40-vector-bge-small.md
+---
+ls: cannot access 'autonomous-pr-fixer/results': No such file or directory
+ls: cannot access 'autonomous-pr-fixer/artifacts': No such file or directory
+ls: cannot access 'artifacts': No such file or directory
+ls: cannot access 'results': No such file or directory

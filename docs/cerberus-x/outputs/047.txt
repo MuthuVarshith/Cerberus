@@ -1,0 +1,9 @@
+[3] container: 0 | rootfs_writable
+[1] printed 1000 MB to stdout: exit=0 kept_chars=500065 host peak RSS before=14 MB after=2877 MB
+[2] /workspace write of 1024 MiB: exit=0 :: -rw-rw-rw- 1 root root 1073741824 Dec 14 12:54 /workspace/probe_big
+/dev/vda        252G   14G   56G  20% /workspace
+    on host: /tmp/cerberus_ws_4q2hf7ao/ws/probe_big size=1073741824
+[2] /tmp (tmpfs 512m) write of 1024 MiB: exit=1
+-rw-rw-rw- 1 root root 536870912 Dec 14 12:54 /tmp/probe_big
+
+head: error writing 'standard output': No space left on device

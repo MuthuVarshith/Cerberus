@@ -1,0 +1,44 @@
+== 1. Gate-only wall time (no model), committed result files
+  v1 benchmark, Docker, per instance (s): n=24 min=1.29 median=10.035 max=13.9 sum=215.83
+  external repos, Docker, per variant (s): n=11 min=7.1 median=32.1 max=43.7 sum=313.2
+  SWE-bench gold validation psf__requests-5414           REFUSED     60.8 s
+  SWE-bench gold validation pytest-dev__pytest-10356     ADMITTED   230.3 s
+  SWE-bench gold validation pylint-dev__pylint-8898      ADMITTED   584.7 s
+  SWE-bench gold validation pallets__flask-5014          ADMITTED    60.5 s
+  SWE-bench gold validation sphinx-doc__sphinx-10466     ADMITTED   429.0 s
+  SWE-bench gold validation (s): n=5 min=60.5 median=230.3 max=584.7 sum=1365.3 | ADMITTED 4/5
+
+== 2. Real-model agent runs (free tier), from doc tables
+  phase1-results.md: 13 rows, 11 with numbers
+    tool calls: n=11 min=6 median=13 max=18 sum=135
+    tokens    : n=11 min=12857 median=49419 max=264958 sum=771304
+    minutes   : n=11 min=3 median=17 max=50 sum=194
+  how-to-run-live.md ext-sqlparse-332         TOKEN_LIMIT_EXCEEDED               tool_calls= 22 tokens=409273
+  how-to-run-live.md ext-boltons-backoff      ADMITTED                           tool_calls= 15 tokens=134592
+  how-to-run-live.md ext-moreitertools-last   LLM_FAILURE (daily quota 429)      tool_calls=  4 tokens=11757
+  model requests per task: NOT MEASURED in committed files (agent_run.json llm_calls not committed); docs state 15-40
+  input/output token split: NOT MEASURED in committed files
+
+== 3. Projection: baseline on the 25-instance subset, ONE arm
+
+  k=1: 25 tasks
+    free tier, 15 req/task: 375 requests -> 7.5 days if requests carry over; 9 days if a task must finish within one day's quota (3 task(s)/day)
+    free tier, 40 req/task: 1000 requests -> 20.0 days if requests carry over; 25 days if a task must finish within one day's quota (1 task(s)/day)
+    paid claude-sonnet-5-5: per task <= $1.25 at the 400,000-token budget (cost cap $1.25 enforced; plus at most one call of overshoot); all-input floor at the cap $0.80 -> 25 tasks <= $31.25
+    paid claude-haiku-5-5 (prompts >100k tok price): per task <= $1.00 at the 400,000-token budget (NO cost cap: model not in PRICES_PER_MTOK; plus at most one call of overshoot); all-input floor at the cap $0.20 -> 25 tasks <= $25.00
+    paid claude-opus-5-5: per task <= $8.00 at the 400,000-token budget (NO cost cap: model not in PRICES_PER_MTOK; plus at most one call of overshoot); all-input floor at the cap $1.60 -> 25 tasks <= $200.00
+    sonnet-5-5 if every task used 64,784 tokens (phase1 laguna median, docs/phase1-results.md per-model table): total for 25 tasks $3.24 (all input) .. $16.20 (all output) -- split unmeasured; tokens came from another model's tokenizer
+    sonnet-5-5 if every task used 134,592 tokens (boltons live run, docs/how-to-run-live.md): total for 25 tasks $6.73 (all input) .. $33.65 (all output) -- split unmeasured; tokens came from another model's tokenizer
+    gate time alone: 0.4 h (1 submission x fastest gold run) .. 12.2 h (3 submissions x slowest gold run); model latency on a paid key: NOT MEASURED
+
+  k=3: 75 tasks
+    free tier, 15 req/task: 1125 requests -> 22.5 days if requests carry over; 25 days if a task must finish within one day's quota (3 task(s)/day)
+    free tier, 40 req/task: 3000 requests -> 60.0 days if requests carry over; 75 days if a task must finish within one day's quota (1 task(s)/day)
+    paid claude-sonnet-5-5: per task <= $1.25 at the 400,000-token budget (cost cap $1.25 enforced; plus at most one call of overshoot); all-input floor at the cap $0.80 -> 75 tasks <= $93.75
+    paid claude-haiku-5-5 (prompts >100k tok price): per task <= $1.00 at the 400,000-token budget (NO cost cap: model not in PRICES_PER_MTOK; plus at most one call of overshoot); all-input floor at the cap $0.20 -> 75 tasks <= $75.00
+    paid claude-opus-5-5: per task <= $8.00 at the 400,000-token budget (NO cost cap: model not in PRICES_PER_MTOK; plus at most one call of overshoot); all-input floor at the cap $1.60 -> 75 tasks <= $600.00
+    sonnet-5-5 if every task used 64,784 tokens (phase1 laguna median, docs/phase1-results.md per-model table): total for 75 tasks $9.72 (all input) .. $48.59 (all output) -- split unmeasured; tokens came from another model's tokenizer
+    sonnet-5-5 if every task used 134,592 tokens (boltons live run, docs/how-to-run-live.md): total for 75 tasks $20.19 (all input) .. $100.94 (all output) -- split unmeasured; tokens came from another model's tokenizer
+    gate time alone: 1.3 h (1 submission x fastest gold run) .. 36.5 h (3 submissions x slowest gold run); model latency on a paid key: NOT MEASURED
+
+  A paired baseline-vs-treatment comparison needs both arms: double every figure above.

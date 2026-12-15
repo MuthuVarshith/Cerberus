@@ -1,0 +1,3 @@
+tests/test_tdd_loop.py:14:32: F401 [*] `harness.diff_utils.DiffUtils` imported but unused
+Found 1469 errors.
+[*] 1040 fixable with the `--fix` option (10 hidden fixes can be enabled with the `--unsafe-fixes` option).

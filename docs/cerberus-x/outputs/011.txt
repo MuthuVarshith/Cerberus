@@ -1,0 +1,14 @@
+/usr/bin/dockerd
+/usr/bin/containerd
+total 32
+drwxr-xr-x  9 root     root     4096 Dec 14 12:41 .
+drwxr-xr-x 22 root     root     4096 Dec 14 12:41 ..
+drwx------  2 root     root     4096 Dec 14 12:41 ccr
+drwxr-xr-x  2 root     root     4096 Jan  2  1980 dbus
+drwxrwxrwt  3 root     root     4096 Jan  2  1980 lock
+drwxrwxr-x  2 postgres postgres 4096 Jan  2  1980 postgresql
+drwxr-xr-x  2    64321    64321   60 Dec 14 12:41 sandbox-telemetry
+lrwxrwxrwx  1 root     root        8 Jan  2  1980 shm -> /dev/shm
+drwxr-xr-x  2 root     root     4096 Jan  2  1980 systemd
+drwxr-xr-x  2 root     root     4096 Jan  2  1980 user
+uid=0(root) gid=0(root) groups=0(root)

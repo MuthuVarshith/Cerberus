@@ -1,0 +1,8 @@
+agents/patch_agent.py:121:29: B023 Function definition does not bind loop variable `attempt`
+agents/patch_agent.py:122:73: B023 Function definition does not bind loop variable `targeted_files`
+agents/patch_agent.py:125:29: B023 Function definition does not bind loop variable `attempt`
+agents/patch_agent.py:125:48: B023 Function definition does not bind loop variable `candidate_diff`
+agents/patch_agent.py:127:58: B023 Function definition does not bind loop variable `lines_added`
+agents/patch_agent.py:127:85: B023 Function definition does not bind loop variable `lines_deleted`
+agents/patch_agent.py:128:35: B023 Function definition does not bind loop variable `targeted_files`
+Found 7 errors.

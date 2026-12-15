@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.1, pluggy-1.6.0 -- /tmp/claude-0/s/261992709222/scratchpad/venv312/bin/python
+cachedir: .pytest_cache
+rootdir: /home/user/Cerberus/autonomous-pr-fixer
+configfile: pytest.ini
+plugins: langsmith-0.14.4, anyio-4.15.1
+collecting ... collected 13 items
+
+tests/test_docker_integration.py::test_repair_container_has_no_network PASSED [  7%]
+tests/test_docker_integration.py::test_host_environment_does_not_cross_into_container PASSED [ 15%]
+tests/test_docker_integration.py::test_no_capabilities_and_no_new_privileges PASSED [ 23%]
+tests/test_docker_integration.py::test_memory_and_pid_limits_are_applied PASSED [ 30%]
+tests/test_docker_integration.py::test_pid_limit_stops_process_explosion PASSED [ 38%]
+tests/test_docker_integration.py::test_timeout_kills_the_process_inside_the_container PASSED [ 46%]
+tests/test_docker_integration.py::test_background_processes_do_not_outlive_their_command PASSED [ 53%]
+tests/test_docker_integration.py::test_symlinks_planted_in_the_container_are_not_followed_by_the_host PASSED [ 61%]
+tests/test_docker_integration.py::test_container_sees_the_workspace_and_not_the_host PASSED [ 69%]
+tests/test_docker_integration.py::test_setup_is_networked_and_its_filesystem_carries_into_the_offline_container PASSED [ 76%]
+tests/test_docker_integration.py::test_orphaned_container_stops_and_removes_itself PASSED [ 84%]
+tests/test_docker_integration.py::test_missing_image_fails_closed PASSED [ 92%]
+tests/test_docker_integration.py::test_demo_pipeline_admits_and_refuses_inside_docker PASSED [100%]
+
+============================= 13 passed in 24.22s ==============================
