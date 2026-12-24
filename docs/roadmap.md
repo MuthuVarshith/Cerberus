@@ -18,7 +18,7 @@ its tests exist. It does not mean a measured improvement: numbers appear only wh
 | 4 | Continuous verification in GitHub Actions | built | `.github/workflows/ci.yml`, including the sandbox tests against real Docker |
 | 4 | Monitoring | built | `GET /ready`, `GET /metrics`; [setup](integrations.md#monitoring) |
 | 5 | Slack, Jira, MCP | built, off until configured | [integrations](integrations.md) |
-| 6 | AI SRE incident commander | built: alerts, triage, issues, repair of Python crashes, reports | `POST /alerts`, `agent incidents`; [guide](incident-commander.md) |
+| 6 | AI SRE incident commander | built: alerts, triage, issues, repair of Python crashes and of problems a maintainer describes, reports | `POST /alerts`, `agent incidents`; [guide](incident-commander.md) |
 | 7 | Multi-repository operations | built: each repository alone, and together where the manifest says `uses` | `agent multi`; [notes](incidents-and-multi-repo.md) |
 
 ## Waiting for a measurement
@@ -41,7 +41,7 @@ Whether locating edits by content saves model time. It was added because the fir
 
 ## Next, once there is evidence
 
-- **Repairing incidents other than crashes.** They are tracked and handed to a person today. Each type needs an outcome
-  that can be checked, as RED/GREEN/REGRESSION does for crashes.
+- **Repairing incidents nobody has described.** Without a crash, a maintainer has to say what the code should do. Doing
+  it from the alert alone needs an outcome that can be checked, as RED/GREEN/REGRESSION does for crashes.
 - **Testing patches together for compiled or namespace packages.** The joint check copies Python source, so these are
   reported as `COULD_NOT_RUN`.

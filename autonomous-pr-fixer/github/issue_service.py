@@ -160,7 +160,7 @@ class IssueRepairService:
         else:  # jobs queued before this field existed
             issue = client.get_issue(job.owner, job.repo, job.number)
         problem = reproduction_test_problem(issue.get("body") or "")
-        incident_log = app.incidents.crash_log_for_issue(job.slug, job.number) if problem else ""
+        incident_log = app.incidents.log_for_issue(job.slug, job.number, job.comment_body or "") if problem else ""
         # An incident issue quotes an alert, so a video link in it is not something a person attached.
         incident = self.store.incident_for_issue(job.slug, job.number)
         video_url = extract_video_url(issue.get("body") or "") if problem and not incident else None
@@ -199,6 +199,7 @@ class IssueRepairService:
                        "issue_title": (issue.get("title") or f"#{job.number}")[:256],
                        "issue_body": (issue.get("body") or "")[:60_000], "repro_test_path": repro_path,
                        "video_path": video_path, "incident_log_path": incident_log,
+                       "expected": (job.comment_body or "") if incident_log else "",
                        "retrieval": s.retrieval, "out_root": os.path.join(s.data_dir, "repair"),
                        "tmp_dir": os.path.join(s.data_dir, "tmp")}, f)
         argv = [sys.executable, "-m", "github.repair_job", "--spec", spec_path, "--result", result_path]

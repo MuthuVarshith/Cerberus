@@ -312,9 +312,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     i = sub.add_parser("incident", help="Reproduce and repair the most frequent crash in a production log")
     i.add_argument("--repo", required=True)
-    i.add_argument("--log", required=True, help="Log file with Python tracebacks (plain text or JSON lines)")
+    i.add_argument("--log", required=True, help="Log file (plain text or JSON lines)")
     i.add_argument("--base", help="The deployed commit (default: HEAD)")
-    i.add_argument("--note", default="", help="Optional context for the model")
+    i.add_argument("--note", default="", help="Context for the model. When the log has no crash: what the code should "
+                   "do, naming the function or file")
     i.add_argument("--triage-only", action="store_true", help="Group the crashes and stop: no model call, no sandbox")
     i.add_argument("--run-id")
     common(i)

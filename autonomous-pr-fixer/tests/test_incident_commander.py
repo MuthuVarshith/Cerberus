@@ -19,6 +19,7 @@ from github.issue_commands import extract_reproduction_test
 from github.issue_report import render_pr_body
 from github.run_store import RunStore
 from harness.docker_sandbox import ISOLATION_HOST_UNSAFE
+from repair.incident.pipeline import handle_incident, named_files
 from repair.incident.tracebacks import clean
 from repair.llm.fake import FakeChatModel, call, respond
 from tests import repair_fixtures as fx
@@ -224,6 +225,72 @@ def test_alert_without_a_crash_goes_to_a_person(setup):
     assert "Needs a person" in gh.issues[0][2] and "2.7s" in gh.issues[0][2] and model.calls == 0
 
 
+SLOW = {"title": "wrong rates in the daily report", "details": {"value": "whole=0 rows are missing, ask jo@example.com"}}
+
+
+def _fix(app, gh, said, user="alice", delivery="d1"):
+    return app.route("issue_comment", delivery, {
+        "action": "created", "sender": {"login": user, "type": "User"}, "installation": {"id": 5},
+        "repository": {"full_name": "acme/rates"}, "issue": {"number": 41, "title": "t", "body": gh.issues[0][2]},
+        "comment": {"body": f"/cerberus fix {said}", "user": {"login": user}, "author_association": "MEMBER"}})
+
+
+def test_without_a_crash_a_maintainer_says_what_the_code_should_do(setup):
+    prompts = []
+    client, app, gh, _m = setup([lambda messages: prompts.append(messages[0].text) or REPAIR[0], *REPAIR[1:]])
+    send(client, **SLOW)
+    assert extract_reproduction_test(gh.issues[0][2]) is None and "/cerberus fix split_amount" in gh.issues[0][2]
+    response, job = _fix(app, gh, "percent(5, 0) should return 0.0")
+    assert response["status"] == "queued"
+    app.execute(job)
+    run = app.store.latest_issue_run("acme/rates", 41)
+    assert (run["status"], run["pr_url"]) == ("admitted", None)
+    (prompt,) = prompts
+    assert "Expected: percent(5, 0) should return 0.0" in prompt and "whole=0 rows" in prompt and "## calc/rates.py" in prompt
+    assert "jo@example.com" not in prompt
+    report = gh.comments[-1][1]
+    assert "A model wrote the reproduction test" in report and "def test_" in report and "/cerberus approve" in report
+
+
+def test_a_description_has_to_name_code_and_come_from_a_maintainer(setup):
+    client, app, gh, model = setup(REPAIR)
+    send(client, **SLOW)
+    assert _fix(app, gh, "")[0]["reason"] == "no crash and no description"
+    assert _fix(app, gh, "percent(5, 0) should return 0.0", user="mallory", delivery="d2")[1] is None
+    _response, job = _fix(app, gh, "it should be faster", delivery="d3")
+    app.execute(job)
+    assert app.store.latest_issue_run("acme/rates", 41)["status"] == "refused" and model.calls == 0
+    assert "names no code" in gh.comments[-1][1] and "split_amount" in gh.comments[-1][1]
+
+
+def test_a_wrong_description_does_not_start_a_repair(setup):
+    passes = respond(text="```python\nfrom calc.rates import percent\n\ndef test_ok():\n    assert percent(1, 2) == 50.0\n```")
+    client, app, gh, model = setup([passes] * 3)
+    send(client, **SLOW)
+    app.execute(_fix(app, gh, "`percent` of 1 and 2 should be 50.0")[1])
+    run = app.store.latest_issue_run("acme/rates", 41)
+    assert (run["status"], run["final_status"], model.calls) == ("refused", "NOT_REPRODUCED", 3)
+
+
+def test_the_command_line_takes_a_description_too(tmp_path):
+    repo, log = fx.make_repo(str(tmp_path)), tmp_path / "app.log"
+    log.write_text("rows with whole=0 are missing\n", encoding="utf-8")
+    for note, status in (("percent(5, 0) should return 0.0", "TRIAGED"), ("make it faster", "NO_REPOSITORY_CRASH"),
+                         ("", "NO_REPOSITORY_CRASH")):
+        out = handle_incident(repo, str(log), fx.config(), note=note, triage_only=True, out_root=str(tmp_path / "out"))
+        assert out["status"] == status, note
+        with open(os.path.join(out["out_dir"], "incident.md"), encoding="utf-8") as f:
+            assert ("whole=0" in f.read()) == (status == "TRIAGED")
+
+
+def test_the_code_a_sentence_names(tmp_path):
+    repo = fx.make_repo(str(tmp_path))
+    for said in ("percent(5, 0) is wrong", "`percent` is wrong", "calc.rates.percent is wrong", "see calc/rates.py", "rates.py"):
+        assert "calc/rates.py" in named_files(repo, "HEAD", said), said
+    for said in ("the percent is wrong", "nothing_like(this)", "../calc/other.py", "$(id) `;ls`", ""):
+        assert named_files(repo, "HEAD", said) == [], said
+
+
 def test_the_repository_whose_code_crashed_gets_the_issue(setup):
     client, _app, gh, _m = setup(repos=("acme/web", "acme/rates"))
     path = _app.repos.paths["acme/web"]
@@ -268,7 +335,8 @@ def test_a_video_link_in_an_alert_is_not_used(setup):
     send(client, details={"log": link})
     job = Job("run_1", "issue_fix", "acme", "rates", 41, 5, "alice", extra={"issue_body": gh.issues[0][2]})
     assert link in gh.issues[0][2]
-    assert app._route_issue(gh, "d1", job, None)[0]["reason"] == "no reproduction test"
+    assert app._route_issue(gh, "d1", job, None)[0]["reason"] == "no crash and no description"
+    assert "/cerberus fix split_amount" in gh.comments[-1][1]
 
 
 def test_alert_text_stays_inert_in_the_issue(setup):
@@ -334,7 +402,7 @@ def test_github_spelling_of_the_repository_is_used(setup, monkeypatch):
     app.incidents.services["rates-api"].repos = ["Acme/Rates"]
     monkeypatch.setattr(gh, "get_repo", lambda *_a: {"private": True, "default_branch": "main", "full_name": "acme/rates"})
     send(client)
-    assert app.incidents.crash_log_for_issue("acme/rates", 41)
+    assert app.incidents.log_for_issue("acme/rates", 41)
 
 
 def test_half_a_surrogate_pair_in_an_alert_is_replaced(setup):

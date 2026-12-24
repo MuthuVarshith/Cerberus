@@ -23,6 +23,15 @@ if TYPE_CHECKING:
     from github.app_service import CerberusApp
 
 logger = logging.getLogger(__name__)
+SAY_WHAT_IS_WRONG = """If you do, comment `/cerberus fix` followed by what the code should do, and name the function or file:
+
+```
+/cerberus fix split_amount(10, 3) in billing/split.py should return parts that add up to 10
+```
+
+Cerberus then writes a test from your sentence. The test has to fail on the current code before a repair starts, and you \
+see it with the result. You can also add a test of your own to this issue, in a fenced python block. If the cause is not in \
+the code, there is nothing to repair here."""
 MAX_NEW_PER_HOUR = 10   # per service: a noisy monitor must not flood a repository with issues
 
 
@@ -90,10 +99,10 @@ class IncidentService:
     def log_path(self, incident_id: str) -> str:
         return os.path.join(self.app._run_dir(incident_id), "alert.txt")
 
-    def crash_log_for_issue(self, slug: str, number: int) -> str:
-        """The saved alert text behind an issue that Cerberus opened for a crash, else ""."""
+    def log_for_issue(self, slug: str, number: int, said: str = "") -> str:
+        """The saved alert text behind an incident issue, when it has a crash or a person said what the code should do."""
         row = self.store.incident_for_issue(slug, number)
-        path = self.log_path(row["incident_id"]) if row and row["exception"] else ""
+        path = self.log_path(row["incident_id"]) if row and (row["exception"] or said.strip()) else ""
         return path if path and os.path.isfile(path) else ""
 
     # ----------------------------------------------------- investigation
@@ -130,7 +139,7 @@ class IncidentService:
         report = bug_report(group) if group else None
         self.store.update_incident(incident_id, repo=hit["slug"], exception=group.exception if group else "")
         self.store.add_incident_event(incident_id, f"Triage: {report.title}" if report else
-                                      "Triage: no Python crash in this service's code, so there is nothing the gate can check")
+                                      "Triage: no Python crash in this service's code, so a person has to say what is wrong")
         if self._resolved(incident_id) and not row["issue_number"]:
             self.store.add_incident_event(incident_id, "No issue opened: it was resolved before triage finished")
             return None
@@ -223,7 +232,7 @@ class IncidentService:
             with open(self.log_path(row["incident_id"]), encoding="utf-8") as f:
                 details = f.read().strip()
             lines += ["", "## Needs a person", "", "The alert has no Python traceback through this service's code, so Cerberus "
-                      "cannot reproduce or repair it.", "", _fence(details or "The alert had no details.", 6000), "",
+                      "does not know what is wrong in it. " + SAY_WHAT_IS_WRONG, "", _fence(details or "The alert had no details.", 6000), "",
                       "## Latest commits (a lead, not a cause)", "", _fence("\n".join(hit["commits"]) or "none", 3000)]
         lines += ["", "Close this issue when the incident is over. Cerberus does not close it."]
         return "\n".join(lines)

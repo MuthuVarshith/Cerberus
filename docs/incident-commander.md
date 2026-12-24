@@ -9,7 +9,7 @@ Sentry 23.7.1; the PagerDuty format comes from search summaries of its documenta
 
 ```text
 alert -> incident -> triage -> GitHub issue -> reproduce (RED gate) -> repair -> gate -> /cerberus approve -> draft PR
-                       \-> no crash in your code: the issue is marked "Needs a person"
+                       \-> no crash in your code: a person says what the code should do, or handles it
 ```
 
 It never deploys, rolls back, restarts, closes an issue, approves a patch or merges.
@@ -62,7 +62,8 @@ branch. Other Sentry webhooks are answered with `ignored`.
    PagerDuty signs with the old and the new one, and either is accepted.
 3. Name the service in the services file exactly as in PagerDuty.
 
-A PagerDuty webhook has no traceback, so its issue is always marked "Needs a person". To get crashes repaired, connect
+A PagerDuty webhook has no traceback, so its issue is always marked "Needs a person" (see
+[incidents without a crash](#incidents-without-a-crash)). To get crashes repaired, connect
 the tool that has the traceback as well; the two open separate incidents. Other events, such as acknowledged or
 reopened, are answered with `ignored`.
 
@@ -103,6 +104,27 @@ Only `service` and `title` are required. `details` can be any JSON; its text is 
 - **Order.** Each service has its own queue, and work in one repository runs one job at a time. An alert waits for a
   repair already running for its service or repository; other services do not.
 - **A failed investigation** (GitHub down, service restarted) is tried again when the alert repeats.
+
+## Incidents without a crash
+
+Wrong results, missing rows or a failing check have no traceback, so nothing in the alert says what the code should do.
+Such an issue is marked "Needs a person". If the cause is in the code, a maintainer can say what is wrong:
+
+```text
+/cerberus fix split_amount(10, 3) in billing/split.py should return parts that add up to 10
+```
+
+- The sentence has to name a function, class or `.py` file on the default branch, in the form `split_amount()`,
+  `billing.split.split_amount` or `billing/split.py`. Otherwise the run stops before a model is called.
+- The model writes a test from it, with the alert's text as background. The test must fail on the current code. If it
+  passes, for instance because the code already does what you wrote, no repair starts.
+- The result shows the test. **Read it before `/cerberus approve`:** the gate proves that the patch passes this test and
+  breaks no other, not that the test asks for the right thing.
+- Slowness, a full disk or an outage elsewhere usually cannot be put into such a test. Those stay with a person.
+
+`agent incident --log app.log --note "..."` does the same on the command line.
+
+This has been tested with a scripted model, not yet with a real one.
 
 ## Following incidents
 

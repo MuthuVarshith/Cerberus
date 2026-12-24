@@ -54,6 +54,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     try:
         with open(spec["repro_test_path"], encoding="utf-8") as f:
             repro = f.read()
+        written = not repro.strip()
         config = RepairConfig.from_env()
         retrieval = (spec.get("retrieval") or "none").lower()
         config = config.model_copy(update={"retrieval": None if retrieval == "none" else retrieval})
@@ -70,14 +71,21 @@ def main(argv: Optional[List[str]] = None) -> int:
             repro = vr.repro.test_code
             spec["issue_body"] = vr.report.as_issue_body(spec["issue_body"][:2000])
         if not repro.strip() and spec.get("incident_log_path"):
-            from repair.incident.pipeline import bug_report, reproduce, triage
+            from repair.incident.pipeline import NAME_THE_CODE, bug_report, described_report, reproduce, triage
+            said = str(spec.get("expected") or "")
             group = triage(spec["repo_dir"], spec["incident_log_path"], spec["base_sha"])["_chosen"]
             outcome = None
             if group is not None:
                 report = bug_report(group)
-                outcome = reproduce(spec["repo_dir"], spec["base_sha"], report, config)
-            if group is None or outcome is None or not outcome.reproduced:
-                why = outcome.message if outcome else "the crashing code is not on the default branch"
+                outcome = reproduce(spec["repo_dir"], spec["base_sha"], report, config, note=said)
+            else:
+                described = described_report(spec["repo_dir"], spec["base_sha"], spec["incident_log_path"], said) if said else None
+                if described is not None:
+                    report = described
+                    outcome = reproduce(spec["repo_dir"], spec["base_sha"], report, config)
+            if outcome is None or not outcome.reproduced:
+                why = (outcome.message if outcome else f"the comment names no code on the default branch. {NAME_THE_CODE}" if said
+                       else "the crashing code is not on the default branch")
                 failed = outcome is not None and outcome.refusal_code == "LLM_FAILURE"
                 _write(args.result, {**failure, "final_status": "LLM_FAILURE" if failed else "NOT_REPRODUCED",
                                      "failure_code": outcome.refusal_code if outcome else None,
@@ -95,7 +103,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         _write(args.result, {**failure, "final_status": status,
                              "message": redact_secrets(f"{type(exc).__name__}: {exc}")[:1000]})
         return 1
-    _write(args.result, result.model_dump())
+    # A person who approves the patch has to see what it was held to, when a model wrote that.
+    _write(args.result, {**result.model_dump(), **({"written_test": repro} if written else {})})
     return 0 if result.admitted else 1
 
 

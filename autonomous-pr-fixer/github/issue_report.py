@@ -12,6 +12,7 @@ from github.issue_commands import bullet_list, fence, inline_code
 from repair.risk import assess_risk
 
 MAX_DIFF_CHARS = 30_000
+MAX_TEST_CHARS = 10_000
 ADMITTED_NEXT = ("**Awaiting human review.** Comment `/cerberus approve` to open a draft pull request from the "
                  "base commit, or `/cerberus reject` to discard it. Cerberus never merges.")
 
@@ -85,6 +86,10 @@ def render_summary(row: Dict[str, Any], result: Optional[Dict[str, Any]], agent_
 def render_comment(row: Dict[str, Any], result: Optional[Dict[str, Any]], agent_run: Optional[Dict[str, Any]],
                    gate_run: Optional[Dict[str, Any]], note: str = "") -> str:
     parts = [render_summary(row, result, agent_run, gate_run, note)]
+    if (result or {}).get("written_test"):
+        parts.append("**A model wrote the reproduction test.** The patch was held to it, so check that it asks for the right "
+                     "behaviour before you approve.\n\n<details open><summary>Reproduction test</summary>\n\n"
+                     + fence(str((result or {})["written_test"]), "python", MAX_TEST_CHARS) + "\n\n</details>")
     diff = admitted_diff(result or {}, gate_run)
     if diff:
         parts.append(f"<details><summary>Patch diff ({diff.count(chr(10))} lines)</summary>\n\n"

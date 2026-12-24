@@ -323,8 +323,11 @@ class CerberusApp:
         incident = self.store.incident_for_issue(job.slug, job.number)
         if problem and not incident and extract_video_url(job.extra.get("issue_body", "")):
             problem = None  # a bug video: Cerberus writes the reproduction test and the RED gate checks it
-        if problem and self.incidents.crash_log_for_issue(job.slug, job.number):
-            problem = None  # an issue Cerberus opened for a crash: the test is written from the saved traceback
+        if problem and self.incidents.log_for_issue(job.slug, job.number, job.comment_body or ""):
+            problem = None  # an incident issue: the test is written from the saved traceback or the comment
+        if problem and incident:
+            from github.incident_service import SAY_WHAT_IS_WRONG
+            return refuse("no crash and no description", "The alert has no crash in this repository's code. " + SAY_WHAT_IS_WRONG)
         if problem:
             from github.issue_service import missing_repro_comment
             return refuse("no reproduction test", missing_repro_comment(problem))
