@@ -6,9 +6,9 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
-DEFAULT_PROVIDER = "anthropic"
-DEFAULT_MODEL = "claude-sonnet-5-5"
+DEFAULT_PROVIDER = "gemini"   # free tier; billed providers are refused by default (repair/llm/provider.py)
 DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "gemini": "gemini-3.8-flash", "openrouter": "qwen/qwen3-coder:free"}
+DEFAULT_MODEL = DEFAULT_MODELS[DEFAULT_PROVIDER]
 MIN_INTERVAL = {"gemini": 6.0, "openrouter": 4.0}   # free tiers: ~10 and ~20 requests per minute
 
 

@@ -91,6 +91,16 @@ def test_missing_key_is_an_llm_error(monkeypatch):
         create_model("gemini", "gemini-2.5-flash")
 
 
+def test_default_provider_is_free(monkeypatch):
+    from repair.llm.provider import require_free_model
+    for k in ("LLM_PROVIDER", "LLM_MODEL", "LLM_FREE_TIER", "CERBERUS_FREE_MODELS_ONLY"):
+        monkeypatch.delenv(k, raising=False)
+    cfg = RepairConfig.from_env()
+    assert (cfg.provider, cfg.model) == ("gemini", "gemini-3.8-flash")
+    assert (RepairConfig().provider, RepairConfig().model) == (cfg.provider, cfg.model)
+    require_free_model(cfg.provider, cfg.model)  # not refused
+
+
 def test_gemini_config_defaults(monkeypatch):
     for k in ("LLM_MODEL", "LLM_INPUT_PRICE_PER_MTOK", "LLM_OUTPUT_PRICE_PER_MTOK", "LLM_FREE_TIER",
               "LLM_MIN_SECONDS_BETWEEN_CALLS"):
