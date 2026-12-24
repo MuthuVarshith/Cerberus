@@ -191,7 +191,7 @@ def test_model_id_is_passed_through_to_the_provider(sandbox_with_bug):
     )
     gen(1, "")
     assert seen["model"] == "anthropic/claude-opus-5"
-    assert seen["temperature"] == 0.0
+    assert "temperature" not in seen  # current Claude models reject it
     assert seen["messages"][0]["role"] == "system"
     assert "unified diff and nothing else" in seen["messages"][0]["content"]
 
@@ -257,3 +257,10 @@ def test_usage_add_is_cumulative():
     assert (usage.prompt_tokens, usage.completion_tokens, usage.total_tokens, usage.calls) == (
         11, 7, 18, 2,
     )
+
+
+def test_billed_model_is_refused_by_default(sandbox_with_bug, monkeypatch):
+    monkeypatch.delenv("CERBERUS_FREE_MODELS_ONLY", raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-real-key")
+    with pytest.raises(PatchGenerationError, match="free models only"):
+        LLMPatchGenerator(sandbox_with_bug, ["calc.py"], "t", "b")

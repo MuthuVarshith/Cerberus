@@ -139,7 +139,27 @@ def test_agent_prompt_includes_scope_repro_and_feedback():
     assert "Do not modify, delete or add tests" in prompt
 
 
-def test_claude_code_preset_grants_no_shell_tool():
-    tools = CLAUDE_CODE_PRESET[CLAUDE_CODE_PRESET.index("--allowedTools") + 1].split(",")
-    assert "Bash" not in tools
-    assert set(tools) <= {"Read", "Edit", "Write", "Glob", "Grep"}
+def test_claude_code_preset_is_limited_to_file_tools():
+    tools = CLAUDE_CODE_PRESET[CLAUDE_CODE_PRESET.index("--tools") + 1].split(",")
+    assert set(tools) == {"Read", "Edit", "Write", "Glob", "Grep"}
+
+
+def test_claude_code_preset_ignores_the_target_repositorys_hooks_and_mcp_servers():
+    assert "--restricted" in CLAUDE_CODE_PRESET
+    assert "--strict-mcp-config" in CLAUDE_CODE_PRESET
+
+
+def test_external_agent_does_not_receive_cerberus_credentials(tmp_path, monkeypatch):
+    repo, base_commit = _repo(tmp_path, {"rates.py": "def rate(a, b):\n    return a / b\n"})
+    monkeypatch.setenv("GITHUB_TOKEN", "dummy")
+    monkeypatch.setenv("CERBERUS_API_TOKEN", "dummy")
+    seen = {}
+
+    def _runner(argv, **kwargs):
+        seen.update(kwargs["env"])
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    ExternalAgentPatchSource(["agent"], runner=_runner).generate_patch(
+        _request(source_repo_dir=str(repo), base_commit=base_commit))
+    assert "GITHUB_TOKEN" not in seen and "CERBERUS_API_TOKEN" not in seen
+    assert "PATH" in seen

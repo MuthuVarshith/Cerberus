@@ -21,6 +21,7 @@ from agents.llm_patch_generator import (
     DEFAULT_OPENAI_MODEL,
     GenerationUsage,
     has_api_key,
+    require_free_litellm_model,
     resolve_model,
 )
 from agents.reproduction_agent import ReproductionAgent, ReproductionResult
@@ -28,15 +29,16 @@ from harness.docker_sandbox import Sandbox
 
 logger = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = """You are a Test-Driven Development (TDD) Reproduction Engineer operating under a verification harness.
+SYSTEM_PROMPT = """You write one pytest reproduction test for a reported bug in a Python repository.
 
-Rules you must follow:
-1. Write a minimal, standalone reproduction test script named `test_reproduce.py`.
-2. The test MUST trigger the reported bug and assert the expected correct behavior.
-3. The test MUST fail (exit code != 0 with an AssertionError or expected exception) on the current buggy codebase.
-4. Keep the test minimal and isolated. Import necessary modules from the local project.
-5. Do NOT modify the source code; only write the test.
-6. Return ONLY valid Python code inside a ```python ``` markdown codeblock, with no conversational filler.
+Cerberus runs the test on the current, unpatched code and keeps it only if it fails there because of the
+reported bug: an AssertionError on the wrong result, or the reported exception raised from repository code.
+Import, syntax and collection errors do not count. The same test must pass once the bug is fixed.
+
+Import the code under test from the repository, leave the source code as it is, and keep the test to the
+behaviour in the report.
+
+Reply with the test in one ```python code block, which is saved as `test_reproduce.py`.
 """
 
 
@@ -54,13 +56,13 @@ class LLMReproductionSynthesizer:
         issue_title: str,
         issue_body: str,
         model: Optional[str] = None,
-        temperature: float = 0.0,
+        temperature: Optional[float] = None,
         max_file_chars: int = 6000,
         completion_fn: Optional[Callable[..., Any]] = None,
     ):
         if completion_fn is None and not has_api_key():
             raise ReproductionSynthesisError(
-                "No ANTHROPIC_API_KEY or OPENAI_API_KEY is set, so reproduction test "
+                "No ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY is set, so reproduction test "
                 "synthesis cannot be performed. Set one or use scripted reproduction tests."
             )
 
@@ -69,6 +71,8 @@ class LLMReproductionSynthesizer:
         self.issue_title = issue_title
         self.issue_body = issue_body
         self.model = resolve_model(model)
+        if completion_fn is None:
+            require_free_litellm_model(self.model)
         self.temperature = temperature
         self.max_file_chars = max_file_chars
         self._completion_fn = completion_fn
@@ -151,7 +155,7 @@ class LLMReproductionSynthesizer:
             try:
                 response = self._completion(
                     model=self.model,
-                    temperature=self.temperature,
+                    **({} if self.temperature is None else {"temperature": self.temperature}),
                     messages=[
                         {"role": "system", "content": SYSTEM_PROMPT},
                         {"role": "user", "content": prompt},

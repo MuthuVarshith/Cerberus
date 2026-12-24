@@ -16,8 +16,10 @@ and the pipeline adapts it to the patch loop. Three sources exist:
 
 External agents run on the host under their own permission model and
 credentials, outside Cerberus's sandbox. Cerberus sandboxes only the
-verification of what they produce. Configure agents without shell access where
-possible (the Claude Code preset allows only file tools).
+verification of what they produce. The Claude Code preset runs in restricted mode:
+file tools only, confined to the scratch copy, and none of the target
+repository's own Claude Code hooks, settings or MCP servers. Give other agents
+the same limits where they have them.
 """
 from __future__ import annotations
 
@@ -37,7 +39,16 @@ from harness.docker_sandbox import HARNESS_DIR, host_unsafe_environment
 MAX_AGENT_FILE_BYTES = 2 * 1024 * 1024
 _EXCLUDED_DIRS = {".git", HARNESS_DIR}
 
-CLAUDE_CODE_PRESET = ["claude", "-p", "--allowedTools", "Read,Edit,Write,Glob,Grep", "--output-format", "text"]
+_AGENT_FILE_TOOLS = "Read,Edit,Write,Glob,Grep"
+# `claude -p` never asks whether to trust a folder, so by default it runs the hooks and MCP servers that
+# the target repository ships in .claude/settings.json and .mcp.json. --restricted (Claude Code 2.1.248+)
+# loads neither and removes every tool that runs commands. --allowedTools only pre-approves tools;
+# --tools is the limit.
+CLAUDE_CODE_PRESET = ["claude", "-p", "--restricted", "--strict-mcp-config", "--tools", _AGENT_FILE_TOOLS,
+                      "--allowedTools", _AGENT_FILE_TOOLS, "--output-format", "text"]
+
+# Cerberus's own credentials, which an external agent never needs.
+_WITHHELD_ENV_PREFIXES = ("GITHUB_", "GH_", "LANGFUSE_", "CERBERUS_")
 
 
 class PatchSourceError(RuntimeError):
@@ -221,6 +232,11 @@ def _remove_tree(path: str) -> None:
         shutil.rmtree(path, onerror=_retry)
 
 
+def agent_environment() -> Dict[str, str]:
+    """The host environment without Cerberus's own credentials. The agent keeps its own login or API key."""
+    return {k: v for k, v in os.environ.items() if not k.upper().startswith(_WITHHELD_ENV_PREFIXES)}
+
+
 class ExternalAgentPatchSource:
     """Runs an external coding agent in a scratch copy of the base commit and returns its diff."""
 
@@ -257,6 +273,7 @@ class ExternalAgentPatchSource:
                 proc = self._run(
                     argv,
                     cwd=scratch,
+                    env=agent_environment(),
                     input=prompt,
                     capture_output=True,
                     text=True,

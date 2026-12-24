@@ -61,7 +61,7 @@ def sandbox_with_code():
 
 def test_missing_api_key_raises(sandbox_with_code):
     """Refuse to construct without credentials when no completion_fn is provided."""
-    with pytest.raises(ReproductionSynthesisError, match="No ANTHROPIC_API_KEY or OPENAI_API_KEY"):
+    with pytest.raises(ReproductionSynthesisError, match="No ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY"):
         LLMReproductionSynthesizer(
             sandbox_with_code,
             candidate_files=["calc.py"],

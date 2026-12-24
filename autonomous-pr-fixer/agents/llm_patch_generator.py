@@ -95,6 +95,16 @@ def has_api_key() -> bool:
     )
 
 
+def require_free_litellm_model(model: str) -> None:
+    """Apply the repair agent's free-models-only rule to a litellm-style `provider/model` id."""
+    from repair.llm.provider import LLMError, require_free_model
+    provider, _, name = model.partition("/")
+    try:
+        require_free_model(provider, name)
+    except LLMError as exc:
+        raise PatchGenerationError(str(exc)) from None
+
+
 class ScriptedPatchGenerator:
     """Yields pre-written diffs in order; the last one repeats once exhausted.
 
@@ -125,7 +135,7 @@ class LLMPatchGenerator:
         issue_title: str,
         issue_body: str,
         model: Optional[str] = None,
-        temperature: float = 0.0,
+        temperature: Optional[float] = None,
         max_file_chars: int = 6000,
         completion_fn: Optional[Callable[..., Any]] = None,
     ):
@@ -148,6 +158,8 @@ class LLMPatchGenerator:
         self.issue_title = issue_title
         self.issue_body = issue_body
         self.model = resolve_model(model)
+        if completion_fn is None:
+            require_free_litellm_model(self.model)
         self.temperature = temperature
         self.max_file_chars = max_file_chars
         self._completion_fn = completion_fn
@@ -247,7 +259,7 @@ class LLMPatchGenerator:
         try:
             response = self._completion(
                 model=self.model,
-                temperature=self.temperature,
+                **({} if self.temperature is None else {"temperature": self.temperature}),
                 messages=[
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": prompt},
