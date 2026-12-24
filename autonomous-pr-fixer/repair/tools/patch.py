@@ -47,7 +47,7 @@ def apply_loose_patch(ctx: ToolContext, diff: str) -> List[str]:
             if changed is None:
                 hint = "" if count else closest_lines(text, old)
                 raise PatchFormatError(f"the lines of hunk {n} occur {'more than once' if count else '0 times'} in {path}"
-                                       + (f"; the closest lines are:\n{hint}" if hint else ""))
+                                       + (f". {hint}" if hint else ""))
             text = changed
         pending[path] = text
     for path, text in pending.items():
@@ -143,7 +143,7 @@ class EditFile(Tool):
             hint = "" if count else closest_lines(text, old)
             raise ToolError(INVALID_ARGUMENT if count else NOT_FOUND,
                             f"old_text occurs {count} times in {path}; it must occur exactly once (include more context)."
-                            + (f" The closest lines are:\n{hint}"[:3000] if hint else ""))
+                            + (f" {hint}"[:3000] if hint else ""))
         sb.write_file(path, text.replace(old, new, 1))
         ctx.note(ctx.files_edited, path)
         ctx.invalidate_index()

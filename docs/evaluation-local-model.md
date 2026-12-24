@@ -49,8 +49,28 @@ hit a free-tier limit; here nothing was repeated.
 
 38 of 50 edits were refused, all on four tasks. Part of the cause was in the tools: `read_file` put two spaces
 between the line number and the code, and the model copied them as indentation. Commit `5a782af` changes that and places
-an edit whose only fault is its indentation. Replaying the five recorded `edit_file` calls of the boltons run, the new
-code places four. The effect on repairs is not measured yet.
+an edit whose only fault is an indentation shared by all its lines.
+
+## Rerun of three tasks with the new edit handling
+
+Same model, machine and limits, Cerberus `b577b9f`, one run each
+([`edits1`](../autonomous-pr-fixer/results/roadmap-gptoss20b-edits1/report.md),
+[`edits2`](../autonomous-pr-fixer/results/roadmap-gptoss20b-edits2/report.md)). All three were admitted on the first
+attempt and pass the hidden tests.
+
+| Task | Time | Tokens | Edits refused |
+| --- | --- | --- | --- |
+| textkit: camel_to_snake | 23 → 6 min | 46,463 → 25,856 | 3 of 4 → 1 of 2 |
+| intervals: merge shrinks intervals | 55 → 2.5 min | 347,920 → 14,787 | 17 of 18 → 0 of 1 |
+| ext boltons: backoff | 64 → 40 min | 407,236 (not fixed) → 221,123 (fixed) | 11 of 11 → 5 of 6 |
+
+**These do not change the 11 of 12 above.** The tasks were chosen because they had gone badly, so some improvement is
+expected from chance alone, and the first camel_to_snake run was slowed by tests on the same machine. A fair comparison
+needs all 12 tasks run again.
+
+In the boltons rerun the refused `edit_file` calls had the right words with uneven indentation or tabs, which Cerberus
+does not guess at. The model sent one of them twice, because the error quoted the lines without saying that only the
+indentation differed. It says so now; no run has used that message yet.
 
 ## Limits
 

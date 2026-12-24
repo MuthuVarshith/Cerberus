@@ -1,0 +1,9 @@
+diff --git a/calc/rates.py b/calc/rates.py
+index 4df8f20..62342fb 100644
+--- a/calc/rates.py
++++ b/calc/rates.py
+@@ -1,2 +1,4 @@
+ def percent(part, whole):
++    if not whole:
++        return 0
+     return part / whole * 100

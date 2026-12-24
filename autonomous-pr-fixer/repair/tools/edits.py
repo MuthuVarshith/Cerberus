@@ -98,10 +98,17 @@ def replace_block(text: str, old: str, new: str) -> Tuple[Optional[str], int]:
     return "\n".join(lines[:i] + body + lines[i + n:]), 1
 
 
+def _widths(lines: List[str]) -> str:
+    return ", ".join("-" if not line.strip() else f"{len(_indent(line))} tab(s)" if "\t" in _indent(line)
+                     else str(len(_indent(line))) for line in lines)
+
+
 def closest_lines(text: str, old: str) -> str:
-    """The part of the file that shares most lines with `old`, to quote in an error; '' if none does."""
+    """The part of the file that shares most lines with `old`, introduced for an error message; '' if none does.
+    Says so when only the indentation differs: a model shown just the lines sent the same edit again."""
     lines = text.replace("\r\n", "\n").split("\n")
-    want = [w.strip() for w in old.replace("\r\n", "\n").strip("\n").split("\n")][:MAX_HINT_LINES]
+    given = old.replace("\r\n", "\n").strip("\n").split("\n")
+    want = [w.strip() for w in given][:MAX_HINT_LINES]
     wanted = Counter(w for w in want if w)
     stripped = [line.strip() for line in lines]
     best, best_at, n = (0, False), 0, len(want)
@@ -111,7 +118,14 @@ def closest_lines(text: str, old: str) -> str:
         score = (sum((Counter(stripped[i:i + n]) & wanted).values()), stripped[i] == want[0])
         if score > best:
             best, best_at = score, i
-    return numbered(lines[best_at:best_at + n], best_at + 1) if best[0] else ""
+    if not best[0]:
+        return ""
+    found = lines[best_at:best_at + n]
+    intro = "The closest lines are:"
+    if len(given) == n and stripped[best_at:best_at + n] == want:
+        intro = (f"Only the indentation differs from lines {best_at + 1}-{best_at + n}. Spaces before each line in the file: "
+                 f"{_widths(found)}; in yours: {_widths(given)}. Use the file's indentation in the old and the new lines:")
+    return f"{intro}\n{numbered(found, best_at + 1)}"
 
 
 class PatchFormatError(ValueError):

@@ -219,7 +219,7 @@ NEXT_STEP = {
     "NO_REPOSITORY_CRASH": "Check that the log and the repository belong to the same service. If it is not a crash, use --note. " + NAME_THE_CODE,
     "NOT_REPRODUCED": "Write a failing test by hand and pass it to `agent run --repro-test`.",
     "LLM_FAILURE": "The model could not be used; the message says why. Run again when it is available.",
-    "ADMITTED": "Review fix.patch, then merge and deploy it the usual way. Watch the log to confirm the crash stops.",
+    "ADMITTED": "Review fix.patch, then merge and deploy it the usual way. Watch the log to confirm the problem stops.",
 }
 
 

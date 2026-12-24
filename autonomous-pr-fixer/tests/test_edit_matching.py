@@ -54,8 +54,15 @@ def test_windows_line_endings_are_kept():
 
 def test_closest_lines_quotes_the_file():
     hint = closest_lines(SRC, f"{IF}\n    result[-1] = something_else")
-    assert hint.splitlines()[0] == f"    4\t        {IF}"
+    assert hint.splitlines()[:2] == ["The closest lines are:", f"    4\t        {IF}"]
     assert closest_lines(SRC, "nothing like it") == ""
+
+
+@pytest.mark.parametrize("old,mine", [(f"  {IF}\n   {OLD_LINE}\n", "2, 3"), (f"\t{IF}\n\t\t{OLD_LINE}", "1 tab(s), 2 tab(s)")])
+def test_a_refusal_says_when_only_the_indentation_differs(old, mine):
+    assert replace_block(SRC, old, "x") == (None, 0)
+    hint = closest_lines(SRC, old)
+    assert hint.startswith("Only the indentation differs from lines 4-5.") and f"in the file: 8, 12; in yours: {mine}." in hint
 
 
 BODY = f"         {IF}\n-            {OLD_LINE}\n+            {NEW_LINE}\n         else:\n"

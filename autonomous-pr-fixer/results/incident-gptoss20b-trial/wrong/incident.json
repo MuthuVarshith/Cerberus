@@ -1,0 +1,22 @@
+{
+  "run_id": "trial-wrong",
+  "out_dir": "artifacts/incident/trial-wrong",
+  "status": "ADMITTED",
+  "admitted": true,
+  "message": "Cerberus admitted the patch.",
+  "triage": {
+    "log": "wrong.log",
+    "log_truncated": false,
+    "base_commit": "6142c5b175c05a24d1f727ecaba631338ded4630",
+    "crashes": 0,
+    "groups": [],
+    "groups_total": 0
+  },
+  "title": "total() in shop/cart.py should apply a 10 percent discount: 1000 cents with discount_percent=10 should be 900",
+  "changed_files": [
+    "shop/cart.py"
+  ],
+  "attempts": 1,
+  "estimated_cost": 0.0,
+  "gate_run_json": "artifacts/incident/trial-wrong/repair/trial-wrong-repair/gate/trial-wrong-repair-g1/run.json"
+}

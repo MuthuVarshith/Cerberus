@@ -124,7 +124,10 @@ Such an issue is marked "Needs a person". If the cause is in the code, a maintai
 
 `agent incident --log app.log --note "..."` does the same on the command line.
 
-This has been tested with a scripted model, not yet with a real one.
+Tried once with a real model: `gpt-oss-20b` wrote the test from such a sentence and repaired the small shop example made
+for the trial, and the gate admitted the patch
+([`results/incident-gptoss20b-trial/wrong/`](../autonomous-pr-fixer/results/incident-gptoss20b-trial/wrong/incident.md)).
+One run on a made-up project shows that the path works, not how often it does.
 
 ## Following incidents
 

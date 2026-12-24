@@ -1,0 +1,41 @@
+{
+  "run_id": "trial-crash",
+  "out_dir": "artifacts/incident/trial-crash",
+  "status": "ADMITTED",
+  "admitted": true,
+  "message": "Cerberus admitted the patch.",
+  "triage": {
+    "log": "crash.log",
+    "log_truncated": false,
+    "base_commit": "6dc1c187fc35685f4e3fc8713498691cdcb52ed6",
+    "crashes": 1,
+    "groups": [
+      {
+        "exception": "ZeroDivisionError",
+        "count": 1,
+        "first_seen": "2026-12-24 07:00:02",
+        "last_seen": "2026-12-24 07:00:02",
+        "in_repository": true,
+        "messages": [
+          "division by zero"
+        ],
+        "location": "calc/rates.py:2 in percent"
+      }
+    ],
+    "groups_total": 1,
+    "recent_changes": {
+      "file": "calc/rates.py",
+      "commits": [
+        "6dc1c18\t2026-12-24T08:43:45+00:00\tbase"
+      ]
+    },
+    "source_line_matches": true
+  },
+  "title": "ZeroDivisionError in percent (calc/rates.py)",
+  "changed_files": [
+    "calc/rates.py"
+  ],
+  "attempts": 1,
+  "estimated_cost": 0.0,
+  "gate_run_json": "artifacts/incident/trial-crash/repair/trial-crash-repair/gate/trial-crash-repair-g1/run.json"
+}

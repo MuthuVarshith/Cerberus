@@ -37,7 +37,8 @@ Whether `find_dependencies`, `repair_history`, retrieval or the graph raise the 
 experiments from before it was added used a different tool set and are not a like-for-like baseline.
 
 Whether locating edits by content saves model time. It was added because 38 of 50 `edit_file` and `apply_patch` calls
-were refused in [the evaluation with a local model](evaluation-local-model.md).
+were refused in [the evaluation with a local model](evaluation-local-model.md). Rerun with it, three of the four tasks
+behind those refusals took fewer tokens, one run each. That is a sign, not a measurement: the whole set has not been run.
 
 ## Next, once there is evidence
 

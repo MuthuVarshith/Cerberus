@@ -51,7 +51,7 @@ own test suite against a recorded baseline, and measures what the patch actually
 | Real open-source repositories (sqlparse, boltons, more-itertools) | **11 / 11** expected verdicts |
 | Correct fixes approved in the frozen benchmark | **7 / 7** — none wrongly rejected |
 | Wrong patches approved, versus approving any patch whose own test passes | **65% → 36%** (13 of 20 → 4 of 11) |
-| Automated test suite | **519** tests; the 13 that need Docker run in their own CI job |
+| Automated test suite | **521** tests; the 13 that need Docker run in their own CI job |
 | Live GitHub pull requests across two repositories | **7 / 7** expected ✅ / ❌ Check Runs |
 
 <p align="center">
@@ -625,8 +625,8 @@ Built with Python, pytest, JUnit XML, Docker, Git, FastAPI, SQLite and the GitHu
   Linux or macOS host running the full sandbox has not been validated.
 - GitHub App validation covers the documented live setup: a locally running service behind a smee.io relay, on two
   repositories. The App requires a pull request to add exactly one new test file.
-- The built-in repair agent has been measured with real models only on 12 small tasks (10 valid results);
-  that is not a fix rate. The external coding-agent integration has not been run with a live agent.
+- The built-in repair agent has been measured with real models only on 12 tasks, most of them small, with one
+  complete run (`docs/evaluation-local-model.md`); that is not a fix rate. The external coding-agent integration has not been run with a live agent.
 - The AWS deployment is infrastructure-as-code only: it is validated in CI but has never been applied, so cloud
   behaviour and cost are not measured.
 - A deliberately malicious repository could forge its own test results, because repository code runs in the same process
