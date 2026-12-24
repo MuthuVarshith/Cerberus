@@ -3,7 +3,8 @@ FastAPI service for the Cerberus GitHub App.
 
 Endpoints: `GET /health`, `GET /ready`, `GET /metrics` (404 unless CERBERUS_METRICS_TOKEN is set, then
 bearer-token only), `POST /webhook`, `POST /alerts` (404 unless CERBERUS_ALERT_TOKEN is set, then
-bearer-token only). Nothing else is exposed.
+bearer-token only), `POST /alerts/sentry` and `POST /alerts/pagerduty` (404 unless CERBERUS_SENTRY_SECRET or
+CERBERUS_PAGERDUTY_SECRET is set, then signed bodies only). Nothing else is exposed.
 
 Security properties:
   - HMAC SHA-256 signature verification (X-Hub-Signature-256), constant-time
@@ -20,7 +21,7 @@ import hmac
 import json
 import logging
 import os
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request
 from fastapi.responses import PlainTextResponse
@@ -30,6 +31,7 @@ app = FastAPI(title="Cerberus: verification gate for bug-fix patches")
 
 _cerberus_app = None
 MAX_ALERT_BYTES = 1_000_000
+MAX_WEBHOOK_BYTES = 25 * 1024 * 1024   # GitHub sends nothing larger
 
 
 def _get_webhook_secret() -> Optional[bytes]:
@@ -90,11 +92,16 @@ def get_cerberus_app():
     return _cerberus_app
 
 
-def _require_bearer(variable: str, authorization: Optional[str]) -> None:
-    """The endpoint does not exist until its token is configured."""
-    token = os.environ.get(variable, "").strip()
-    if not token:
+def _required_secret(variable: str) -> str:
+    """The endpoint does not exist until its secret is configured."""
+    secret = os.environ.get(variable, "").strip()
+    if not secret:
         raise HTTPException(status_code=404, detail="Not Found")
+    return secret
+
+
+def _require_bearer(variable: str, authorization: Optional[str]) -> None:
+    token = _required_secret(variable)
     if not hmac.compare_digest((authorization or "").encode("utf-8"), f"Bearer {token}".encode("utf-8")):
         raise HTTPException(status_code=401, detail="Unauthorized", headers={"WWW-Authenticate": "Bearer"})
 
@@ -132,28 +139,25 @@ def metrics(authorization: Optional[str] = Header(default=None)) -> str:
 
 
 async def _limited_body(request: Request, limit: int) -> bytes:
-    body = b""
+    body = bytearray()
     async for chunk in request.stream():
         body += chunk
         if len(body) > limit:
             raise HTTPException(status_code=413, detail="Payload too large.")
-    return body
+    return bytes(body)
 
 
-@app.post("/alerts")
-async def alerts(
-    request: Request, background_tasks: BackgroundTasks, authorization: Optional[str] = Header(default=None),
-) -> Dict[str, Any]:
-    """Receive alerts from a monitoring tool (docs/incident-commander.md)."""
-    from github.alerts import AlertError, parse_alerts
+def _receive_alerts(parse: Callable[[Any], list], body: bytes, background_tasks: BackgroundTasks) -> Dict[str, Any]:
+    from github.alerts import AlertError
 
-    _require_bearer("CERBERUS_ALERT_TOKEN", authorization)
     try:
-        parsed = parse_alerts(json.loads(await _limited_body(request, MAX_ALERT_BYTES)))
+        parsed = parse(json.loads(body))
     except AlertError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except (ValueError, RecursionError):
         raise HTTPException(status_code=400, detail="Malformed JSON payload.")
+    if not parsed:
+        return {"results": [{"status": "ignored", "reason": "there is no alert that Cerberus handles in this delivery"}]}
     try:
         incidents = get_cerberus_app().incidents
     except Exception as exc:
@@ -165,6 +169,38 @@ async def alerts(
     return {"results": results}
 
 
+@app.post("/alerts")
+async def alerts(
+    request: Request, background_tasks: BackgroundTasks, authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    """Receive alerts from a monitoring tool (docs/incident-commander.md)."""
+    from github.alerts import parse_alerts
+
+    _require_bearer("CERBERUS_ALERT_TOKEN", authorization)
+    return _receive_alerts(parse_alerts, await _limited_body(request, MAX_ALERT_BYTES), background_tasks)
+
+
+@app.post("/alerts/{source}")
+async def signed_alerts(source: str, request: Request, background_tasks: BackgroundTasks) -> Dict[str, Any]:
+    """Receive a webhook from a tool that signs the body instead of sending a token."""
+    from github.alerts import parse_pagerduty, parse_sentry
+
+    sources = {"sentry": ("CERBERUS_SENTRY_SECRET", "Sentry-Hook-Signature", "", parse_sentry),
+               "pagerduty": ("CERBERUS_PAGERDUTY_SECRET", "X-PagerDuty-Signature", "v1=", parse_pagerduty)}
+    if source not in sources:
+        raise HTTPException(status_code=404, detail="Not Found")
+    variable, header, prefix, parse = sources[source]
+    secret = _required_secret(variable)
+    body = await _limited_body(request, MAX_ALERT_BYTES)
+    expected = (prefix + hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()).encode("utf-8")
+    # PagerDuty sends one signature per active secret, separated by commas, while a secret is being replaced.
+    given = [part.strip().encode("utf-8") for part in request.headers.get(header, "").split(",")]
+    if not any(hmac.compare_digest(expected, signature) for signature in given):
+        logger.warning("alert_signature_invalid source=%s", source)
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    return _receive_alerts(parse, body, background_tasks)
+
+
 @app.post("/webhook")
 async def github_webhook(
     request: Request,
@@ -174,14 +210,14 @@ async def github_webhook(
     x_github_delivery: Optional[str] = Header(default=None),
 ) -> Dict[str, Any]:
     """Receive a GitHub webhook, verify it, and queue at most one run per delivery."""
-    raw_body = await request.body()
+    raw_body = await _limited_body(request, MAX_WEBHOOK_BYTES)
     if not _verify_signature(raw_body, x_hub_signature_256):
         logger.warning("webhook_signature_invalid delivery_id=%s", x_github_delivery)
         raise HTTPException(status_code=403, detail="Invalid webhook signature.")
     if not x_github_delivery:
         raise HTTPException(status_code=400, detail="Missing X-GitHub-Delivery header.")
     try:
-        payload: Dict[str, Any] = await request.json()
+        payload: Dict[str, Any] = json.loads(raw_body)
     except Exception:
         raise HTTPException(status_code=400, detail="Malformed JSON payload.")
     try:

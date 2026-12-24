@@ -3,7 +3,8 @@
 Turns monitoring alerts into tracked incidents, and connects a Python crash to the normal repair, gate and approval.
 It is plain code around the existing agent, not a second agent. It runs inside the [GitHub App](phase-4-github.md).
 
-It has been tested with stand-ins for GitHub, the monitoring tool and the model, not yet with a live alert.
+It has been tested with stand-ins for GitHub, the monitoring tool and the model, not yet with a live alert. Sentry and
+PagerDuty support is written from their public documentation and has not been tried with a real account of either.
 
 ```text
 alert -> incident -> triage -> GitHub issue -> reproduce (RED gate) -> repair -> gate -> /cerberus approve -> draft PR
@@ -29,11 +30,44 @@ It never deploys, rolls back, restarts, closes an issue, approves a patch or mer
    | `auto_repair` | `true` starts a repair at once. The default waits for `/cerberus fix` on the issue |
    | `allow_public_issue` | `true` allows issues in a public repository. The default does not, because a traceback would be public |
 
-2. Set `CERBERUS_SERVICES_FILE` to its path and `CERBERUS_ALERT_TOKEN` to a long random value, then restart the App.
-   Without the token, `POST /alerts` answers 404. Serve it over HTTPS only.
-3. Send alerts to `https://<your host>/alerts` with the header `Authorization: Bearer <token>`.
+2. Set `CERBERUS_SERVICES_FILE` to its path and the secret of each sender you use, then restart the App. An address
+   whose secret is not set answers 404, and a wrong token or signature answers 401. Serve them over HTTPS only.
 
-## Sending alerts
+   | Sender | Address | Secret |
+   | --- | --- | --- |
+   | [Sentry](#sentry) | `/alerts/sentry` | `CERBERUS_SENTRY_SECRET`, the integration's client secret |
+   | [PagerDuty](#pagerduty) | `/alerts/pagerduty` | `CERBERUS_PAGERDUTY_SECRET`, the webhook's signing secret |
+   | [anything else](#other-tools) | `/alerts` | `CERBERUS_ALERT_TOKEN`, a long random value you choose |
+
+## Sentry
+
+1. In Sentry, under Settings > Developer Settings, create an internal integration. Set the webhook URL to
+   `https://<your host>/alerts/sentry`, turn on "Alert Rule Action", give "Issue & Event" read access and tick the
+   `issue` webhook, which reports resolved issues.
+2. Copy its client secret to `CERBERUS_SENTRY_SECRET`.
+3. In each issue alert rule that should open an incident, add the action that notifies this integration.
+4. Name the service in the services file after the project's slug (`checkout-api` in the project's address).
+
+Cerberus rebuilds the Python traceback from the event's stack frames, so a crash can be repaired like any other. Of the
+rest it keeps the title, level, message, culprit, environment, release, time and link, not the user, request or
+breadcrumbs. If the release is a full 40-character commit SHA, triage reads that commit; otherwise it reads the default
+branch. Other Sentry webhooks are answered with `ignored`.
+
+## PagerDuty
+
+1. In PagerDuty, under Integrations > Generic Webhooks (v3), add a webhook to `https://<your host>/alerts/pagerduty` for
+   the events `incident.triggered` and `incident.resolved`.
+2. Copy its signing secret, which PagerDuty shows once, to `CERBERUS_PAGERDUTY_SECRET`. While you replace a secret,
+   PagerDuty signs with the old and the new one, and either is accepted.
+3. Name the service in the services file exactly as in PagerDuty.
+
+A PagerDuty webhook has no traceback, so its issue is always marked "Needs a person". To get crashes repaired, connect
+the tool that has the traceback as well; the two open separate incidents. Other events, such as acknowledged or
+reopened, are answered with `ignored`.
+
+## Other tools
+
+Send alerts to `https://<your host>/alerts` with the header `Authorization: Bearer <token>`.
 
 **Grafana or Prometheus Alertmanager:** use a webhook contact point with bearer authorization. The alert needs a
 `service` label (or `job`) that matches the services file. A traceback has to be in an annotation.
@@ -53,13 +87,13 @@ It never deploys, rolls back, restarts, closes an issue, approves a patch or mer
 ```
 
 Only `service` and `title` are required. `details` can be any JSON; its text is searched for tracebacks. Send
-`"status": "resolved"` with the same `dedup_key` when it is over. Sentry and PagerDuty sign their webhooks instead of
-sending a bearer token, so they need a small forwarder that sends this format.
+`"status": "resolved"` with the same `dedup_key` when it is over.
 
 ## What happens to an alert
 
-- **Same problem, one incident.** Alerts match on `dedup_key` (Alertmanager: `fingerprint`), else on the crash (exception
-  type and the functions it passed through), else on the title. Repeats raise the count.
+- **Same problem, one incident.** Alerts match on `dedup_key` (Alertmanager: `fingerprint`, Sentry: issue id, PagerDuty:
+  incident id), else on the crash (exception type and the functions it passed through), else on the title. Repeats raise
+  the count.
 - **It comes back after being resolved:** a new incident opens and links the earlier one.
 - **Resolved** means the monitoring tool said so or someone closed the issue. Cerberus does not check production. When
   the tool reports it, a draft post-incident report is posted on the issue: timeline, count, repairs and pull request,

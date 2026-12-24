@@ -102,3 +102,82 @@ def parse_alerts(payload: Any) -> List[Alert]:
         out.append(_alert(labels.get("service") or labels.get("job"), notes.get("summary") or labels.get("alertname"),
                           labels.get("severity"), item.get("status"), item.get("fingerprint"), labels.get("commit"), notes))
     return out
+
+
+def _dict(value: Any) -> Dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _list(value: Any) -> List[Any]:
+    return value if isinstance(value, list) else []
+
+
+def _flat(value: Any) -> str:
+    """One line that can be stored, so that a message cannot add lines to the traceback built around it."""
+    return " ".join(str(value or "").splitlines()).strip().encode("utf-8", "replace").decode("utf-8")
+
+
+def _event_alert(service: Any, title: Any, severity: Any, status: str, alert_id: Any, commit: Any, body: List[str]) -> Alert:
+    if not alert_id:   # it is what links "resolved" to the incident
+        raise AlertError("the event has no incident or issue id")
+    return _alert(service, _flat(title), _flat(severity), status, alert_id, commit, body)
+
+
+def _sentry_traceback(event: Dict[str, Any]) -> List[str]:
+    """Sentry sends stack frames as data, oldest call first and the original exception first, as Python prints them."""
+    lines: List[str] = []
+    for error in map(_dict, _list(_dict(event.get("exception")).get("values"))):
+        frames: List[str] = []
+        for f in map(_dict, _list(_dict(error.get("stacktrace")).get("frames"))):
+            # abs_path shows whether a file is an installed package; filename does not.
+            path, line = _flat(f.get("abs_path") or f.get("filename")).replace('"', ""), f.get("lineno")
+            if path and isinstance(line, int) and line > 0:
+                frames.append(f'  File "{path}", line {line}, in {_flat(f.get("function")) or "<unknown>"}')
+                if _flat(f.get("context_line")):
+                    frames.append("    " + _flat(f["context_line"]))
+        name, module, value = _flat(error.get("type")), _flat(error.get("module")), _flat(error.get("value"))
+        if not frames or not name:
+            continue
+        if lines:
+            lines += ["", "During handling of the above exception, another exception occurred:", ""]
+        if module and module not in ("builtins", "__main__"):
+            name = f"{module}.{name}"
+        lines += ["Traceback (most recent call last):", *frames, f"{name}: {value}" if value else name]
+    return lines
+
+
+def parse_sentry(payload: Any) -> List[Alert]:
+    """An issue alert, or an issue that was resolved. Empty for every other Sentry webhook."""
+    if not isinstance(payload, dict):
+        raise AlertError("the body must be a JSON object")
+    action, data = payload.get("action"), _dict(payload.get("data"))
+    if action == "resolved" and "issue" in data:
+        issue = _dict(data["issue"])
+        return [_event_alert(_dict(issue.get("project")).get("slug"), issue.get("title"), issue.get("level"), "resolved",
+                             issue.get("id"), "", [])]
+    if action != "triggered" or "event" not in data:
+        return []
+    event = _dict(data["event"])
+    # An issue alert has the project's number in a field, but its slug only in the event's API address.
+    slug = re.search(r"/projects/[^/]+/([^/]+)/events/", str(event.get("url") or ""))
+    if not slug:
+        raise AlertError("the event's url does not name its project")
+    details = [f"{key}: {_flat(event[key])}" for key in
+               ("message", "culprit", "environment", "release", "web_url", "datetime") if event.get(key)]
+    return [_event_alert(slug.group(1), event.get("title"), event.get("level"), "firing", event.get("issue_id"),
+                         event.get("release"), details + _sentry_traceback(event))]
+
+
+def parse_pagerduty(payload: Any) -> List[Alert]:
+    """An incident that was triggered or resolved (v3 webhooks). Empty for every other PagerDuty event."""
+    event = payload.get("event") if isinstance(payload, dict) else None
+    if not isinstance(event, dict):
+        raise AlertError("the body must be a JSON object with an event")
+    status = {"incident.triggered": "firing", "incident.resolved": "resolved"}.get(str(event.get("event_type")))
+    if status is None:
+        return []
+    incident = _dict(event.get("data"))
+    details = [f"{key}: {_flat(incident[key])}" for key in ("number", "urgency", "html_url") if incident.get(key)]
+    return [_event_alert(_dict(incident.get("service")).get("summary"), incident.get("title"),
+                         _dict(incident.get("priority")).get("summary") or incident.get("urgency"), status,
+                         incident.get("id"), "", details)]

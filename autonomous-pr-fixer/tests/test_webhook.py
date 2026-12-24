@@ -115,6 +115,16 @@ def test_signature_still_required_when_secret_is_set_even_with_optin(monkeypatch
     assert _post(b"{}", {"x-hub-signature-256": "sha256=" + "1" * 64}).status_code == 403
 
 
+def test_body_is_limited_before_the_signature_is_checked(monkeypatch):
+    fake = _FakeApp(job=_Job())
+    wh.set_cerberus_app(fake)
+    monkeypatch.setattr(wh, "MAX_WEBHOOK_BYTES", 100)
+    for body, status in ((b"{}" + b" " * 98, 200), (b"{}" + b" " * 99, 413)):
+        assert _post(body, {"x-hub-signature-256": _sig(SECRET, body)}).status_code == status
+    assert _post(b"x" * 101, {}).status_code == 413
+    assert len(fake.routed) == 1
+
+
 def test_missing_delivery_id_is_rejected():
     wh.set_cerberus_app(_FakeApp())
     body = b"{}"
@@ -139,4 +149,4 @@ def test_service_exposes_only_probes_metrics_and_webhook():
     """No route may trigger repository work without a verified webhook signature."""
     paths = {getattr(r, "path", None) for r in wh.app.routes}
     app_paths = {p for p in paths if p and not p.startswith(("/docs", "/redoc", "/openapi"))}
-    assert app_paths == {"/health", "/ready", "/metrics", "/webhook", "/alerts"}
+    assert app_paths == {"/health", "/ready", "/metrics", "/webhook", "/alerts", "/alerts/{source}"}
