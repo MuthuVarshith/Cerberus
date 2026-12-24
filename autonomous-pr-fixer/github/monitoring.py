@@ -27,6 +27,7 @@ def render_metrics(snapshot: Dict[str, Any]) -> str:
            [({"kind": k, "status": s, "final_state": f or "none"}, n) for k, s, f, n in snapshot["runs"]])
     metric("cerberus_issue_runs", "gauge", "Issue repairs by review status.",
            [({"status": s}, n) for s, n in snapshot["issue_runs"]])
+    metric("cerberus_incidents", "gauge", "Incidents by status.", [({"status": s}, n) for s, n in snapshot["incidents"]])
     one("cerberus_oldest_active_run_seconds", "gauge", "Age of the oldest queued or running run.", "oldest_active_seconds")
     one("cerberus_queue_wait_seconds_max_24h", "gauge", "Longest wait between queueing and starting, last 24 hours.", "queue_wait_max")
     one("cerberus_queue_wait_seconds_avg_24h", "gauge", "Mean wait between queueing and starting, last 24 hours.", "queue_wait_avg")

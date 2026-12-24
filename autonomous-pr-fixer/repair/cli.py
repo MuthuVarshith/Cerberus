@@ -168,6 +168,29 @@ def _cmd_incident(args: argparse.Namespace) -> int:
     return 0 if s["admitted"] or (args.triage_only and s["status"] == "TRIAGED") else 1
 
 
+def _cmd_incidents(args: argparse.Namespace) -> int:
+    from github.app_service import ROOT
+    from github.incident_service import render_incident
+    from github.run_store import RunStore
+
+    path = os.path.join(os.environ.get("CERBERUS_DATA_DIR", os.path.join(ROOT, ".cerberus-app")), "runs.sqlite3")
+    if not os.path.isfile(path):
+        print(f"No incidents: {path} does not exist.", file=sys.stderr)
+        return 2
+    store = RunStore(path)
+    if args.incident_id:
+        try:
+            print(render_incident(store, args.incident_id))
+        except KeyError:
+            print(f"No incident {args.incident_id}.", file=sys.stderr)
+            return 2
+        return 0
+    for r in store.recent_incidents():
+        issue = f"{r['repo']}#{r['issue_number']}" if r["issue_number"] else "no issue"
+        print(f"{r['incident_id']}  {r['status']:<13} {r['severity']:<9} {r['occurrences']:>4}x  {issue}  {r['service']}: {r['title']}")
+    return 0
+
+
 def _cmd_multi(args: argparse.Namespace) -> int:
     from repair.multi import ManifestError, load_manifest, run_multi
 
@@ -296,6 +319,10 @@ def build_parser() -> argparse.ArgumentParser:
     i.add_argument("--run-id")
     common(i)
     i.set_defaults(func=_cmd_incident)
+
+    il = sub.add_parser("incidents", help="List incidents opened from alerts, or print one incident's report")
+    il.add_argument("incident_id", nargs="?")
+    il.set_defaults(func=_cmd_incidents)
 
     mu = sub.add_parser("multi", help="Repair or verify several repositories listed in a JSON manifest")
     mu.add_argument("manifest")

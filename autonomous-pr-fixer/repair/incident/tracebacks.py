@@ -59,15 +59,15 @@ def read_log(path: str) -> Tuple[str, bool]:
         return f.read(MAX_LOG_BYTES).decode("utf-8", errors="replace"), size > MAX_LOG_BYTES
 
 
-def _strings(value: Any) -> Iterator[str]:
+def strings(value: Any) -> Iterator[str]:
     if isinstance(value, str):
         yield value
     elif isinstance(value, dict):
         for v in value.values():
-            yield from _strings(v)
+            yield from strings(v)
     elif isinstance(value, list):
         for v in value:
-            yield from _strings(v)
+            yield from strings(v)
 
 
 def _plain_lines(text: str) -> List[str]:
@@ -80,7 +80,7 @@ def _plain_lines(text: str) -> List[str]:
             except (ValueError, RecursionError):
                 record = None
             if record is not None:
-                found = next((s for s in _strings(record) if START in s), "")
+                found = next((s for s in strings(record) if START in s), "")
                 stamp = TIMESTAMP.search(line)
                 out.append(stamp.group(0) if stamp else "")
                 out += found.splitlines()

@@ -18,7 +18,7 @@ its tests exist. It does not mean a measured improvement: numbers appear only wh
 | 4 | Continuous verification in GitHub Actions | built | `.github/workflows/ci.yml`, including the sandbox tests against real Docker |
 | 4 | Monitoring | built | `GET /ready`, `GET /metrics`; [setup](integrations.md#monitoring) |
 | 5 | Slack, Jira, MCP | built, off until configured | [integrations](integrations.md) |
-| 6 | AI SRE incident commander | first incident type built: Python crashes in a log | `agent incident`; [notes](incidents-and-multi-repo.md) |
+| 6 | AI SRE incident commander | built: alerts, triage, issues, repair of Python crashes, reports | `POST /alerts`, `agent incidents`; [guide](incident-commander.md) |
 | 7 | Multi-repository operations | built for independent patches | `agent multi`; [notes](incidents-and-multi-repo.md) |
 
 ## Waiting for a measurement
@@ -38,7 +38,7 @@ experiments from before it was added used a different tool set and are not a lik
 
 ## Next, once there is evidence
 
-- **Incidents other than crashes.** Each type needs an outcome that can be checked, as RED/GREEN/REGRESSION does for
+- **Repairing incidents other than crashes.** They are tracked and handed to a person today. Each type needs an outcome that can be checked, as RED/GREEN/REGRESSION does for
   crashes.
 - **Verifying patches together.** The multi-repository run judges each repository alone. Testing a consumer against a
   provider's unreleased patch needs that patch installed in the consumer's sandbox.

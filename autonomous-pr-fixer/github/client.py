@@ -96,6 +96,9 @@ class GitHubClient:
         data = self._call("POST", f"/repos/{owner}/{repo}/issues/{int(number)}/comments", {"body": _clip(body)})
         return int(data["id"]) if isinstance(data, dict) and data.get("id") else None
 
+    def create_issue(self, owner: str, repo: str, title: str, body: str) -> int:
+        return int(self._call("POST", f"/repos/{owner}/{repo}/issues", {"title": title, "body": _clip(body)})["number"])
+
     def update_issue_comment(self, owner: str, repo: str, comment_id: int, body: str) -> None:
         self._call("PATCH", f"/repos/{owner}/{repo}/issues/comments/{int(comment_id)}", {"body": _clip(body)})
 

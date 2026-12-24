@@ -59,3 +59,12 @@ def repair_message(row: Dict[str, Any], result: Optional[Dict[str, Any]], pr_url
     if result.get("failure_code"):
         details.append(f"`{escape(str(result['failure_code']))}`")
     return f"Cerberus {head}: {link} ({', '.join(details)})"
+
+
+def incident_message(row: Dict[str, Any], what: str) -> str:
+    """Service, severity and exception type only; the alert's own text stays in GitHub."""
+    name = f"incident `{escape(str(row.get('incident_id')))}`"
+    if row.get("repo") and row.get("issue_number"):
+        name = f"<https://github.com/{escape(row['repo'])}/issues/{row['issue_number']}|incident {escape(row['incident_id'])}>"
+    kind = f", `{escape(row['exception'])}`" if row.get("exception") else ""
+    return f"Cerberus {name} {escape(what)} (service `{escape(str(row.get('service')))}`, severity {escape(str(row.get('severity')))}{kind})"

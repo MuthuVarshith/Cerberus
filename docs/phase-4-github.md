@@ -45,8 +45,9 @@ The issue body must contain a fenced ```` ```python ```` block with at least one
 `def test_` function (the first such block is used). Template:
 `.github/ISSUE_TEMPLATE/cerberus-fix.md`. An issue with no such block but with a bug video uploaded to GitHub
 also works: Cerberus writes the test from the video and keeps it only if it passes the RED gate (see
-[`video-bugs.md`](video-bugs.md)). With neither, Cerberus comments the exact format
-and starts nothing.
+[`video-bugs.md`](video-bugs.md)). An issue that Cerberus opened for a crash
+([`incident-commander.md`](incident-commander.md)) needs neither: the test is written from the saved traceback. With
+none of these, Cerberus comments the exact format and starts nothing.
 
 ## Report
 

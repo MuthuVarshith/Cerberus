@@ -55,6 +55,29 @@ CREATE TABLE IF NOT EXISTS issue_runs (
     updated_at REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS issue_runs_repo_issue ON issue_runs(repo, issue_number, created_at);
+CREATE TABLE IF NOT EXISTS incidents (
+    incident_id TEXT PRIMARY KEY,
+    service TEXT NOT NULL,
+    key TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    title TEXT NOT NULL,
+    exception TEXT NOT NULL,
+    commit_sha TEXT NOT NULL,
+    status TEXT NOT NULL,
+    occurrences INTEGER NOT NULL,
+    first_seen REAL NOT NULL,
+    last_seen REAL NOT NULL,
+    resolved_at REAL,
+    previous_id TEXT,
+    repo TEXT,
+    issue_number INTEGER
+);
+CREATE INDEX IF NOT EXISTS incidents_service_key ON incidents(service, key, first_seen);
+CREATE TABLE IF NOT EXISTS incident_events (
+    incident_id TEXT NOT NULL,
+    at REAL NOT NULL,
+    text TEXT NOT NULL
+);
 """
 
 # Nullable issue_runs columns, added one by one so an older database is migrated in place.
@@ -193,6 +216,8 @@ class RunStore:
                 "WHERE status IN ('queued', 'running')",
                 (now,),
             )
+            # The next repeat of the alert investigates these again.
+            self._conn.execute("UPDATE incidents SET status = 'error' WHERE status = 'investigating'")
         return ids
 
     # ------------------------------------------------------- issue runs
@@ -257,6 +282,96 @@ class RunStore:
                 "ORDER BY created_at DESC LIMIT 1", (repo,)).fetchone()
         return int(row[0]) if row else None
 
+    def issue_runs_for(self, repo: str, issue_number: int) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute("SELECT * FROM issue_runs WHERE repo = ? AND issue_number = ? ORDER BY created_at",
+                                      (repo, int(issue_number))).fetchall()
+        return [dict(r) for r in rows]
+
+    # -------------------------------------------------------- incidents
+    # Status: investigating -> open -> resolved, or error (investigated again when the alert repeats).
+
+    def _event(self, incident_id: str, text: str) -> None:
+        self._conn.execute("INSERT INTO incident_events (incident_id, at, text) VALUES (?, ?, ?)", (incident_id, time.time(), text))
+
+    def record_alert(self, incident_id: str, service: str, key: str, severity: str, title: str, exception: str,
+                     commit_sha: str, max_new_per_hour: int) -> Tuple[Optional[Dict[str, Any]], bool]:
+        """Count a repeat, or open `incident_id`. Returns (row, investigate it now); (None, False) when over the limit."""
+        now = time.time()
+        with self._lock:
+            def last() -> Optional[sqlite3.Row]:
+                return self._conn.execute("SELECT * FROM incidents WHERE service = ? AND key = ? "
+                                          "ORDER BY first_seen DESC, rowid DESC LIMIT 1", (service, key)).fetchone()
+
+            old = last()
+            if old is not None and old["status"] != "resolved":
+                again = old["status"] == "error"
+                self._conn.execute("UPDATE incidents SET occurrences = occurrences + 1, last_seen = ?, status = ? WHERE incident_id = ?",
+                                   (now, "investigating" if again else old["status"], old["incident_id"]))
+                return dict(last() or old), again
+            recent = self._conn.execute("SELECT COUNT(*) FROM incidents WHERE service = ? AND first_seen >= ?",
+                                        (service, now - 3600)).fetchone()[0]
+            if recent >= max_new_per_hour:
+                return None, False
+            self._conn.execute(
+                "INSERT INTO incidents (incident_id, service, key, severity, title, exception, commit_sha, status, occurrences, "
+                "first_seen, last_seen, previous_id) VALUES (?, ?, ?, ?, ?, ?, ?, 'investigating', 1, ?, ?, ?)",
+                (incident_id, service, key, severity, title, exception, commit_sha, now, now, old["incident_id"] if old else None))
+            self._event(incident_id, "Alert received")
+            return dict(last() or {}), True
+
+    def update_incident(self, incident_id: str, **fields: Any) -> None:
+        unknown = set(fields) - {"status", "repo", "issue_number", "exception"}
+        if unknown or not fields:
+            raise ValueError(f"unknown incident fields: {sorted(unknown)}")
+        with self._lock:   # an incident resolved while it was being investigated stays resolved
+            if "status" in fields:
+                self._conn.execute("UPDATE incidents SET status = ? WHERE incident_id = ? AND status != 'resolved'",
+                                   (fields["status"], incident_id))
+            others = {k: v for k, v in fields.items() if k != "status"}
+            if others:
+                sets = ", ".join(f"{k} = ?" for k in others)
+                self._conn.execute(f"UPDATE incidents SET {sets} WHERE incident_id = ?", (*others.values(), incident_id))
+
+    def add_incident_event(self, incident_id: str, text: str) -> None:
+        with self._lock:
+            self._event(incident_id, text)
+
+    def _resolve(self, where: str, args: Tuple[Any, ...], why: str) -> List[str]:
+        with self._lock:
+            ids = [r[0] for r in self._conn.execute(f"SELECT incident_id FROM incidents WHERE status != 'resolved' AND {where}", args)]
+            for i in ids:
+                self._conn.execute("UPDATE incidents SET status = 'resolved', resolved_at = ? WHERE incident_id = ?", (time.time(), i))
+                self._event(i, f"Resolved: {why}")
+        return ids
+
+    def resolve_incidents(self, service: str, key: str, why: str) -> List[str]:
+        return self._resolve("service = ? AND key = ?", (service, key), why)
+
+    def resolve_incident_issue(self, repo: str, issue_number: int, why: str) -> List[str]:
+        return self._resolve("repo = ? AND issue_number = ?", (repo, issue_number), why)
+
+    def get_incident(self, incident_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            row = self._conn.execute("SELECT * FROM incidents WHERE incident_id = ?", (incident_id,)).fetchone()
+        return dict(row) if row else None
+
+    def incident_for_issue(self, repo: str, issue_number: int) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            row = self._conn.execute("SELECT * FROM incidents WHERE repo = ? AND issue_number = ? LIMIT 1",
+                                     (repo, int(issue_number))).fetchone()
+        return dict(row) if row else None
+
+    def incident_events(self, incident_id: str) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute("SELECT at, text FROM incident_events WHERE incident_id = ? ORDER BY at, rowid", (incident_id,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def recent_incidents(self, limit: int = 30) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute("SELECT * FROM incidents ORDER BY first_seen DESC LIMIT ?", (int(limit),)).fetchall()
+        return [dict(r) for r in rows]
+
     def ping(self) -> None:
         with self._lock:
             self._conn.execute("SELECT 1 FROM runs LIMIT 1").fetchone()
@@ -270,6 +385,7 @@ class RunStore:
 
             runs = rows("SELECT kind, status, final_state, COUNT(*) FROM runs GROUP BY 1, 2, 3 ORDER BY 1, 2, 3")
             issue_runs = rows("SELECT status, COUNT(*) FROM issue_runs GROUP BY 1 ORDER BY 1")
+            incidents = rows("SELECT status, COUNT(*) FROM incidents GROUP BY 1 ORDER BY 1")
             oldest = rows("SELECT MIN(created_at) FROM runs WHERE status IN ('queued', 'running')")[0][0]
             wait = rows("SELECT MAX(started_at - created_at), AVG(started_at - created_at) FROM runs "
                         "WHERE started_at IS NOT NULL AND created_at >= ?", now - 86400)[0]
@@ -278,7 +394,7 @@ class RunStore:
             # An approved, rejected or published run was admitted first.
             repairs = rows("SELECT COUNT(*), SUM(status IN ('admitted', 'approved', 'rejected', 'pr_opened')), SUM(attempts), "
                            "SUM(cost_usd), SUM(cost_usd IS NULL) FROM issue_runs WHERE status NOT IN ('queued', 'running')")[0]
-        return {"runs": runs, "issue_runs": issue_runs, "oldest_active_seconds": now - oldest if oldest else 0,
+        return {"runs": runs, "issue_runs": issue_runs, "incidents": incidents, "oldest_active_seconds": now - oldest if oldest else 0,
                 "queue_wait_max": wait[0] or 0, "queue_wait_avg": wait[1] or 0, "duration_avg": duration or 0,
                 "repairs_finished": repairs[0], "repairs_admitted": repairs[1] or 0, "attempts": repairs[2] or 0,
                 "cost_usd": repairs[3] or 0, "cost_unknown": repairs[4] or 0}

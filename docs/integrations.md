@@ -50,6 +50,7 @@ gives up early (`MCP_TOOL_TIMEOUT` in Claude Code, in milliseconds).
 | --- | --- |
 | `GET /health` | the process is up |
 | `GET /ready` | the App is configured and its run store answers; 503 otherwise |
+| `POST /alerts` | alerts from monitoring tools, when `CERBERUS_ALERT_TOKEN` is set ([guide](incident-commander.md)) |
 | `GET /metrics` | Prometheus text, when `CERBERUS_METRICS_TOKEN` is set and sent as a bearer token; 404 without the variable |
 
 The metrics cover runs by state, queue wait, run time, repairs finished and admitted, attempts, known cost and the

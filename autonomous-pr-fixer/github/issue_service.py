@@ -126,6 +126,18 @@ class IssueRepairService:
             return None
         return row
 
+    def default_head(self, client: GitHubClient, owner: str, repo: str, token: str, fallback: str = "") -> Tuple[str, str, str]:
+        """(local clone, default branch, its HEAD commit), freshly fetched."""
+        branch = client.get_repo(owner, repo).get("default_branch", "") if hasattr(client, "get_repo") else ""
+        branch = branch or fallback or "main"
+        if not _BRANCH_RE.match(branch):
+            raise ValueError("Unsupported default branch name.")
+        path = self.app.repos.prepare(owner, repo, token, [f"+refs/heads/{branch}:refs/cerberus/default"])
+        sha = self._git(["rev-parse", "--verify", "refs/cerberus/default^{commit}"], path).stdout.strip()
+        if not _SHA_RE.match(sha):
+            raise ValueError("Could not resolve the default branch HEAD.")
+        return path, branch, sha
+
     # --------------------------------------------------------------- fix
 
     def run_fix(self, job: "Job") -> None:
@@ -148,8 +160,10 @@ class IssueRepairService:
         else:  # jobs queued before this field existed
             issue = client.get_issue(job.owner, job.repo, job.number)
         problem = reproduction_test_problem(issue.get("body") or "")
-        video_url = extract_video_url(issue.get("body") or "") if problem else None
-        if problem and not video_url:
+        incident_log = app.incidents.crash_log_for_issue(job.slug, job.number) if problem else ""
+        # An incident issue quotes an alert, so a video link in it is not something a person attached.
+        video_url = extract_video_url(issue.get("body") or "") if problem and not incident_log else None
+        if problem and not video_url and not incident_log:
             return self._finish(client, job, "error", None, None, None, f"{problem}\n\n{REPRO_FORMAT_HELP}")
         repro = extract_reproduction_test(issue.get("body") or "") or ""
         video_path = ""
@@ -162,14 +176,10 @@ class IssueRepairService:
             except (VideoDownloadError, OSError) as exc:
                 return self._finish(client, job, "error", None, None, None, f"Could not use the bug video: {exc}")
 
-        branch = client.get_repo(job.owner, job.repo).get("default_branch", "") if hasattr(client, "get_repo") else ""
-        branch = branch or job.extra.get("default_branch") or "main"
-        if not _BRANCH_RE.match(branch):
-            return self._finish(client, job, "error", None, None, None, "Unsupported default branch name.")
-        path = app.repos.prepare(job.owner, job.repo, token, [f"+refs/heads/{branch}:refs/cerberus/default"])
-        sha = self._git(["rev-parse", "--verify", "refs/cerberus/default^{commit}"], path).stdout.strip()
-        if not _SHA_RE.match(sha):
-            return self._finish(client, job, "error", None, None, None, "Could not resolve the default branch HEAD.")
+        try:
+            path, branch, sha = self.default_head(client, job.owner, job.repo, token, job.extra.get("default_branch") or "")
+        except ValueError as exc:
+            return self._finish(client, job, "error", None, None, None, str(exc))
         self._git(["update-ref", f"refs/cerberus/runs/{job.run_id}", sha], path)
         self.store.update_issue_run(job.run_id, base_sha=sha, default_branch=branch)
         self.store.update_run(job.run_id, head_sha=sha)
@@ -187,7 +197,7 @@ class IssueRepairService:
             json.dump({"run_id": job.run_id, "repo_dir": path, "base_sha": sha, "issue_number": job.number,
                        "issue_title": (issue.get("title") or f"#{job.number}")[:256],
                        "issue_body": (issue.get("body") or "")[:60_000], "repro_test_path": repro_path,
-                       "video_path": video_path,
+                       "video_path": video_path, "incident_log_path": incident_log,
                        "retrieval": s.retrieval, "out_root": os.path.join(s.data_dir, "repair"),
                        "tmp_dir": os.path.join(s.data_dir, "tmp")}, f)
         argv = [sys.executable, "-m", "github.repair_job", "--spec", spec_path, "--result", result_path]

@@ -2,7 +2,8 @@
 FastAPI service for the Cerberus GitHub App.
 
 Endpoints: `GET /health`, `GET /ready`, `GET /metrics` (404 unless CERBERUS_METRICS_TOKEN is set, then
-bearer-token only), `POST /webhook`. Nothing else is exposed.
+bearer-token only), `POST /webhook`, `POST /alerts` (404 unless CERBERUS_ALERT_TOKEN is set, then
+bearer-token only). Nothing else is exposed.
 
 Security properties:
   - HMAC SHA-256 signature verification (X-Hub-Signature-256), constant-time
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import logging
 import os
 from typing import Any, Dict, Optional
@@ -27,6 +29,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="Cerberus: verification gate for bug-fix patches")
 
 _cerberus_app = None
+MAX_ALERT_BYTES = 1_000_000
 
 
 def _get_webhook_secret() -> Optional[bytes]:
@@ -87,6 +90,15 @@ def get_cerberus_app():
     return _cerberus_app
 
 
+def _require_bearer(variable: str, authorization: Optional[str]) -> None:
+    """The endpoint does not exist until its token is configured."""
+    token = os.environ.get(variable, "").strip()
+    if not token:
+        raise HTTPException(status_code=404, detail="Not Found")
+    if not hmac.compare_digest((authorization or "").encode("utf-8"), f"Bearer {token}".encode("utf-8")):
+        raise HTTPException(status_code=401, detail="Unauthorized", headers={"WWW-Authenticate": "Bearer"})
+
+
 @app.get("/health")
 def health() -> Dict[str, str]:
     """Liveness probe."""
@@ -110,17 +122,47 @@ def ready() -> Dict[str, str]:
 def metrics(authorization: Optional[str] = Header(default=None)) -> str:
     from github.monitoring import render_metrics
 
-    token = os.environ.get("CERBERUS_METRICS_TOKEN", "").strip()
-    if not token:
-        raise HTTPException(status_code=404, detail="Not Found")
-    if not hmac.compare_digest((authorization or "").encode("utf-8"), f"Bearer {token}".encode("utf-8")):
-        raise HTTPException(status_code=401, detail="Unauthorized", headers={"WWW-Authenticate": "Bearer"})
+    _require_bearer("CERBERUS_METRICS_TOKEN", authorization)
     try:
         store = get_cerberus_app().store
     except Exception as exc:
         logger.error("github_app_not_configured error=%s", type(exc).__name__)
         raise HTTPException(status_code=503, detail="Cerberus GitHub App is not configured.")
     return render_metrics(store.metrics_snapshot())
+
+
+async def _limited_body(request: Request, limit: int) -> bytes:
+    body = b""
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > limit:
+            raise HTTPException(status_code=413, detail="Payload too large.")
+    return body
+
+
+@app.post("/alerts")
+async def alerts(
+    request: Request, background_tasks: BackgroundTasks, authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    """Receive alerts from a monitoring tool (docs/incident-commander.md)."""
+    from github.alerts import AlertError, parse_alerts
+
+    _require_bearer("CERBERUS_ALERT_TOKEN", authorization)
+    try:
+        parsed = parse_alerts(json.loads(await _limited_body(request, MAX_ALERT_BYTES)))
+    except AlertError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except (ValueError, RecursionError):
+        raise HTTPException(status_code=400, detail="Malformed JSON payload.")
+    try:
+        incidents = get_cerberus_app().incidents
+    except Exception as exc:
+        logger.error("github_app_not_configured error=%s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Cerberus GitHub App is not configured.")
+    results, work = incidents.receive(parsed)
+    for method, incident_id in work:
+        background_tasks.add_task(getattr(incidents, method), incident_id)
+    return {"results": results}
 
 
 @app.post("/webhook")

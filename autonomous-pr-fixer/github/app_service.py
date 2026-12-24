@@ -11,6 +11,7 @@ Triggers
   - issue labelled `cerberus-fix`, or issue comment `/cerberus fix|approve|reject`
     (see github/issue_service.py and docs/phase-4-github.md); write access is
     checked through the API on every command
+  - POST /alerts, for services the operator lists with auto_repair (see github/incident_service.py)
   - no automatic runs on pull requests from forks
 
 Verification of a pull request
@@ -73,6 +74,7 @@ class AppSettings:
     allow_host_sandbox_for_tests: bool = False
     retrieval: str = "none"            # retriever for issue repairs (CERBERUS_RETRIEVAL / RETRIEVAL)
     user_cooldown_seconds: int = 60    # minimum gap between runs started by one user
+    services_file: str = ""            # service -> repositories, for POST /alerts (docs/incident-commander.md)
 
     @property
     def repos_dir(self) -> str:
@@ -104,6 +106,7 @@ class AppSettings:
             publish_repairs=os.environ.get("CERBERUS_PUBLISH_REPAIRS", "0") == "1",
             retrieval=os.environ.get("CERBERUS_RETRIEVAL") or os.environ.get("RETRIEVAL") or "none",
             user_cooldown_seconds=int(os.environ.get("CERBERUS_USER_COOLDOWN_SECONDS", "60")),
+            services_file=os.environ.get("CERBERUS_SERVICES_FILE", ""),
         )
 
 
@@ -187,6 +190,9 @@ class CerberusApp:
         from github.issue_service import IssueRepairService
 
         self.issues = IssueRepairService(self)
+        from github.incident_service import IncidentService
+
+        self.incidents = IncidentService(self)
 
     # ------------------------------------------------------------ routing
 
@@ -205,6 +211,10 @@ class CerberusApp:
 
         job: Optional[Job] = None
         association: Optional[str] = None
+        if event == "issues" and action == "closed":
+            closed = self.store.resolve_incident_issue(full_name, int((payload.get("issue") or {}).get("number") or 0),
+                                                       f"issue closed by {sender.get('login', 'unknown')}")
+            return {"status": "resolved" if closed else "ignored", "incidents": closed}, None
         if event == "issues" and action == "labeled":
             issue = payload.get("issue") or {}
             if (payload.get("label") or {}).get("name", "").lower() != FIX_LABEL or issue.get("pull_request"):
@@ -311,6 +321,8 @@ class CerberusApp:
         problem = reproduction_test_problem(job.extra.get("issue_body", ""))
         if problem and extract_video_url(job.extra.get("issue_body", "")):
             problem = None  # a bug video: Cerberus writes the reproduction test and the RED gate checks it
+        if problem and self.incidents.crash_log_for_issue(job.slug, job.number):
+            problem = None  # an issue Cerberus opened for a crash: the test is written from the saved traceback
         if problem:
             from github.issue_service import missing_repro_comment
             return refuse("no reproduction test", missing_repro_comment(problem))

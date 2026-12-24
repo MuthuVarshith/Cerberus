@@ -139,4 +139,4 @@ def test_service_exposes_only_probes_metrics_and_webhook():
     """No route may trigger repository work without a verified webhook signature."""
     paths = {getattr(r, "path", None) for r in wh.app.routes}
     app_paths = {p for p in paths if p and not p.startswith(("/docs", "/redoc", "/openapi"))}
-    assert app_paths == {"/health", "/ready", "/metrics", "/webhook"}
+    assert app_paths == {"/health", "/ready", "/metrics", "/webhook", "/alerts"}

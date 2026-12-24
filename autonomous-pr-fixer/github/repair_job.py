@@ -69,6 +69,22 @@ def main(argv: Optional[List[str]] = None) -> int:
                 return 1
             repro = vr.repro.test_code
             spec["issue_body"] = vr.report.as_issue_body(spec["issue_body"][:2000])
+        if not repro.strip() and spec.get("incident_log_path"):
+            from repair.incident.pipeline import bug_report, reproduce, triage
+            group = triage(spec["repo_dir"], spec["incident_log_path"], spec["base_sha"])["_chosen"]
+            outcome = None
+            if group is not None:
+                report = bug_report(group)
+                outcome = reproduce(spec["repo_dir"], spec["base_sha"], report, config)
+            if group is None or outcome is None or not outcome.reproduced:
+                why = outcome.message if outcome else "the crashing code is not on the default branch"
+                _write(args.result, {**failure, "final_status": "NOT_REPRODUCED",
+                                     "failure_code": outcome.refusal_code if outcome else None,
+                                     "message": redact_secrets("Cerberus could not write a reproduction test from the alert "
+                                                               f"that the RED gate accepts: {why}")[:1000]})
+                return 1
+            repro = outcome.test_code
+            spec["issue_title"], spec["issue_body"] = report.title, report.as_issue_body()
         task = RepairTask(repo_dir=spec["repo_dir"], issue_id=f"#{spec['issue_number']}", title=spec["issue_title"],
                           body=spec["issue_body"] or spec["issue_title"], reproduction_test=repro,
                           base_ref=spec["base_sha"], issue_number=int(spec["issue_number"]))

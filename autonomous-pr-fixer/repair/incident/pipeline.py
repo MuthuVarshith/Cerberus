@@ -10,12 +10,12 @@ import os
 import subprocess
 import uuid
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from repair.config import RepairConfig
 from repair.incident.tracebacks import CrashGroup, clean, find_crashes, group_crashes, read_log
 from repair.llm.provider import ChatModel
-from repair.video.repro import synthesize_reproduction
+from repair.video.repro import ReproOutcome, synthesize_reproduction
 from repair.video.report import BugReport
 from repair.workspace import open_workspace
 
@@ -44,6 +44,10 @@ def _git(repo_dir: str, *args: str) -> str:
     if res.returncode != 0:
         raise IncidentError(f"git {args[0]} failed: {res.stderr.strip()[:200]}")
     return res.stdout
+
+
+def recent_commits(repo_dir: str, base: str, path: str = "") -> List[str]:
+    return _git(repo_dir, "log", "-n", "5", "--format=%h%x09%cI%x09%s", base, *(["--", path] if path else [])).splitlines()
 
 
 def traceback_text(group: CrashGroup) -> str:
@@ -85,13 +89,12 @@ def triage(repo_dir: str, log_path: str, base_ref: Optional[str] = None) -> Dict
         "groups_total": len(groups), "_chosen": chosen}
     if chosen:
         path = chosen.repo_frames[-1].repo_path or ""
-        log = _git(repo_dir, "log", "-n", "5", "--format=%h%x09%cI%x09%s", base, "--", path)
-        out["recent_changes"] = {"file": path, "commits": log.splitlines()}
+        out["recent_changes"] = {"file": path, "commits": recent_commits(repo_dir, base, path)}
         out["source_line_matches"] = line_matches(repo_dir, base, chosen)
     return out
 
 
-def _bug_report(group: CrashGroup) -> IncidentReport:
+def bug_report(group: CrashGroup) -> IncidentReport:
     last = group.repo_frames[-1]
     files = list(dict.fromkeys(f.repo_path for f in reversed(group.repo_frames) if f.repo_path))
     where = f"{last.function} ({last.repo_path})"
@@ -100,6 +103,17 @@ def _bug_report(group: CrashGroup) -> IncidentReport:
         summary=f"{where} raised {group.exception} {group.count} time(s) in the log."
                 + (f" It was raised while handling {group.sample.caused_by}." if group.sample.caused_by else ""),
         visible_errors=traceback_text(group), suspected_files=files[:4])
+
+
+def reproduce(repo_dir: str, base: str, report: IncidentReport, config: RepairConfig, note: str = "",
+              model: Optional[ChatModel] = None, printer: Optional[Callable[[str], None]] = None) -> ReproOutcome:
+    """A test for the crash, kept only if the RED gate accepts it."""
+    sandbox = open_workspace(repo_dir, PLACEHOLDER_TEST, base_ref=base, isolation=config.isolation,
+                             timeout_sec=config.tool_timeout_seconds)
+    try:
+        return synthesize_reproduction(sandbox, report, config, note=note, model=model, printer=printer, origin=ORIGIN)
+    finally:
+        sandbox.destroy()
 
 
 def handle_incident(repo_dir: str, log_path: str, config: RepairConfig, note: str = "", base_ref: Optional[str] = None,
@@ -122,18 +136,13 @@ def handle_incident(repo_dir: str, log_path: str, config: RepairConfig, note: st
         summary.update(status="NO_REPOSITORY_CRASH",
                        message="The log has no complete Python traceback that passes through this repository.")
         return _finish(summary, None)
-    report = _bug_report(group)
+    report = bug_report(group)
     summary["title"] = report.title
     say(f"[{run_id}] most frequent: {report.title} ({group.count}x)")
     if triage_only:
         return _finish(summary, report)
 
-    sandbox = open_workspace(repo_dir, PLACEHOLDER_TEST, base_ref=found["base_commit"], isolation=config.isolation,
-                             timeout_sec=config.tool_timeout_seconds)
-    try:
-        repro = synthesize_reproduction(sandbox, report, config, note=note, model=model, printer=say, origin=ORIGIN)
-    finally:
-        sandbox.destroy()
+    repro = reproduce(repo_dir, found["base_commit"], report, config, note=note, model=model, printer=say)
     if repro.test_code:
         with open(os.path.join(out_dir, "test_reproduce.py"), "w", encoding="utf-8") as f:
             f.write(repro.test_code)

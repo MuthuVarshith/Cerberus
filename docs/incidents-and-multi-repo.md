@@ -33,7 +33,8 @@ environment variables and e-mail addresses are removed first. Other personal dat
 recognised, so read the `--triage-only` report first if your logs may contain it, and check your provider's data terms.
 
 **What it does not handle:** outages without a Python traceback (latency, memory, network, configuration), other
-languages, live alert feeds, and any action in production. Those have no check comparable to the gate yet.
+languages, and any action in production. Those have no check comparable to the gate yet. For live alerts, see the
+[incident commander](incident-commander.md).
 
 ## Several repositories
 
