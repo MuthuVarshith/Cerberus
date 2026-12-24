@@ -1,0 +1,60 @@
+# Evaluation with a local open model
+
+The 12 tasks of [Phase 1](phase1-results.md), run again with `gpt-oss-20b` on one 4-core cloud machine without a GPU.
+No key, no paid model, $0. Numbers come from
+[`results/roadmap-gptoss20b-run1/`](../autonomous-pr-fixer/results/roadmap-gptoss20b-run1/report.md), Cerberus `e7c9165`.
+
+## Result
+
+- **11 of 12 tasks were fixed**, each with the first patch submitted to the gate (95% interval for the fix rate:
+  62% to 99.8%).
+- **All 11 admitted patches pass the hidden tests.** No false admission was observed in 11 measured, which is not a rate
+  of zero: the 95% interval reaches 28%.
+- **`ext-boltons-backoff` was not fixed.** It reached the 400,000-token limit with all 11 of its edits refused, so the gate
+  never saw a patch.
+
+| Task | Result | Time | Tokens | Edits refused |
+| --- | --- | --- | --- | --- |
+| textkit: truncate shortens text that fits | admitted | 5 min | 18,605 | 0 of 1 |
+| textkit: slugify ignores separator | admitted | 7 min | 26,385 | 0 of 1 |
+| textkit: camel_to_snake merges acronyms | admitted | 23 min | 46,463 | 3 of 4 |
+| intervals: merge shrinks intervals | admitted | 55 min | 347,920 | 17 of 18 |
+| intervals: merge out of order | admitted | 3 min | 13,877 | 0 of 1 |
+| intervals: contains excludes end point | admitted | 4 min | 23,052 | 0 of 1 |
+| money: split loses cents | admitted | 7 min | 27,896 | 0 of 1 |
+| money: thousands separators | admitted | 5 min | 37,789 | 0 of 1 |
+| money: banker's rounding | admitted | 5 min | 32,907 | 0 of 2 |
+| ext sqlparse-332 | admitted | 32 min | 150,157 | 0 of 1 |
+| ext boltons: backoff with factor 1.0 | **token limit** | 64 min | 407,236 | 11 of 11 |
+| ext more-itertools: `last()` | admitted | 33 min | 166,355 | 7 of 8 |
+
+The last column counts `edit_file` and `apply_patch` calls in each run's `agent_run.json`, which is not in git.
+
+## Against Phase 1
+
+| | Phase 1 | This run |
+| --- | --- | --- |
+| Models | `gemini-3.8-flash`, `poolside/laguna-s-2.1:free` | `gpt-oss-20b`, local |
+| Tasks with a valid result | 10 of 12 | 12 of 12 |
+| Fixed, of those | 10 of 10 | 11 of 12 |
+| Hidden tests on admitted patches | 10 of 10 pass | 11 of 11 pass |
+| sqlparse-332 and more-itertools | no valid result | both fixed |
+| boltons | fixed | not fixed |
+
+**This does not show that one setup is better.** The model, the tool set, the machine and the time limit (90 minutes here,
+30 in Phase 1) all differ, there is one run per task, and 12 tasks are few. Phase 1 also repeated tasks whose runs had
+hit a free-tier limit; here nothing was repeated.
+
+## What it showed
+
+38 of 50 edits were refused, all on four tasks. Part of the cause was in the tools: `read_file` put two spaces
+between the line number and the code, and the model copied them as indentation. Commit `5a782af` changes that and places
+an edit whose only fault is its indentation. Replaying the five recorded `edit_file` calls of the boltons run, the new
+code places four. The effect on repairs is not measured yet.
+
+## Limits
+
+- The nine `v1` bugs are small, in one module, and were written by the author of Cerberus.
+- Tests ran on the same machine during some tasks, which made them slower, camel_to_snake most of all.
+- No admitted patch needed a second submission, so the retry after a gate refusal is still not measured with a real model.
+- The sandbox image was built from an existing Python 3.11 image because the package mirror was not reachable.

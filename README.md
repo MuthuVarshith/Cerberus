@@ -171,6 +171,7 @@ PR-verification App (`/cerberus verify`) is live today.
 | Measurement | Result | Source |
 | --- | --- | --- |
 | Phase 1: real-model repairs (12 tasks; 10 with a valid result) | **10 of 10 admitted**, all passing hidden tests (0 false admissions); models `gemini-3.8-flash`, `poolside/laguna-s-2.1:free`; cost $0 | [`docs/phase1-results.md`](docs/phase1-results.md) |
+| Same 12 tasks with a local open model, `gpt-oss-20b` | **11 of 12 fixed**, all 11 passing hidden tests (no false admission observed in 11, 95% interval up to 28%); cost $0 | [`docs/evaluation-local-model.md`](docs/evaluation-local-model.md) |
 | Phase 2: localization Recall@10, 120 SWE-bench Verified instances | **0.487** (Phase 1 localizer) → **0.864** (BM25, sum of top-3 chunks) | [`phase2_report.md`](autonomous-pr-fixer/evaluation/phase2_report.md) |
 | Paired test, BM25 sum-of-top-3 vs Phase 1 (hit@10, exact McNemar) | 6 / 50 discordant, **p ≈ 1e-9** | `significance.py` on the committed result files (command below) |
 | 40-instance subset, Recall@10 (bge-small) | vector 0.912 · hybrid 0.963 | [`results/sub40-*.md`](autonomous-pr-fixer/evaluation/localization/results/) |
