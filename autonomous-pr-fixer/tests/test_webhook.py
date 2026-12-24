@@ -135,8 +135,8 @@ def test_unconfigured_app_returns_503(monkeypatch):
     assert _post(body, {"x-hub-signature-256": _sig(SECRET, body)}).status_code == 503
 
 
-def test_service_exposes_only_health_and_webhook():
+def test_service_exposes_only_probes_metrics_and_webhook():
     """No route may trigger repository work without a verified webhook signature."""
     paths = {getattr(r, "path", None) for r in wh.app.routes}
     app_paths = {p for p in paths if p and not p.startswith(("/docs", "/redoc", "/openapi"))}
-    assert app_paths == {"/health", "/webhook"}
+    assert app_paths == {"/health", "/ready", "/metrics", "/webhook"}

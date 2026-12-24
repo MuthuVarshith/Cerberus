@@ -210,6 +210,7 @@ def evaluate(config: RepairConfig, limit: Optional[int] = None, only: Optional[S
              sleep: Callable[[float], None] = time.sleep) -> Dict[str, Any]:
     from repair.llm.provider import create_model, require_free_model
 
+    config = config.model_copy(update={"repair_history": False})   # a past run can contain the answer
     if cooldown_seconds is None:
         cooldown_seconds = float(os.environ.get("EVAL_COOLDOWN_SECONDS", "600") or 600)
 

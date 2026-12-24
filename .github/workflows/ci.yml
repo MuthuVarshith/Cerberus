@@ -48,6 +48,30 @@ jobs:
       - name: Tests
         run: python -m pytest -q --tb=short
 
+  docker-sandbox:
+    name: Sandbox isolation tests (real Docker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: autonomous-pr-fixer/requirements.lock
+
+      - name: Install pinned dependencies
+        run: python -m pip install -r requirements.lock
+
+      - name: Build the sandbox image
+        run: docker build -t cerberus-sandbox:py3.11 sandbox/
+
+      - name: Tests that need Docker
+        run: |
+          python -m pytest -q --tb=short -rs tests/test_docker_integration.py | tee docker-tests.log
+          # A skipped test here would look like a pass, so it fails the job.
+          ! grep -E '[0-9]+ skipped' docker-tests.log
+
   secret-audit:
     name: Hard-coded secret audit
     runs-on: ubuntu-latest

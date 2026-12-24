@@ -97,7 +97,11 @@ class ToolContext:
     tests_seen: List[str] = field(default_factory=list)
     reproduction_runs: List[bool] = field(default_factory=list)  # outcomes of agent runs of the reproduction test
     retrieval_kind: Optional[str] = None  # None: retrieve_code is not offered (Phase 1 behaviour)
+    history_dir: Optional[str] = None     # earlier runs (repair_history); None: none are read
+    repository: str = ""
+    run_id: str = ""
     _index: Any = None
+    _import_graph: Any = None
     _retriever: Any = None
 
     def retriever(self) -> Any:
@@ -120,8 +124,15 @@ class ToolContext:
             self._index = idx
         return self._index
 
+    def import_graph(self):
+        from repair.tools.dependencies import build_import_graph
+        if self._import_graph is None:
+            self._import_graph = build_import_graph(self)
+        return self._import_graph
+
     def invalidate_index(self) -> None:
         self._index = None
+        self._import_graph = None
 
 
 class Tool:

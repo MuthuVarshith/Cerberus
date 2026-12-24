@@ -34,15 +34,15 @@ Any node ends the run (to END) when a budget is hit, with the matching `FinalSta
 | --- | --- | --- | --- |
 | analyze_issue | yes, ≤3 turns | read_test, search_code, record_analysis | analysis, search terms |
 | localize_bug | yes, ≤6 turns | read-only (+retrieve_code if retrieval) , record_localization | ≤5 source files, filtered to the gate's allowed files |
-| retrieve_context | no | retrieve_code (WorkspaceRetriever, if configured), read_file | context in untrusted-data delimiters |
+| retrieve_context | no | find_dependencies (first localized file), repair_history and retrieve_code (if configured), read_file | context in untrusted-data delimiters |
 | generate_patch | yes, until submit | full Phase 1 registry | measured workspace diff |
 | verify_patch | no | `RepairAgent._submit` → `CerberusGate.verify` | GateFeedback |
 | verification_router | no | – | route |
 | diagnose_failure / diagnose_regression | yes, ≤4 turns | read-only, run_test, git_diff, record_diagnosis | diagnosis |
-| human_review | no | LangGraph `interrupt` when `--review` | approve / request_changes / reject |
+| human_review | no | LangGraph `interrupt` when `--review`, or for risky patches with `--review-risky` | approve / request_changes / reject |
 | create_pr | no | – | `pr/PR_BODY.md`, `pr/patch.diff`, `pr/pr.json` (dry run) |
 
-One model serves every node. Prompts: `repair/orchestration/prompts.py` (`GRAPH_PROMPT_VERSION = g1.0`).
+One model serves every node. Prompts: `repair/orchestration/prompts.py` (`GRAPH_PROMPT_VERSION = g1.1`).
 
 ## Gate authority and budgets
 - Admission comes only from `CerberusGate.verify` (unchanged `main.run_pipeline`). `human_review` and `create_pr`
@@ -60,7 +60,7 @@ LangGraph `SqliteSaver` at `<out_root>/langgraph-checkpoints.sqlite` (default `a
 crash) is not committed; the run ends `LLM_FAILURE`/`ERROR` and is resumable:
 
 ```bash
-python main.py agent run --repo R --issue "..." --repro-test T --orchestrator langgraph [--review]
+python main.py agent run --repo R --issue "..." --repro-test T --orchestrator langgraph [--review | --review-risky]
 python main.py agent resume RUN_ID                          # retry from the last checkpoint
 python main.py agent resume RUN_ID --decision approve       # or request_changes --comment ... / reject
 python main.py agent evaluate --orchestrator langgraph
@@ -69,10 +69,17 @@ Resume reopens a fresh workspace, re-applies the checkpointed diff, restores the
 checkpoint record and agent_run.json) and continues. Without `--review` an admitted run ends ADMITTED,
 awaiting review, with no PR. With `--review` and no terminal, the run stays paused at the checkpoint.
 
+## Approval for risky patches
+`--review-risky` (or `HUMAN_REVIEW=risky`) pauses only when `repair/risk.py` flags the admitted patch: security,
+payment or migration paths, non-Python files, added, deleted or renamed files, changed public definitions, calls that
+run commands or weaken checks, a new broad `except`, more than 2 files or more than 60 changed lines. The rules are
+pattern checks and the limits are judgement, not a measurement. A low-risk patch goes on to the dry-run PR, whose text
+says that no human reviewed it. Risk never changes the gate's verdict.
+
 ## Limitations
 - The patch conversation is not checkpointed (provider-native turns); after a resume generate_patch starts a
   fresh conversation from the explicit state.
 - Graph runs spend more model calls than the loop (analysis, localization, diagnosis); no measured comparison yet.
 - `create_pr` is a dry run; publishing belongs to the GitHub integration.
 - `RepairResult` (interface v1.0) has no review/PR fields; read them from agent_run.json.
-- Smoke-tested only with a scripted fake model on the fixture repo; no test suite was added in this phase.
+- Tested only with a scripted fake model on the fixture repo (`tests/test_agent_context.py`), not with a real model.

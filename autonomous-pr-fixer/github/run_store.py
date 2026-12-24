@@ -75,6 +75,9 @@ ISSUE_RUN_COLUMNS: Dict[str, str] = {
     "rejected_by": "TEXT",
     "review_note": "TEXT",
     "error": "TEXT",
+    "attempts": "INTEGER",       # gate submissions
+    "cost_usd": "REAL",          # NULL when the model has no known price
+    "total_tokens": "INTEGER",
 }
 
 #: Review lifecycle of an issue-triggered repair run.
@@ -253,6 +256,32 @@ class RunStore:
                 "SELECT installation_id FROM issue_runs WHERE repo = ? AND installation_id IS NOT NULL "
                 "ORDER BY created_at DESC LIMIT 1", (repo,)).fetchone()
         return int(row[0]) if row else None
+
+    def ping(self) -> None:
+        with self._lock:
+            self._conn.execute("SELECT 1 FROM runs LIMIT 1").fetchone()
+
+    def metrics_snapshot(self) -> Dict[str, Any]:
+        """Totals for github.monitoring. No repository, issue or user names, so they cannot leak through it."""
+        now = time.time()
+        with self._lock:
+            def rows(sql: str, *args: Any) -> List[Tuple[Any, ...]]:
+                return [tuple(r) for r in self._conn.execute(sql, args).fetchall()]
+
+            runs = rows("SELECT kind, status, final_state, COUNT(*) FROM runs GROUP BY 1, 2, 3 ORDER BY 1, 2, 3")
+            issue_runs = rows("SELECT status, COUNT(*) FROM issue_runs GROUP BY 1 ORDER BY 1")
+            oldest = rows("SELECT MIN(created_at) FROM runs WHERE status IN ('queued', 'running')")[0][0]
+            wait = rows("SELECT MAX(started_at - created_at), AVG(started_at - created_at) FROM runs "
+                        "WHERE started_at IS NOT NULL AND created_at >= ?", now - 86400)[0]
+            duration = rows("SELECT AVG(finished_at - started_at) FROM runs "
+                            "WHERE finished_at IS NOT NULL AND started_at IS NOT NULL AND created_at >= ?", now - 86400)[0][0]
+            # An approved, rejected or published run was admitted first.
+            repairs = rows("SELECT COUNT(*), SUM(status IN ('admitted', 'approved', 'rejected', 'pr_opened')), SUM(attempts), "
+                           "SUM(cost_usd), SUM(cost_usd IS NULL) FROM issue_runs WHERE status NOT IN ('queued', 'running')")[0]
+        return {"runs": runs, "issue_runs": issue_runs, "oldest_active_seconds": now - oldest if oldest else 0,
+                "queue_wait_max": wait[0] or 0, "queue_wait_avg": wait[1] or 0, "duration_avg": duration or 0,
+                "repairs_finished": repairs[0], "repairs_admitted": repairs[1] or 0, "attempts": repairs[2] or 0,
+                "cost_usd": repairs[3] or 0, "cost_unknown": repairs[4] or 0}
 
     def recent(self, limit: int = 50) -> List[Dict[str, Any]]:
         with self._lock:

@@ -1,0 +1,44 @@
+# Roadmap status
+
+What the roadmap asks for, where it is in the code, and what has not been shown yet. "Built" means the code and
+its tests exist. It does not mean a measured improvement: numbers appear only where a run produced them.
+
+| Priority | Item | Status | Where |
+| --- | --- | --- | --- |
+| 1 | Native tool calling; the model picks its own tools | built | `repair/agent.py`, `repair/tools/` |
+| 1 | Inspect files and test failures | built | `read_file`, `search_code`, `read_test`, `run_test` |
+| 2 | Execution tracing | built | `agent_run.json`, `agent.log`, Langfuse (optional) |
+| 2 | Success rate, cost per fix, attempts | built | `agent evaluate` (experiments), `agent stats` (everyday runs) |
+| 3 | AST index and code search | built | `retrieval/ast_index.py`, `find_symbol`, `find_references` |
+| 3 | Keyword + semantic retrieval | built, opt-in | `RETRIEVAL=bm25` or `hybrid-bge-small`; [report](../autonomous-pr-fixer/evaluation/phase2_report.md) |
+| 3 | Dependencies | built | `find_dependencies` |
+| 3 | Earlier repairs | built, opt-in | `REPAIR_HISTORY=1`, tool `repair_history` |
+| 4 | Stateful graph, checkpoints, retries, conditional routing | built, opt-in | `--orchestrator langgraph`; [notes](phase-3-langgraph.md) |
+| 4 | Approval before risky changes | built, opt-in | `--review-risky`; the GitHub App always asks, whatever the risk |
+| 4 | Continuous verification in GitHub Actions | built | `.github/workflows/ci.yml`, including the sandbox tests against real Docker |
+| 4 | Monitoring | built | `GET /ready`, `GET /metrics`; [setup](integrations.md#monitoring) |
+| 5 | Slack, Jira, MCP | built, off until configured | [integrations](integrations.md) |
+| 6 | AI SRE incident commander | not started | see below |
+| 7 | Multi-repository operations | not started | see below |
+
+## Waiting for a measurement
+
+| Addition | Why it is not there | What would justify it |
+| --- | --- | --- |
+| Qdrant as a server | Qdrant already runs in-process for the hybrid retriever, on one repository at a time | index or query time that dominates a run, or several workers sharing one index |
+| PostgreSQL | One process writes a small SQLite file | more than one App instance |
+| Redis / a queue | Runs wait in the same process | `cerberus_queue_wait_seconds_max_24h` staying above what users accept while the host has spare capacity |
+| LangSmith | Langfuse covers the same need | nothing at present |
+
+## Not measured yet
+
+Whether `find_dependencies`, `repair_history`, retrieval or the graph raise the repair success rate. Each needs
+`agent evaluate` runs with and without it, on the same tasks and model. `find_dependencies` is always offered, so
+experiments from before it was added used a different tool set and are not a like-for-like baseline.
+
+## Later
+
+- **Incident commander.** It would act on production signals, which Cerberus has none of today, and its output has
+  no gate comparable to RED/GREEN/REGRESSION. It needs a first incident type with a checkable outcome.
+- **Multi-repository operations.** The gate judges one repository at one commit. A change across repositories needs
+  a definition of "admitted" for the set before it needs code.

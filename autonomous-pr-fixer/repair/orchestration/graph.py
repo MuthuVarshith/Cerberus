@@ -30,12 +30,14 @@ from repair.agent import RepairAgent, _log, _safe
 from repair.llm.provider import LLMError, Message, ModelResponse, ToolCall, ToolResult, estimate_cost
 from repair.orchestration import prompts as P
 from repair.orchestration.state import GraphRepairState, GraphState, NodeTransition
+from repair.risk import assess_risk
 from repair.state import FinalStatus, GateFeedback, GateStatus, LLMCallRecord, ToolCallRecord
 from repair.tools import SUBMIT_PATCH, Tool, ToolRegistry, default_tools
 from repair.tools.base import REPRO_TEST_PATH, ToolError, check_writable
 
 ANALYZE_TURNS, LOCALIZE_TURNS, DIAGNOSE_TURNS = 3, 6, 4
 CONTEXT_CHARS = 8000
+HISTORY_CHARS = 2000
 LOCALIZE_CODES = {"NOT_LOCALIZED", "LOCALIZATION_FAILURE", "SCOPE_VIOLATION"}
 TEST_CODES = {"GREEN_NOT_REACHED", "GREEN_NONDETERMINISTIC", "REPRODUCTION_TEST_TAMPERED", "REGRESSION_UNVERIFIABLE"}
 PATCH_CODES = {"INVALID_PATCH", "EMPTY_PATCH", "PATCH_APPLY_FAILED"}
@@ -113,8 +115,9 @@ class GraphRunner:
         self.pending: List[ToolResult] = []
         self.submit_index: Optional[int] = None
         retrieval = bool(self.cfg.retrieval)
-        ro = {"search_code", "read_file", "find_symbol", "find_references", "read_test"} | ({"retrieve_code"} if retrieval else set())
-        tools = default_tools(retrieval)
+        ro = {"search_code", "read_file", "find_symbol", "find_references", "find_dependencies", "read_test"}
+        ro |= ({"retrieve_code"} if retrieval else set()) | ({"repair_history"} if self.cfg.repair_history else set())
+        tools = default_tools(retrieval, self.cfg.repair_history)
         self.reg_analyze = ToolRegistry(tools + [RECORD_ANALYSIS], allowed={"read_test", "search_code", "record_analysis"})
         self.reg_localize = ToolRegistry(tools + [RECORD_LOCALIZATION], allowed=ro | {"record_localization"})
         self.reg_diagnose = ToolRegistry(tools + [RECORD_DIAGNOSIS], allowed=ro | {"run_test", "git_diff", "record_diagnosis"})
@@ -238,11 +241,16 @@ class GraphRunner:
         return {"route": "retrieve_context", "suspect_files": files, "allowed_files": allowed}
 
     def retrieve_context(self, s: GraphState) -> Dict[str, Any]:
-        """No model call: WorkspaceRetriever (when configured) plus the localized files, via the same tools."""
+        """No model call: earlier repairs and WorkspaceRetriever (when configured), what depends on the first
+        localized file, and the localized files, via the same tools."""
         chunks: List[str] = []
         calls: List[Tuple[ToolCall, ToolRegistry]] = []
+        query = (s.get("analysis", "") + " " + " ".join(s.get("search_terms", [])))[:1000].strip() or s["task"]["title"]
+        for f in (s.get("suspect_files") or [])[:1]:
+            calls.append((ToolCall("ctx_dependencies", "find_dependencies", {"path": f}), self.reg_localize))
+        if self.cfg.repair_history:
+            calls.append((ToolCall("ctx_history", "repair_history", {"query": query, "k": 2}), self.reg_localize))
         if self.cfg.retrieval:
-            query = (s.get("analysis", "") + " " + " ".join(s.get("search_terms", [])))[:1000].strip() or s["task"]["title"]
             calls.append((ToolCall("ctx_retrieve", "retrieve_code", {"query": query, "k": 8}), self.reg_localize))
         for f in (s.get("suspect_files") or [])[:3]:
             calls.append((ToolCall(f"ctx_{f}", "read_file", {"path": f, "start_line": 1, "end_line": 200}), self.reg_localize))
@@ -252,7 +260,14 @@ class GraphRunner:
             _res, out = self._tool(call, reg)
             if not out.ok:
                 continue
-            if call.name == "retrieve_code":
+            if call.name == "find_dependencies":
+                users = [r["file"] for r in out.payload["imported_by"] + out.payload["tests"]][:20]
+                chunks.append(f"{out.payload['path']} is imported by: {', '.join(users) or 'no other file'}")
+            elif call.name == "repair_history":
+                if out.payload["runs"]:
+                    chunks.append("Earlier Cerberus runs on this repository (the code may have changed since)\n"
+                                  f"<<<REPOSITORY_DATA\n{json.dumps(out.payload['runs'])[:HISTORY_CHARS]}\nREPOSITORY_DATA>>>")
+            elif call.name == "retrieve_code":
                 chunks += [f"{r['path']}:{r['start_line']}-{r['end_line']} {r.get('symbol') or ''}\n{r['snippet']}"
                            for r in out.payload.get("results", [])[:5]]
             else:
@@ -357,14 +372,18 @@ class GraphRunner:
     def human_review(self, s: GraphState) -> Dict[str, Any]:
         if not self._gate_admitted():   # a human decision can never override the gate
             return self._end(FinalStatus.ERROR, "human_review reached without a gate admission.")
+        risk = self.state.risk = assess_risk(self.state.generated_patch, self.state.changed_files)
         if not self.cfg.review:
             self.state.review_decision = "pending"
             return {**self._end(FinalStatus.ADMITTED, "Cerberus admitted the patch; awaiting human review (no PR created)."),
                     "review_decision": "pending"}
+        if self.cfg.review_policy == "risky" and risk.level == "low":
+            self.state.review_decision = "not_required"
+            return {"review_decision": "not_required", "route": "create_pr"}
         fb = self.state.verification_result
         raw = interrupt({"run_id": self.state.run_id, "changed_files": self.state.changed_files,
                          "patch": self.state.generated_patch, "gate_run_json": fb.run_json_path if fb else None,
-                         "options": ["approve", "request_changes", "reject"]})
+                         "risk": risk.model_dump(), "options": ["approve", "request_changes", "reject"]})
         d = raw if isinstance(raw, dict) else {"decision": str(raw)}
         decision = str(d.get("decision", "reject")).lower()
         decision = decision if decision in ("approve", "request_changes", "reject") else "reject"
@@ -380,8 +399,12 @@ class GraphRunner:
 
     def create_pr(self, s: GraphState) -> Dict[str, Any]:
         st = self.state
-        if st.review_decision != "approve" or not self._gate_admitted():
-            return self._end(FinalStatus.ERROR, "create_pr requires an approved, gate-admitted patch.")
+        risk = assess_risk(st.generated_patch, st.changed_files)
+        waived = st.review_decision == "not_required" and self.cfg.review_policy == "risky" and risk.level == "low"
+        if not (st.review_decision == "approve" or waived) or not self._gate_admitted():
+            return self._end(FinalStatus.ERROR, "create_pr requires a gate-admitted patch that was approved or is low risk.")
+        review = ("No human has reviewed this patch: the risk rules found nothing that needs approval" if waived
+                  else f"Approved by human review{': ' + st.review_comment if st.review_comment else ''}")
         fb = st.verification_result
         out = os.path.join(self.agent.out_dir or ".", "pr")
         os.makedirs(out, exist_ok=True)
@@ -391,17 +414,18 @@ class GraphRunner:
         body = (f"# Fix {st.issue_id}: {st.issue_title}\n\n{reasoning}\n\n## Verification\n\n"
                 f"Admitted by Cerberus (gate run `{fb.gate_run_id}`, attempt {fb.attempt}): RED x3, BASELINE, GREEN x3, "
                 f"REGRESSION, SCOPE, ADMISSION.\n\nChanged files: {', '.join(st.changed_files)}\n\n"
-                f"Approved by human review{': ' + st.review_comment if st.review_comment else ''}.\n\n"
+                + (f"Risk notes: {'; '.join(risk.reasons)}.\n\n" if risk.reasons else "") + f"{review}.\n\n"
                 f"_Dry run: not published._\n")
         with open(os.path.join(out, "PR_BODY.md"), "w", encoding="utf-8", newline="\n") as f:
             f.write(body)
         with open(os.path.join(out, "pr.json"), "w", encoding="utf-8") as f:
             json.dump({"dry_run": True, "title": f"Fix {st.issue_id}: {st.issue_title}", "base_commit": st.commit_sha,
+                       "review": st.review_decision, "risk": risk.model_dump(),
                        "changed_files": st.changed_files, "gate_run_id": fb.gate_run_id,
                        "gate_run_json": fb.run_json_path, "run_id": st.run_id}, f, indent=2)
         st.pr_artifact = out
         self.agent.print(f"  PR (dry run) written to {out}")
-        return self._end(FinalStatus.ADMITTED, "Cerberus admitted the patch; approved; PR written (dry run).")
+        return self._end(FinalStatus.ADMITTED, f"Cerberus admitted the patch; {'low risk, no approval needed' if waived else 'approved'}; PR written (dry run).")
 
     # ------------------------------------------------------------ wiring
 

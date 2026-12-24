@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, TypedDict
 
 from pydantic import BaseModel, Field
 
+from repair.risk import Risk
 from repair.state import RepairState
 
 GRAPH_VERSION = "g1.0"
@@ -52,7 +53,8 @@ class GraphRepairState(RepairState):
     graph_version: str = GRAPH_VERSION
     node_history: List[NodeTransition] = Field(default_factory=list)
     suspect_files: List[str] = Field(default_factory=list)
-    review_decision: Optional[str] = None   # pending | approve | request_changes | reject
+    review_decision: Optional[str] = None   # pending | approve | request_changes | reject | not_required
+    risk: Optional[Risk] = None             # rule-based notes on the admitted patch (repair/risk.py)
     review_comment: str = ""
     pr_artifact: Optional[str] = None       # dry-run PR directory (create_pr)
     resumed: int = 0

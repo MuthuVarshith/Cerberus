@@ -53,7 +53,8 @@ and starts nothing.
 Issue comment (updated in place) and a Check Run `Cerberus repair (#N)` on the base
 commit: run id, final status, gate result with failure stage/code and failed tests,
 attempts, model, tokens, estimated cost, retrieval mode and queries, changed files, the
-diff in a collapsed block (bounded), base SHA. The Check Run is `success` when admitted
+diff in a collapsed block (bounded), base SHA. An admitted run also lists what the risk rules flagged, so the
+approver knows where to look. The Check Run is `success` when admitted
 and `neutral` otherwise (a refusal is not a failure of the base commit).
 
 ## Security model
@@ -88,6 +89,8 @@ Environment (server): `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` or
 `CERBERUS_USER_COOLDOWN_SECONDS`, `CERBERUS_RETRIEVAL` (or `RETRIEVAL`), Docker
 available, and the model settings (`LLM_PROVIDER`, `LLM_MODEL`, provider key) in the
 environment or `autonomous-pr-fixer/.env`.
+
+Slack messages, `/ready` and `/metrics`: see [`integrations.md`](integrations.md).
 
 Not implemented: the optional REST API (`/runs` endpoints). This flow has few automated tests; the video part is
 covered in `tests/test_video_bugs.py`.

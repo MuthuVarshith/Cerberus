@@ -26,6 +26,7 @@ from github.issue_commands import (REPRO_FORMAT_HELP, extract_reproduction_test,
 from github.issue_report import admitted_diff, check_output, render_comment, render_pr_body
 from github.pr_publisher import PRPublisher, redact_secrets
 from harness.docker_sandbox import host_unsafe_environment
+from integrations import slack
 
 if TYPE_CHECKING:
     from github.app_service import CerberusApp, Job
@@ -34,7 +35,7 @@ _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 _BRANCH_RE = re.compile(r"^(?!-)(?!.*\.\.)[A-Za-z0-9._/-]{1,200}$")
 ERROR_STATUSES = {"ERROR", "LLM_FAILURE", "SETUP_FAILURE"}
 FORWARDED_ENV_PREFIXES = ("LLM_", "LANGFUSE_", "MAX_")
-FORWARDED_ENV = ("RETRIEVAL", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENROUTER_API_KEY",
+FORWARDED_ENV = ("RETRIEVAL", "REPAIR_HISTORY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENROUTER_API_KEY",
                  "OPENAI_API_KEY", "CERBERUS_SANDBOX", "CERBERUS_SANDBOX_IMAGE", "HF_HOME")
 
 
@@ -209,12 +210,16 @@ class IssueRepairService:
         final = (result or {}).get("final_status") or ("ERROR" if status == "error" else None)
         self.store.update_issue_run(job.run_id, status=status, final_status=final,
                                     agent_run_path=(result or {}).get("agent_run_json"),
+                                    attempts=(result or {}).get("attempts"), cost_usd=(result or {}).get("estimated_cost"),
+                                    total_tokens=(result or {}).get("total_tokens"),
                                     error=note[:2000] if status == "error" and note else None)
         self.store.update_run(job.run_id, status="finished", finished_at=time.time(),
                               final_state={"admitted": "ADMITTED", "refused": "REFUSED"}.get(status, "ERROR"),
                               refusal_code=(result or {}).get("failure_code"),
                               artifact_path=(result or {}).get("agent_run_json"))
         row = self.store.get_issue_run(job.run_id) or {}
+        if row:
+            slack.notify(slack.repair_message(row, result))
         note_md = fence(note, limit=4000) if note and REPRO_FORMAT_HELP not in note else note
         self._report(client, job, row, render_comment(row, result, agent_run, gate_run, note_md))
         if row.get("check_run_id"):
@@ -285,6 +290,7 @@ class IssueRepairService:
             return void(self._comment(client, job, f"Approved by @{job.requested_by}, but opening the pull request failed "
                                                    f"(retry with `/cerberus approve {rid}`):\n\n{fence(err, limit=2000)}"))
         self.store.update_issue_run(rid, status="pr_opened", pr_url=res["pr_url"], pr_branch=res.get("branch") or pr_branch)
+        slack.notify(slack.repair_message(row, result, pr_url=res["pr_url"]))
         kind = "Draft pull request" if publisher.draft else "Pull request (drafts unsupported here)"
         self._comment(client, job, f"Approved by @{job.requested_by}. {kind} opened: {res['pr_url']}\n\n"
                                    + (moved_note + "\n\n" if moved_note else "") + "Cerberus never merges; review it like any other PR.")

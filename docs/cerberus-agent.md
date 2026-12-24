@@ -55,6 +55,8 @@ allow-list of tool names, applies a timeout, and logs each call.
 | `read_file` | Bounded line range (≤ 400 lines, ≤ 1 MiB file) | host read through `Sandbox.read_bytes` (`O_NOFOLLOW`) |
 | `find_symbol` | Function / class / method / module definitions (reuses `retrieval/ast_index.py`) | host read |
 | `find_references` | Whole-word identifier search, definitions flagged | host read |
+| `find_dependencies` | Repository files a file imports, and the source files and tests that import it | host read |
+| `repair_history` | Earlier runs of the same repository that resemble the bug; only with `REPAIR_HISTORY=1` | host read of `agent_run.json` files |
 | `read_test` | List test files, or read one with its test names | host read |
 | `run_test` | `python -B -m pytest <target>` | **`Sandbox.exec`** — offline Docker container |
 | `git_status` / `git_diff` | Changes against the base commit (reuses `DiffUtils.workspace_changes`) | `Sandbox.exec`, fixed commands |
@@ -163,6 +165,8 @@ size, per-attempt gate results, failure stage/code, `agent_claimed_success`, `pa
 Plus attempts per task and per successful fix, mean/median repair time, total/average cost, cost per successful
 fix (only when every task's cost is known), token totals, tool usage, final-status breakdown, LLM failures.
 
+`python main.py agent stats` gives success rate, cost per fix and attempts over the runs saved in `artifacts/repair/`.
+
 ## 10. Evaluation methodology
 
 `python main.py agent evaluate` runs the 12 agent-capable tasks from the audit:
@@ -208,6 +212,7 @@ Environment variables (see [`autonomous-pr-fixer/.env.example`](../autonomous-pr
 | `MAX_RUN_TIME` | 1800 | seconds per run |
 | `MAX_COST_PER_TASK` | 1.25 | USD; checked before every model call |
 | `MAX_EVALUATION_COST` | 15 | USD per evaluation |
+| `REPAIR_HISTORY` | off | offers `repair_history`; evaluations force it off, since a past run can contain the fix |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_HOST` | unset | enables tracing |
 
 Model-specific notes for `claude-sonnet-5-5`: no sampling parameters are sent (the model rejects them); thinking

@@ -1,7 +1,8 @@
 """
 FastAPI service for the Cerberus GitHub App.
 
-Endpoints: `GET /health`, `POST /webhook`. Nothing else is exposed.
+Endpoints: `GET /health`, `GET /ready`, `GET /metrics` (404 unless CERBERUS_METRICS_TOKEN is set, then
+bearer-token only), `POST /webhook`. Nothing else is exposed.
 
 Security properties:
   - HMAC SHA-256 signature verification (X-Hub-Signature-256), constant-time
@@ -20,6 +21,7 @@ import os
 from typing import Any, Dict, Optional
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request
+from fastapi.responses import PlainTextResponse
 
 logger = logging.getLogger(__name__)
 app = FastAPI(title="Cerberus: verification gate for bug-fix patches")
@@ -89,6 +91,36 @@ def get_cerberus_app():
 def health() -> Dict[str, str]:
     """Liveness probe."""
     return {"status": "healthy", "service": "Cerberus"}
+
+
+@app.get("/ready")
+def ready() -> Dict[str, str]:
+    """Readiness probe: the App is configured and its run store answers. Says only yes or no."""
+    try:
+        if not _get_webhook_secret():
+            raise RuntimeError("GITHUB_WEBHOOK_SECRET is not set")
+        get_cerberus_app().store.ping()
+    except Exception as exc:
+        logger.error("not_ready error=%s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Not ready.")
+    return {"status": "ready"}
+
+
+@app.get("/metrics", response_class=PlainTextResponse)
+def metrics(authorization: Optional[str] = Header(default=None)) -> str:
+    from github.monitoring import render_metrics
+
+    token = os.environ.get("CERBERUS_METRICS_TOKEN", "").strip()
+    if not token:
+        raise HTTPException(status_code=404, detail="Not Found")
+    if not hmac.compare_digest((authorization or "").encode("utf-8"), f"Bearer {token}".encode("utf-8")):
+        raise HTTPException(status_code=401, detail="Unauthorized", headers={"WWW-Authenticate": "Bearer"})
+    try:
+        store = get_cerberus_app().store
+    except Exception as exc:
+        logger.error("github_app_not_configured error=%s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Cerberus GitHub App is not configured.")
+    return render_metrics(store.metrics_snapshot())
 
 
 @app.post("/webhook")

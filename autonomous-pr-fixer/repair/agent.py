@@ -60,7 +60,7 @@ class RepairAgent:
         self.sandbox = sandbox
         self.config = config
         self.tracer = tracer or NoopTracer()
-        self.registry = registry or build_registry(retrieval=bool(config.retrieval))
+        self.registry = registry or build_registry(retrieval=bool(config.retrieval), history=config.repair_history)
         self.print = printer or (lambda _line: None)
         self.out_dir = out_dir
         self.ctx = ToolContext(sandbox=sandbox, timeout_seconds=config.tool_timeout_seconds,

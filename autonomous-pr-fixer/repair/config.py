@@ -68,7 +68,11 @@ class RepairConfig(BaseModel):
     output_price_per_mtok: Optional[float] = Field(None, ge=0)
     orchestrator: str = Field("loop", pattern="^(loop|langgraph)$",
                               description="loop (Phase 1 agent loop) or langgraph (Phase 3 graph)")
+    repair_history: bool = Field(False, description="Offer repair_history (earlier runs of this repository); "
+                                                    "evaluations force it off")
     review: bool = Field(False, description="langgraph only: pause admitted patches for human approval")
+    review_policy: str = Field("all", pattern="^(all|risky)$",
+                               description="with review: pause for every admitted patch, or only for risky ones (repair/risk.py)")
     checkpoint_db: Optional[str] = Field(None, description="langgraph SQLite checkpoint file (default: <out_root>)")
 
     @classmethod
@@ -105,7 +109,9 @@ class RepairConfig(BaseModel):
             max_evaluation_cost=_env_float("MAX_EVALUATION_COST", 15.0),
             effort=_env("LLM_EFFORT", "medium"),
             orchestrator=_env("ORCHESTRATOR", "loop").lower(),
-            review=_env("HUMAN_REVIEW", "false").lower() in ("1", "true", "yes"),
+            repair_history=_env("REPAIR_HISTORY", "false").lower() in ("1", "true", "yes"),
+            review=_env("HUMAN_REVIEW", "false").lower() in ("1", "true", "yes", "all", "risky"),
+            review_policy="risky" if _env("HUMAN_REVIEW", "").lower() == "risky" else "all",
             checkpoint_db=_env("GRAPH_CHECKPOINT_DB", "") or None,
             server_fallbacks=_env("LLM_SERVER_FALLBACKS", "true").lower() not in ("0", "false", "no"),
         )

@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
 
 from github.issue_commands import bullet_list, fence, inline_code
+from repair.risk import assess_risk
 
 MAX_DIFF_CHARS = 30_000
 ADMITTED_NEXT = ("**Awaiting human review.** Comment `/cerberus approve` to open a draft pull request from the "
@@ -63,6 +64,12 @@ def render_summary(row: Dict[str, Any], result: Optional[Dict[str, Any]], agent_
         lines += ["", "**Failed tests**", bullet_list(result["failed_tests"])]
     if result.get("changed_files"):
         lines += ["", "**Changed files**", bullet_list(result["changed_files"])]
+    if result.get("admitted") is True:
+        risk = assess_risk(admitted_diff(result, gate_run), result.get("changed_files") or [])
+        lines += ["", "**Look closely before approving**" if risk.reasons else "**Risk rules:** nothing flagged. They are "
+                  "simple pattern checks, not a review."]
+        if risk.reasons:
+            lines.append(bullet_list(risk.reasons))
     attempts = _attempt_lines(agent_run)
     if attempts:
         lines += ["", "<details><summary>Attempts</summary>", "", fence("\n".join(attempts), limit=6000), "", "</details>"]

@@ -89,6 +89,8 @@ def run_repair(task: RepairTask, config: RepairConfig, model: Optional[ChatModel
     try:
         agent = RepairAgent(model, gate, sandbox, config, tracer=tracer or create_tracer(),
                             printer=printer, out_dir=out_dir)
+        agent.ctx.repository, agent.ctx.run_id = state.repository, run_id
+        agent.ctx.history_dir = out_root if config.repair_history else None
         if config.orchestrator == "langgraph":
             from repair.orchestration.graph import run_graph
             return run_graph(agent, state, task_dict(task), checkpoint_path(config, out_root), resume=resume,

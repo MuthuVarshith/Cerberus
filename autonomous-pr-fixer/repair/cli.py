@@ -31,7 +31,11 @@ def _config(args: argparse.Namespace) -> RepairConfig:
         retrieval=None if getattr(args, "retrieval", None) in (None, "none") else args.retrieval,
         isolation=ISOLATION_HOST_UNSAFE if getattr(args, "unsafe_local_sandbox", False) else None,
         orchestrator=getattr(args, "orchestrator", None),
-        review=True if getattr(args, "review", False) else None,
+        # Answering a pending review needs review on, or the graph would skip the question being answered.
+        review=True if (getattr(args, "review", False) or getattr(args, "review_risky", False)
+                        or getattr(args, "decision", None)) else None,
+        review_policy=("risky" if getattr(args, "review_risky", False)
+                       else "all" if getattr(args, "review", False) or getattr(args, "decision", None) else None),
     )
 
 
@@ -41,6 +45,8 @@ def _interactive_reviewer(payload: dict):
         return None
     print("\n=== Human review: Cerberus ADMITTED this patch ===")
     print(payload.get("patch", ""))
+    for reason in (payload.get("risk") or {}).get("reasons", []):
+        print(f"Risk: {reason}")
     choice = input("[a]pprove / [r]equest changes / re[j]ect / [l]ater: ").strip().lower()[:1]
     if choice == "a":
         return {"decision": "approve"}
@@ -54,11 +60,26 @@ def _interactive_reviewer(payload: dict):
 def _cmd_run(args: argparse.Namespace) -> int:
     from repair.runner import RepairTask, run_repair
 
-    with open(args.repro_test, encoding="utf-8") as f:
-        repro = f.read()
-    task = RepairTask(repo_dir=os.path.abspath(args.repo), issue_id=f"#{args.issue_number}", title=args.issue,
-                      body=args.body or args.issue, reproduction_test=repro, base_ref=args.base,
-                      issue_number=args.issue_number)
+    jira, issue_id, title, body, number, repro = None, f"#{args.issue_number}", args.issue, args.body, args.issue_number, ""
+    if args.jira:
+        from integrations.jira import JiraClient, JiraError, result_text
+        try:
+            jira = JiraClient()
+            found = jira.issue(args.jira)
+        except JiraError as exc:
+            print(f"JIRA_ERROR: {exc}", file=sys.stderr)
+            return 2
+        issue_id, title, body, number, repro = (found.key, title or found.title, body or found.body, found.number,
+                                                found.reproduction_test)
+    if args.repro_test:
+        with open(args.repro_test, encoding="utf-8") as f:
+            repro = f.read()
+    if not title or not repro.strip():
+        print("Give --issue and --repro-test, or --jira KEY for an issue whose description has a Python code block "
+              "with a test.", file=sys.stderr)
+        return 2
+    task = RepairTask(repo_dir=os.path.abspath(args.repo), issue_id=issue_id, title=title, body=body or title,
+                      reproduction_test=repro, base_ref=args.base, issue_number=number)
     try:
         state = run_repair(task, _config(args), run_id=args.run_id, printer=print, reviewer=_interactive_reviewer)
     except LLMError as exc:
@@ -66,6 +87,11 @@ def _cmd_run(args: argparse.Namespace) -> int:
         return 2
     if state.final_status and state.final_status.value == "SETUP_FAILURE":
         print(f"SETUP_FAILURE: {state.final_message}", file=sys.stderr)
+    if jira and args.jira_comment:
+        try:
+            jira.comment(args.jira, result_text(state))
+        except JiraError as exc:   # the repair result stands either way
+            print(f"JIRA_ERROR: the result was not posted: {exc}", file=sys.stderr)
     return 0 if state.final_status and state.final_status.value == "ADMITTED" else 1
 
 
@@ -125,6 +151,22 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_stats(args: argparse.Namespace) -> int:
+    from repair.metrics.run_stats import run_stats
+    from repair.runner import DEFAULT_OUT
+
+    print(json.dumps(run_stats(args.runs or DEFAULT_OUT), indent=2))
+    return 0
+
+
+def _cmd_mcp(args: argparse.Namespace) -> int:
+    from integrations.mcp_server import CerberusMCP, serve
+    from repair.runner import DEFAULT_OUT
+
+    serve(CerberusMCP(root=args.root, runs_dir=args.runs or DEFAULT_OUT))
+    return 0
+
+
 def demo_scenario(work_dir: str):
     """iv-04's regressing candidate, then iv-01's correct candidate, for the same benchmark bug."""
     from evaluation.benchmark import build_repo, load_instances, ops_diff
@@ -180,13 +222,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     r = sub.add_parser("run", help="Repair one issue")
     r.add_argument("--repo", required=True)
-    r.add_argument("--issue", required=True, help="Issue title / one-line description")
+    r.add_argument("--issue", help="Issue title / one-line description (required without --jira)")
+    r.add_argument("--jira", metavar="KEY", help="Read the issue from Jira, e.g. SHOP-123 (needs JIRA_* variables)")
+    r.add_argument("--jira-comment", action="store_true", help="With --jira: post the result as a comment on the issue")
     r.add_argument("--body", default="", help="Issue body")
     r.add_argument("--issue-number", type=int, default=1)
-    r.add_argument("--repro-test", required=True, help="Reproduction test file Cerberus holds the patch to")
+    r.add_argument("--repro-test", help="Reproduction test file Cerberus holds the patch to (required unless the "
+                                          "Jira issue contains one)")
     r.add_argument("--base", help="Base commit (default: HEAD)")
     r.add_argument("--run-id")
     r.add_argument("--review", action="store_true", help="langgraph: pause admitted patches for human approval")
+    r.add_argument("--review-risky", action="store_true",
+                   help="langgraph: pause only when the risk rules flag the admitted patch (repair/risk.py)")
     common(r)
     r.set_defaults(func=_cmd_run)
 
@@ -214,8 +261,18 @@ def build_parser() -> argparse.ArgumentParser:
     rs.add_argument("--decision", choices=["approve", "request_changes", "reject"], help="Answer a pending human review")
     rs.add_argument("--comment", help="Reviewer comment (request_changes)")
     rs.add_argument("--review", action="store_true", help="Keep human review on for later admissions")
+    rs.add_argument("--review-risky", action="store_true", help="Keep review on for later risky admissions only")
     common(rs)
     rs.set_defaults(func=_cmd_resume)
+
+    st = sub.add_parser("stats", help="Success rate, cost per fix and attempts over the saved repair runs")
+    st.add_argument("--runs", help="Directory to read (default: artifacts/repair)")
+    st.set_defaults(func=_cmd_stats)
+
+    m = sub.add_parser("mcp", help="Serve the gate and run records to an MCP client over stdio")
+    m.add_argument("--root", required=True, help="Only repositories inside this directory can be verified")
+    m.add_argument("--runs", help="Directory with run records (default: artifacts/repair)")
+    m.set_defaults(func=_cmd_mcp)
 
     d = sub.add_parser("demo", help="Scripted negative-path demo against the real gate")
     d.add_argument("--run-id")

@@ -174,7 +174,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     from repair.interface import RepairTask, run_repair
     insts = load_instances()
     out = os.path.join(RESULTS, args.experiment_id)
-    config = RepairConfig.from_env(retrieval=None if args.retrieval in (None, "none") else args.retrieval)
+    config = RepairConfig.from_env(retrieval=None if args.retrieval in (None, "none") else args.retrieval,
+                                   repair_history=False)   # a past run can contain the answer
     ids = subset_ids(args)
     plan = {"experiment_id": args.experiment_id, "fake": args.fake, "instances": ids,
             "config": config.model_dump(), "parquet_sha256": sha256_file(parquet_path())}
