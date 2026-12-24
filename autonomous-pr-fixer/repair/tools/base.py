@@ -119,7 +119,7 @@ class ToolContext:
     def index(self):
         from retrieval.ast_index import ASTIndexer
         if self._index is None:
-            idx = ASTIndexer(self.sandbox.workspace_dir)
+            idx = ASTIndexer(self.sandbox.workspace_dir, complete=True)
             idx.index_repository()
             self._index = idx
         return self._index

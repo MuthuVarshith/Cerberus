@@ -104,6 +104,101 @@ def test_search_read_symbol_references_and_tests(ctx):
     assert t2.payload["tests"] == ["test_percent_zero_whole_returns_zero"]
 
 
+@pytest.mark.parametrize("extension", ["py", "*.py", ".PY", " .py "])
+def test_search_code_accepts_harmless_spellings_of_an_extension(ctx, extension):
+    out = build_registry().execute(ctx, "search_code", {"query": "def percent", "file_extension": extension})
+    assert out.ok and [m["file"] for m in out.payload["matches"]] == ["calc/rates.py"]
+
+
+@pytest.mark.parametrize("extension", ["", "*", ".pem", ".env", "env", "/etc/x.py", "../.py"])
+def test_search_code_still_refuses_other_extensions(ctx, extension):
+    out = build_registry().execute(ctx, "search_code", {"query": "percent", "file_extension": extension})
+    assert not out.ok and out.error_code == "INVALID_ARGUMENT"
+
+
+def test_search_code_is_truncated_only_when_a_match_was_left_out(ctx):
+    ctx.sandbox.write_file("calc/many.py", "marker = 1\n" * 3)
+    reg = build_registry()
+    exact = reg.execute(ctx, "search_code", {"query": "marker", "max_results": 3}).payload
+    assert len(exact["matches"]) == 3 and exact["truncated"] is False
+    cut = reg.execute(ctx, "search_code", {"query": "marker", "max_results": 2}).payload
+    assert len(cut["matches"]) == 2 and cut["truncated"] is True
+
+
+def _find(ctx, name, **kw):
+    out = build_registry().execute(ctx, "find_symbol", {"name": name, **kw})
+    assert out.ok
+    return [(d["symbol"], d["kind"], d["start_line"]) for d in out.payload["definitions"]]
+
+
+def test_find_symbol_finds_async_functions_and_methods(ctx):
+    ctx.sandbox.write_file("calc/aio.py", "async def fetch():\n    return 1\n\n\n"
+                                          "class Client:\n    async def get(self):\n        return 2\n")
+    assert _find(ctx, "fetch") == [("fetch", "function", 1)]
+    assert _find(ctx, "Client.get", kind="method") == [("Client.get", "method", 6)]
+    hit = build_registry().execute(ctx, "search_code", {"query": "return 2"}).payload["matches"][0]
+    assert hit["symbol"] == "Client.get"
+
+
+def test_find_symbol_finds_nested_and_conditional_definitions(ctx):
+    ctx.sandbox.write_file("calc/deep.py", (
+        "try:\n    from fast import parse\nexcept ImportError:\n    def parse(x):\n        return x\n\n\n"
+        "def outer():\n    def inner():\n        return 1\n    return inner\n\n\n"
+        "class Model:\n    class Meta:\n        def label(self):\n            return 'm'\n"))
+    assert _find(ctx, "parse") == [("parse", "function", 4)]
+    assert _find(ctx, "inner") == [("outer.inner", "function", 9)]
+    assert _find(ctx, "Meta") == [("Model.Meta", "class", 15)]
+    assert _find(ctx, "Meta.label") == [("Model.Meta.label", "method", 16)]
+
+
+def test_find_symbol_shows_decorators(ctx):
+    ctx.sandbox.write_file("calc/cached.py", "import functools\n\n\n@functools.lru_cache\ndef rate(day):\n    return day\n")
+    d = build_registry().execute(ctx, "find_symbol", {"name": "rate"}).payload["definitions"][0]
+    assert (d["start_line"], d["end_line"]) == (4, 6) and "@functools.lru_cache" in d["context"]
+
+
+def test_find_symbol_finds_a_package_below_the_root_and_marks_a_cut_listing(ctx):
+    ctx.sandbox.write_file("src/shop/__init__.py", "".join(f"def f{i}():\n    pass\n" for i in range(43)))
+    found = build_registry().execute(ctx, "find_symbol", {"name": "shop", "kind": "module"}).payload["definitions"]
+    assert [d["file"] for d in found] == ["src/shop/__init__.py"]
+    assert found[0]["context"].endswith("f38, f39, ... 3 more")
+
+
+def test_files_with_a_byte_order_mark_are_indexed_and_parsed(ctx):
+    ctx.sandbox.write_file("calc/bom.py", "\ufefffrom calc.fmt import fmt\n\n\ndef shown(v):\n    return fmt(v)\n")
+    ctx.sandbox.write_file("tests/test_bom.py", "\ufeffdef test_shown():\n    pass\n")
+    reg = build_registry()
+    assert _find(ctx, "shown") == [("shown", "function", 4)]
+    assert reg.execute(ctx, "find_dependencies", {"path": "calc/bom.py"}).payload["imports"] == [{"file": "calc/fmt.py", "line": 1}]
+    assert reg.execute(ctx, "read_test", {"path": "tests/test_bom.py"}).payload["tests"] == ["test_shown"]
+
+
+def test_line_numbers_agree_after_a_form_feed(ctx):
+    ctx.sandbox.write_file("calc/ff.py", "A = 1\n\f\ndef after():\n    return A\n")
+    reg = build_registry()
+    hit = reg.execute(ctx, "search_code", {"query": "def after", "context_lines": 0}).payload["matches"][0]
+    d = reg.execute(ctx, "find_symbol", {"name": "after"}).payload["definitions"][0]
+    r = reg.execute(ctx, "read_file", {"path": "calc/ff.py", "start_line": 3, "end_line": 3}).payload
+    assert hit["line"] == d["start_line"] == 3 and r["total_lines"] == 4
+    assert r["content"] == "    3  def after():" and d["context"].startswith(r["content"])
+
+
+def test_find_references_is_not_crowded_out_by_longer_names(ctx):
+    ctx.sandbox.write_file("calc/ids.py", "width = valid = 0\n" * 10 + "id = 1\nprint(id)\nprint(id)\n")
+    reg = build_registry()
+    out = reg.execute(ctx, "find_references", {"name": "id", "max_results": 2}).payload
+    assert [r["line"] for r in out["references"]] == [11, 12] and out["truncated"] is True
+    assert reg.execute(ctx, "find_references", {"name": "id", "max_results": 3}).payload["truncated"] is False
+
+
+def test_edit_file_can_fill_an_empty_file(ctx):
+    reg = build_registry()
+    out = reg.execute(ctx, "edit_file", {"path": "calc/__init__.py", "old_text": "", "new_text": "X = 1\n"})
+    assert out.ok and ctx.sandbox.read_file("calc/__init__.py") == "X = 1\n"
+    again = reg.execute(ctx, "edit_file", {"path": "calc/__init__.py", "old_text": "", "new_text": "Y = 1\n"})
+    assert again.error_code == "INVALID_ARGUMENT"
+
+
 def test_read_file_rejects_traversal_with_structured_error(ctx):
     out = build_registry().execute(ctx, "read_file", {"path": "../../etc/passwd"})
     assert not out.ok and out.error_code == PERMISSION_DENIED

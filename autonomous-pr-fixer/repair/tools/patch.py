@@ -80,7 +80,7 @@ class EditFile(Tool):
             return {"path": path, "created": True}
         if len(data) > MAX_FILE_BYTES:
             raise ToolError(INVALID_ARGUMENT, f"{path} is too large to edit.")
-        if not args.old_text:
+        if not args.old_text and data:
             raise ToolError(INVALID_ARGUMENT, f"{path} exists; old_text must not be empty.")
         text = data.decode("utf-8")
         old, new = args.old_text, args.new_text

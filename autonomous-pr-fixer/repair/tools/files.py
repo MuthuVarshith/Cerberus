@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import io
 import os
 from typing import Any, Dict, List, Optional
 
@@ -27,7 +28,8 @@ def read_lines(ctx: ToolContext, path: str) -> List[str]:
         raise ToolError(INVALID_ARGUMENT, f"{path} is larger than {MAX_FILE_BYTES} bytes.")
     if b"\0" in data[:8192]:
         raise ToolError(INVALID_ARGUMENT, f"{path} is a binary file.")
-    return data.decode("utf-8", errors="replace").splitlines()
+    # Not str.splitlines(): it also breaks at form feeds, which shifts every later line number.
+    return [line.rstrip("\n") for line in io.TextIOWrapper(io.BytesIO(data), encoding="utf-8-sig", errors="replace")]
 
 
 class ReadFileInput(BaseModel):

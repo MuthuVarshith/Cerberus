@@ -9,7 +9,7 @@ from __future__ import annotations
 import ast
 import os
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 # Attempt tree-sitter import
 try:
@@ -55,10 +55,17 @@ class FileIndex:
 
 
 class ASTIndexer:
-    """Builds and queries structural AST indexes for Python repositories."""
+    """Builds and queries structural AST indexes for Python repositories.
 
-    def __init__(self, workspace_dir: str):
+    By default only plain top-level functions, classes and their direct methods are indexed. Symbol
+    matches choose the one file a patch may change (main.py, LOCALIZATION), so indexing more would
+    change what the gate admits. `complete=True`, for the agent's tools, also indexes async, nested
+    and conditional definitions and files with a byte order mark, and starts a symbol at its decorators.
+    """
+
+    def __init__(self, workspace_dir: str, complete: bool = False):
         self.workspace_dir = os.path.abspath(workspace_dir)
+        self.complete = complete
         self.file_indexes: Dict[str, FileIndex] = {}
         self.symbol_lookup: Dict[str, List[SymbolNode]] = {}
         self.test_to_source_map: Dict[str, List[str]] = {}
@@ -96,7 +103,7 @@ class ASTIndexer:
         )
 
         try:
-            with open(full_path, "r", encoding="utf-8", errors="replace") as f:
+            with open(full_path, "r", encoding="utf-8-sig" if self.complete else "utf-8", errors="replace") as f:
                 content = f.read()
             tree = ast.parse(content, filename=rel_path)
         except Exception:
@@ -113,57 +120,25 @@ class ASTIndexer:
                 if node.module:
                     imports.append(node.module)
 
-        for node in tree.body:
-            if isinstance(node, ast.FunctionDef):
-                params = [arg.arg for arg in node.args.args]
-                end_lineno = getattr(node, "end_lineno", node.lineno)
-                sym = SymbolNode(
-                    name=node.name,
-                    kind="function",
-                    file_path=rel_path,
-                    line_start=node.lineno,
-                    line_end=end_lineno,
-                    parameters=params,
-                    docstring=ast.get_docstring(node),
-                )
-                symbols.append(sym)
-                self.symbol_lookup.setdefault(node.name.lower(), []).append(sym)
-                self.symbol_lookup.setdefault(sym.stable_id.lower(), []).append(sym)
-
-            elif isinstance(node, ast.ClassDef):
-                end_lineno = getattr(node, "end_lineno", node.lineno)
-                cls_sym = SymbolNode(
-                    name=node.name,
-                    kind="class",
-                    file_path=rel_path,
-                    line_start=node.lineno,
-                    line_end=end_lineno,
-                    docstring=ast.get_docstring(node),
-                )
-                symbols.append(cls_sym)
-                self.symbol_lookup.setdefault(node.name.lower(), []).append(cls_sym)
-                self.symbol_lookup.setdefault(cls_sym.stable_id.lower(), []).append(cls_sym)
-
-                for item in node.body:
-                    if isinstance(item, ast.FunctionDef):
-                        params = [arg.arg for arg in item.args.args]
-                        method_end = getattr(item, "end_lineno", item.lineno)
-                        method_sym = SymbolNode(
-                            name=item.name,
-                            kind="method",
-                            file_path=rel_path,
-                            line_start=item.lineno,
-                            line_end=method_end,
-                            parent=node.name,
-                            parameters=params,
-                            docstring=ast.get_docstring(item),
-                        )
-                        symbols.append(method_sym)
-                        self.symbol_lookup.setdefault(item.name.lower(), []).append(method_sym)
-                        self.symbol_lookup.setdefault(
-                            f"{node.name.lower()}.{item.name.lower()}", []
-                        ).append(method_sym)
-                        self.symbol_lookup.setdefault(method_sym.stable_id.lower(), []).append(method_sym)
+        for node, parent, kind in self._definitions(tree):
+            start = node.lineno
+            if self.complete:
+                start = min([start, *(d.lineno for d in node.decorator_list)])
+            sym = SymbolNode(
+                name=node.name,
+                kind=kind,
+                file_path=rel_path,
+                line_start=start,
+                line_end=getattr(node, "end_lineno", node.lineno),
+                parent=parent,
+                parameters=[] if kind == "class" else [arg.arg for arg in node.args.args],
+                docstring=ast.get_docstring(node),
+            )
+            symbols.append(sym)
+            self.symbol_lookup.setdefault(node.name.lower(), []).append(sym)
+            if parent:
+                self.symbol_lookup.setdefault(sym.qualified_name.lower(), []).append(sym)
+            self.symbol_lookup.setdefault(sym.stable_id.lower(), []).append(sym)
 
         self.file_indexes[rel_path] = FileIndex(
             file_path=rel_path,
@@ -171,6 +146,31 @@ class ASTIndexer:
             imports=imports,
             symbols=symbols,
         )
+
+    def _definitions(self, tree: ast.Module) -> List[Tuple[Any, Optional[str], str]]:
+        """(node, qualified parent, kind) for each definition to index, in source order."""
+        found: List[Tuple[Any, Optional[str], str]] = []
+        if not self.complete:
+            for node in tree.body:
+                if isinstance(node, ast.FunctionDef):
+                    found.append((node, None, "function"))
+                elif isinstance(node, ast.ClassDef):
+                    found.append((node, None, "class"))
+                    found += [(m, node.name, "method") for m in node.body if isinstance(m, ast.FunctionDef)]
+            return found
+
+        todo: List[Tuple[Any, Optional[str], str]] = [(tree, None, "function")]
+        while todo:
+            outer, parent, function_kind = todo.pop()
+            for node in ast.iter_child_nodes(outer):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    is_class = isinstance(node, ast.ClassDef)
+                    found.append((node, parent, "class" if is_class else function_kind))
+                    todo.append((node, f"{parent}.{node.name}" if parent else node.name,
+                                 "method" if is_class else "function"))
+                elif not isinstance(node, ast.expr):  # if, try, with: the definitions inside keep this scope
+                    todo.append((node, parent, function_kind))
+        return sorted(found, key=lambda f: f[0].lineno)
 
     def _link_tests_to_source(self) -> None:
         for rel_path, f_index in self.file_indexes.items():

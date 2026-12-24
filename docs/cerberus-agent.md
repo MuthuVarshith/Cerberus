@@ -53,8 +53,8 @@ allow-list of tool names, applies a timeout, and logs each call.
 | --- | --- | --- |
 | `search_code` | Literal search (reuses `retrieval/lexical_search.py`), with context lines and the enclosing symbol | host read of workspace files, symlinks never followed |
 | `read_file` | Bounded line range (≤ 400 lines, ≤ 1 MiB file) | host read through `Sandbox.read_bytes` (`O_NOFOLLOW`) |
-| `find_symbol` | Function / class / method / module definitions (reuses `retrieval/ast_index.py`) | host read |
-| `find_references` | Whole-word identifier search, definitions flagged | host read |
+| `find_symbol` | Function / class / method / module definitions, including async, nested and conditional ones (reuses `retrieval/ast_index.py` with `complete=True`; the gate's localizer keeps the narrower index, because its symbol matches choose the file a patch may change) | host read |
+| `find_references` | Whole-word identifier search, definitions flagged, `truncated` when the limit cut the list | host read |
 | `find_dependencies` | Repository files a file imports, and the source files and tests that import it | host read |
 | `repair_history` | Earlier runs of the same repository that resemble the bug; only with `REPAIR_HISTORY=1` | host read of `agent_run.json` files |
 | `read_test` | List test files, or read one with its test names | host read |

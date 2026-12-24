@@ -32,6 +32,7 @@ class LexicalSearch:
         case_sensitive: bool = False,
         file_extension: str = ".py",
         max_matches: int = 50,
+        whole_word: bool = False,
     ) -> List[SearchMatch]:
         """Searches repository files for exact or regex query matches."""
         results: List[SearchMatch] = []
@@ -41,7 +42,8 @@ class LexicalSearch:
         # Pure-Python scan. No git: after repository code has run in the sandbox,
         # the workspace's .git directory is untrusted and must not drive host git.
         flags_re = 0 if case_sensitive else re.IGNORECASE
-        pattern = re.compile(re.escape(query), flags_re)
+        literal = re.escape(query)
+        pattern = re.compile(rf"\b{literal}\b" if whole_word else literal, flags_re)
 
         for root, dirs, files in os.walk(self.workspace_dir):
             dirs[:] = [

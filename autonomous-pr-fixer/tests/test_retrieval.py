@@ -11,7 +11,9 @@ import pytest
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+from agents.localization_agent import LocalizationAgent
 from harness.docker_sandbox import Sandbox
+from retrieval.ast_index import ASTIndexer
 from retrieval.indexer import RepositoryIndexer
 from retrieval.retriever import CodeAwareRetriever
 
@@ -62,3 +64,17 @@ def test_code_aware_retriever():
         assert len(res.relevant_files) > 0
         assert "auth/oauth.py" in res.relevant_files[0]
         assert any(s.name == "authenticate_user" for s in res.relevant_symbols)
+
+
+def test_async_definitions_do_not_move_the_gates_repair_boundary():
+    """The localized file is the one a patch may change, so the gate keeps the narrower index."""
+    with Sandbox() as sb:
+        sb.write_file("net.py", "async def fetch_rows():\n    return []\n")
+        sb.write_file("config.py", "def load_config():\n    return {}\n")
+        loc = LocalizationAgent(sb).localize("fetch_rows ignores load_config", "")
+        assert loc.top_1_file == "config.py"
+        assert loc.authorized_symbols == ["load_config"]
+
+        complete = ASTIndexer(sb.workspace_dir, complete=True)
+        complete.index_repository()
+        assert [s.name for s in complete.symbol_lookup["fetch_rows"]] == ["fetch_rows"]
