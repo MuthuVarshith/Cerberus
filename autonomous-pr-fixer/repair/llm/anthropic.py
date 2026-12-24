@@ -2,7 +2,7 @@
 Anthropic Messages API adapter with native tool use. Credentials are resolved by the SDK
 (ANTHROPIC_API_KEY or an `ant auth login` profile); this module never reads or logs them.
 
-Model notes for the default `claude-sonnet-5-5`:
+Model notes for the default `claude-sonnet-5-5`, which also hold for `claude-opus-5-6` and `claude-sonnet-5-6`:
 - sampling parameters (temperature) are rejected, so none are sent; depth is set with
   `output_config.effort`;
 - thinking is on and its blocks are bound to the conversation, so every assistant turn is
@@ -62,15 +62,19 @@ class AnthropicChatModel:
         if self.server_fallbacks:
             extra_body["fallbacks"] = "default"
             extra_headers["anthropic-beta"] = FALLBACK_BETA
+        tool_args: Dict[str, Any] = {}
+        if tools:
+            tool_args = {"tools": [{"name": t.name, "description": t.description, "input_schema": t.input_schema}
+                                   for t in tools],
+                         "tool_choice": {"type": "auto"}}
         started = time.monotonic()
         try:
             resp = self._client.messages.create(
                 model=self.model,
                 system=system,
                 messages=self._to_wire(messages),
-                tools=[{"name": t.name, "description": t.description, "input_schema": t.input_schema} for t in tools],
-                tool_choice={"type": "auto"},
                 max_tokens=max_tokens,
+                **tool_args,
                 extra_body=extra_body or None,
                 extra_headers=extra_headers or None,
             )

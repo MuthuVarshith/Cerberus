@@ -16,6 +16,8 @@ from typing import Any, Dict, List, Optional, Protocol
 # guessed one, so the per-task cost cap does not apply to them: set LLM_INPUT_PRICE_PER_MTOK and
 # LLM_OUTPUT_PRICE_PER_MTOK for those. The token budget applies to every model.
 PRICES_PER_MTOK: Dict[str, tuple] = {
+    "claude-opus-5-6": (4.0, 20.0),
+    "claude-sonnet-5-6": (2.0, 10.0),
     "claude-opus-5-5": (4.0, 20.0),
     "claude-sonnet-5-5": (2.0, 10.0),
     "claude-haiku-5-5": (0.10, 0.50),

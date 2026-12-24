@@ -176,7 +176,7 @@ def _agent(sandbox, model, gate, **cfg):
 
 
 def test_invalid_patch_never_reaches_the_gate(sandbox):
-    model = FakeChatModel([respond(call("submit_patch", reasoning="nothing changed")),
+    model = FakeChatModel([respond(call("submit_patch", root_cause="nothing changed")),
                            respond(text="done")] + [respond(text="done")] * 3)
     st = _agent(sandbox, model, NeverGate(), max_attempts=1).run(_state(), fx.REPRO)
     assert st.final_status == FinalStatus.MAX_ATTEMPTS_EXCEEDED
@@ -185,7 +185,7 @@ def test_invalid_patch_never_reaches_the_gate(sandbox):
 
 def test_agent_stops_at_max_attempts(sandbox):
     edit = call("edit_file", path="calc/rates.py", old_text=fx.OLD, new_text=fx.NO_FIX)
-    model = FakeChatModel([respond(edit)] + [respond(call("submit_patch", reasoning="try"))] * 5)
+    model = FakeChatModel([respond(edit)] + [respond(call("submit_patch", root_cause="try"))] * 5)
     gate = ScriptedGate([(GateStatus.REFUSED, "GREEN_NOT_REACHED")] * 3)
     st = _agent(sandbox, model, gate, max_attempts=3).run(_state(), fx.REPRO)
     assert st.final_status == FinalStatus.MAX_ATTEMPTS_EXCEEDED
@@ -231,9 +231,9 @@ def test_feedback_reaches_the_model_and_retry_is_admitted(sandbox):
 
     model = FakeChatModel([
         respond(call("edit_file", path="calc/rates.py", old_text=fx.OLD, new_text=fx.REGRESSING)),
-        respond(call("submit_patch", reasoning="first")),
+        respond(call("submit_patch", root_cause="first")),
         after_refusal,
-        respond(call("submit_patch", reasoning="second")),
+        respond(call("submit_patch", root_cause="second")),
     ])
     gate = ScriptedGate([(GateStatus.REFUSED, "REGRESSION"), (GateStatus.ADMITTED, None)])
     tracer = RecordingTracer()

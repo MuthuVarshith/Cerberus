@@ -77,7 +77,8 @@ class FindSymbolInput(BaseModel):
 
 class FindSymbol(Tool):
     name = "find_symbol"
-    description = "Locate definitions of a Python function, class, method or module; returns file, line range and source."
+    description = ("Locate definitions of a Python function, class, method or module by exact name. Returns up to 20 "
+                   "matches with file, line range and the first 60 lines of source; read the rest with read_file.")
     Input = FindSymbolInput
 
     def run(self, ctx: ToolContext, args: FindSymbolInput) -> Dict[str, Any]:
@@ -119,7 +120,9 @@ class FindReferencesInput(BaseModel):
 
 class FindReferences(Tool):
     name = "find_references"
-    description = "Whole-word lexical search for an identifier across Python files (definitions are flagged)."
+    description = ("Find where an identifier is used: a case-sensitive, whole-word text search over Python files, with "
+                   "definitions flagged. It matches text, not types, so comments, strings and unrelated names that are "
+                   "spelled the same also appear, and a very common name can be cut off.")
     Input = FindReferencesInput
 
     def run(self, ctx: ToolContext, args: FindReferencesInput) -> Dict[str, Any]:

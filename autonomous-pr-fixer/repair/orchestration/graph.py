@@ -290,7 +290,7 @@ class GraphRunner:
                 if len(st.tool_calls) >= cfg.max_tool_calls:
                     return self._end(FinalStatus.TOOL_LIMIT_EXCEEDED, f"{cfg.max_tool_calls} tool calls used.")
                 if call.name == SUBMIT_PATCH:
-                    reasoning = str((call.arguments or {}).get("reasoning", ""))
+                    reasoning = str((call.arguments or {}).get("root_cause", ""))
                     st.tool_calls.append(ToolCallRecord(iteration=st.current_iteration + 1, tool=SUBMIT_PATCH,
                                                         arguments={"reasoning_chars": len(reasoning)}, ok=True,
                                                         duration_seconds=0.0, output_chars=0))

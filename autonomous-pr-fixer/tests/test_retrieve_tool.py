@@ -101,7 +101,7 @@ def test_agent_uses_retrieve_code_then_the_real_gate_admits(tmp_path):
     model = FakeChatModel([
         respond(call("retrieve_code", query="percent ZeroDivisionError whole is 0", k=5)),
         respond(call("edit_file", path="calc/rates.py", old_text=fx.OLD, new_text=fx.GOOD)),
-        respond(call("submit_patch", reasoning="guard zero whole")),
+        respond(call("submit_patch", root_cause="guard zero whole")),
     ])
     tracer = RecordingTracer()
     state = run_repair(task, fx.config(retrieval="bm25"), model=model, tracer=tracer, run_id="r",

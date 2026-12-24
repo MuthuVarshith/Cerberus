@@ -147,9 +147,9 @@ def scripted_demo_model(bad_diff: str, good_diff: str):
     return FakeChatModel([
         respond(call("read_test", path=REPRO_TEST_PATH), call("search_code", query="def merge")),
         respond(call("apply_patch", diff=bad_diff), call("run_test", target=REPRO_TEST_PATH)),
-        respond(call("submit_patch", reasoning="Scripted bad patch: fixes the containment case but changes merging of touching intervals.")),
+        respond(call("submit_patch", root_cause="Scripted bad patch: fixes the containment case but changes merging of touching intervals.")),
         respond(call("reset_workspace"), call("apply_patch", diff=good_diff), call("run_test", target=REPRO_TEST_PATH)),
-        respond(call("submit_patch", reasoning="Scripted correct patch: keep the larger end when an interval contains a later one.")),
+        respond(call("submit_patch", root_cause="Scripted correct patch: keep the larger end when an interval contains a later one.")),
     ], model="scripted-demo")
 
 

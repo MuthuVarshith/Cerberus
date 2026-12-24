@@ -208,7 +208,7 @@ class RepairAgent:
                         results.append(ToolResult(call.id, json.dumps({"error": "TOOL_LIMIT_EXCEEDED"}), is_error=True))
                         continue
                     if call.name == SUBMIT_PATCH:
-                        reasoning = str((call.arguments or {}).get("reasoning", ""))
+                        reasoning = str((call.arguments or {}).get("root_cause", ""))
                         state.tool_calls.append(ToolCallRecord(
                             iteration=state.current_iteration + 1, tool=SUBMIT_PATCH, arguments={"reasoning_chars": len(reasoning)},
                             ok=True, duration_seconds=0.0, output_chars=0))

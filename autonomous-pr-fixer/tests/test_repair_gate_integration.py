@@ -33,7 +33,7 @@ def test_first_attempt_admitted(tmp_path):
     state, out = _run(tmp_path, [
         respond(call("read_test", path=REPRO_TEST_PATH), call("search_code", query="def percent")),
         respond(_edit(fx.GOOD), call("run_test", target=REPRO_TEST_PATH)),
-        respond(call("submit_patch", reasoning="guard zero whole")),
+        respond(call("submit_patch", root_cause="guard zero whole")),
     ])
     assert state.final_status == FinalStatus.ADMITTED and state.current_iteration == 1
     with open(state.verification_result.run_json_path, encoding="utf-8") as f:
@@ -46,9 +46,9 @@ def test_first_attempt_admitted(tmp_path):
 def test_green_failure_then_fix(tmp_path):
     state, _ = _run(tmp_path, [
         respond(_edit(fx.NO_FIX)),
-        respond(call("submit_patch", reasoning="float")),
+        respond(call("submit_patch", root_cause="float")),
         respond(_edit(fx.GOOD, old=fx.NO_FIX)),
-        respond(call("submit_patch", reasoning="guard")),
+        respond(call("submit_patch", root_cause="guard")),
     ])
     first = state.attempts[0].feedback
     assert first.status == GateStatus.REFUSED and first.failure_code == "GREEN_NOT_REACHED"
@@ -58,9 +58,9 @@ def test_green_failure_then_fix(tmp_path):
 def test_regression_feedback_then_fix(tmp_path):
     state, _ = _run(tmp_path, [
         respond(_edit(fx.REGRESSING)),
-        respond(call("submit_patch", reasoning="abs")),
+        respond(call("submit_patch", root_cause="abs")),
         respond(call("reset_workspace"), _edit(fx.GOOD)),
-        respond(call("submit_patch", reasoning="guard only")),
+        respond(call("submit_patch", root_cause="guard only")),
     ])
     first = state.attempts[0].feedback
     assert first.failure_code == "REGRESSION" and any("test_percent_negative" in t for t in first.failed_tests)
@@ -71,9 +71,9 @@ def test_scope_violation_feedback_then_narrowed_patch(tmp_path):
     widen = call("edit_file", path="calc/fmt.py", old_text='f"{value:.1f}%"', new_text='f"{value:.2f}%"')
     state, _ = _run(tmp_path, [
         respond(_edit(fx.GOOD), widen),
-        respond(call("submit_patch", reasoning="fix and tidy")),
+        respond(call("submit_patch", root_cause="fix and tidy")),
         respond(call("edit_file", path="calc/fmt.py", old_text='f"{value:.2f}%"', new_text='f"{value:.1f}%"')),
-        respond(call("submit_patch", reasoning="narrowed")),
+        respond(call("submit_patch", root_cause="narrowed")),
     ])
     first = state.attempts[0].feedback
     assert first.failure_code == "SCOPE_VIOLATION" and "calc/fmt.py" in first.detail
@@ -83,8 +83,8 @@ def test_scope_violation_feedback_then_narrowed_patch(tmp_path):
 def test_exhausted_attempts_are_reported_not_hidden(tmp_path):
     state, _ = _run(tmp_path, [
         respond(_edit(fx.NO_FIX)),
-        respond(call("submit_patch", reasoning="a")),
-        respond(call("submit_patch", reasoning="b")),
+        respond(call("submit_patch", root_cause="a")),
+        respond(call("submit_patch", root_cause="b")),
     ], max_attempts=2)
     assert state.final_status == FinalStatus.MAX_ATTEMPTS_EXCEEDED
     assert [a.feedback.failure_code for a in state.attempts] == ["GREEN_NOT_REACHED", "GREEN_NOT_REACHED"]

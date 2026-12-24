@@ -17,8 +17,8 @@ SUBMIT_PATCH = "submit_patch"
 
 
 class SubmitPatchInput(BaseModel):
-    reasoning: str = Field(min_length=1, max_length=4000,
-                           description="Root cause and why the change fixes it, in a few sentences")
+    root_cause: str = Field(min_length=1, max_length=4000,
+                            description="Root cause and why the change fixes it, in a few sentences")
 
 
 class SubmitPatch(Tool):

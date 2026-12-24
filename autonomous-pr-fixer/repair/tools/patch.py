@@ -52,7 +52,8 @@ class ApplyPatch(Tool):
 
 class EditFileInput(BaseModel):
     path: str = Field(description="Repository-relative source file")
-    old_text: str = Field(description="Exact text to replace; must occur exactly once. Empty string creates a new file.")
+    old_text: str = Field(description="Exact text to replace, without the line numbers read_file adds; must "
+                                      "occur exactly once. Empty string creates a new file.")
     new_text: str = Field(description="Replacement text")
 
 
@@ -101,7 +102,8 @@ class NoInput(BaseModel):
 
 class ResetWorkspace(Tool):
     name = "reset_workspace"
-    description = "Discard all of your changes and return the workspace to the base commit (the reproduction test is kept)."
+    description = ("Discard every change you have made, new files included, and return the workspace to the base commit. "
+                   "The reproduction test is kept. This cannot be undone; use it when a refused patch took the wrong approach.")
     Input = NoInput
     runs_in_sandbox = True
 

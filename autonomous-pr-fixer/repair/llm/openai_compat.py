@@ -169,11 +169,12 @@ class OpenAICompatChatModel:
         body: Dict[str, Any] = {
             "model": self.model,
             "messages": self._to_wire(system, messages),
-            "tools": [{"type": "function", "function": {"name": t.name, "description": t.description,
-                                                         "parameters": sanitize_schema(t.input_schema)}} for t in tools],
-            "tool_choice": "auto",
             "max_tokens": max_tokens,
         }
+        if tools:  # providers can reject tool_choice, or an empty list, when there are no tools
+            body["tools"] = [{"type": "function", "function": {"name": t.name, "description": t.description,
+                                                               "parameters": sanitize_schema(t.input_schema)}} for t in tools]
+            body["tool_choice"] = "auto"
         if self.reasoning_effort:
             body["reasoning_effort"] = self.reasoning_effort
         if self.temperature is not None:

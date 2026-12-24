@@ -90,7 +90,8 @@ class ReadTestInput(BaseModel):
 
 class ReadTest(Tool):
     name = "read_test"
-    description = ("List test files (no path), or read one test file with its test names. "
+    description = (f"List test files (no path), or read the first {MAX_LINES_PER_READ} lines of one test file with all its test "
+                   "names; read later lines with read_file. "
                    f"The reproduction test that Cerberus will hold the patch to is '{REPRO_TEST_PATH}'.")
     Input = ReadTestInput
 

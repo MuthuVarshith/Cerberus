@@ -5,11 +5,13 @@ from typing import Any, Dict, List, Optional
 
 from repair.prompts import SYSTEM_PROMPT
 
-GRAPH_PROMPT_VERSION = "g1.0"
+GRAPH_PROMPT_VERSION = "g1.1"
 
 NODE_SYSTEM = SYSTEM_PROMPT + """
 
-You work one step at a time. Each step says which tools you have and what to record; use only those."""
+This run is split into steps, and each step offers only the tools it needs. Running tests, editing and
+submitting belong to the steps that offer run_test, edit_file and submit_patch; in the other steps, do the
+step's own work and finish it with its record_* tool."""
 
 
 def _issue(task: Dict[str, Any], repro_path: str) -> str:
