@@ -4,7 +4,8 @@ Turns monitoring alerts into tracked incidents, and connects a Python crash to t
 It is plain code around the existing agent, not a second agent. It runs inside the [GitHub App](phase-4-github.md).
 
 It has been tested with stand-ins for GitHub, the monitoring tool and the model, not yet with a live alert. Sentry and
-PagerDuty support is written from their public documentation and has not been tried with a real account of either.
+PagerDuty support has not been tried with a real account of either. The Sentry format was checked against the source of
+Sentry 23.7.1; the PagerDuty format comes from search summaries of its documentation.
 
 ```text
 alert -> incident -> triage -> GitHub issue -> reproduce (RED gate) -> repair -> gate -> /cerberus approve -> draft PR

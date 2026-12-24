@@ -113,8 +113,8 @@ def _list(value: Any) -> List[Any]:
 
 
 def _flat(value: Any) -> str:
-    """One line that can be stored, so that a message cannot add lines to the traceback built around it."""
-    return " ".join(str(value or "").splitlines()).strip().encode("utf-8", "replace").decode("utf-8")
+    """One line, so that a message cannot add lines to the traceback built around it."""
+    return " ".join(str(value or "").splitlines()).strip()
 
 
 def _event_alert(service: Any, title: Any, severity: Any, status: str, alert_id: Any, commit: Any, body: List[str]) -> Alert:

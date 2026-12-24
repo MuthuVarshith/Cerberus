@@ -86,8 +86,8 @@ def test_ignored_event_executes_nothing():
 def test_invalid_signature_returns_403_and_never_routes():
     fake = _FakeApp(job=_Job())
     wh.set_cerberus_app(fake)
-    resp = _post(b"{}", {"x-hub-signature-256": "sha256=" + "0" * 64})
-    assert resp.status_code == 403
+    for signature in ("sha256=" + "0" * 64, b"sha256=\xff"):
+        assert _post(b"{}", {"x-hub-signature-256": signature}).status_code == 403
     assert fake.routed == []
 
 

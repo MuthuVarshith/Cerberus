@@ -65,7 +65,8 @@ def _verify_signature(payload_bytes: bytes, signature_header: Optional[str]) -> 
     if not signature_header or not signature_header.startswith("sha256="):
         return False
     expected = "sha256=" + hmac.new(secret, payload_bytes, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, signature_header)
+    # As bytes: compare_digest raises TypeError on text that is not ASCII.
+    return hmac.compare_digest(expected.encode("utf-8"), signature_header.encode("utf-8"))
 
 
 def set_cerberus_app(instance) -> None:
@@ -151,7 +152,9 @@ def _receive_alerts(parse: Callable[[Any], list], body: bytes, background_tasks:
     from github.alerts import AlertError
 
     try:
-        parsed = parse(json.loads(body))
+        # JSON can escape half a surrogate pair, which cannot be stored or posted.
+        text = json.dumps(json.loads(body), ensure_ascii=False).encode("utf-8", "replace")
+        parsed = parse(json.loads(text))
     except AlertError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except (ValueError, RecursionError):

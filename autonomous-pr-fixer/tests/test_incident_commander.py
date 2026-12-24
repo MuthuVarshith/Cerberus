@@ -239,6 +239,13 @@ def test_new_incidents_are_limited_and_failures_are_retried(setup, monkeypatch):
     assert results[-1]["status"] == "rate_limited" and len(gh.issues) == MAX_NEW_PER_HOUR
 
 
+def test_half_a_surrogate_pair_in_an_alert_is_replaced(setup):
+    client, app, _gh, _m = setup()
+    body = json.dumps({"service": "rates-api", "title": "bad \ud800 text"})
+    assert client.post("/alerts", content=body, headers=AUTH).status_code == 200
+    assert [i["title"] for i in app.store.recent_incidents()] == ["bad ? text"]
+
+
 def test_closing_the_issue_resolves_the_incident(setup):
     client, app, _gh, _m = setup()
     incident = send(client)["incident_id"]
