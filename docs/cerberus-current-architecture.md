@@ -1,5 +1,9 @@
 # Cerberus — current architecture (audit before 2.0)
 
+> **Historical.** This audit was written before Cerberus 2.0 and does not describe the current code: the repair agent
+> (`repair/`) and issue-triggered repair (`github/issue_*.py`) did not exist yet. For the current design see
+> [`cerberus-agent.md`](cerberus-agent.md) and [`phase-4-github.md`](phase-4-github.md).
+
 Audited on branch `feature/cerberus-agent`, created from `main` at `daf199e`. Code lives in `autonomous-pr-fixer/`;
 paths below are relative to it.
 

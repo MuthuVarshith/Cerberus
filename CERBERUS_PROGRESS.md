@@ -4,7 +4,8 @@ Core identity: an independent verification gate that decides whether a bug-fix p
 pull request. Features that do not improve verification, trust, reproducibility, safety, evidence, or measured repair
 quality are out of scope.
 
-Branch: `cerberus/verification-gate` (one commit per phase; nothing pushed).
+This is the history of the verification-gate work, built on `cerberus/verification-gate` and since merged into `main`.
+Later work (repair agent, retrieval, issue-triggered repair, bug videos) is in [`docs/`](docs/).
 
 ## Phase status
 
@@ -14,7 +15,7 @@ Branch: `cerberus/verification-gate` (one commit per phase; nothing pushed).
 | 1 — Reliable gates and sandbox | Done |
 | 2 — Generalization (`.cerberus.yml`, patch-source interface, verify existing change, JUnit XML) | Done (local; GitHub PR fetch + Check Run deferred to Phase 4) |
 | Evaluation benchmark (built before Phase 3) | Done: v1 frozen, scored |
-| 4 — GitHub App workflow | Done (tested against a fake GitHub API; not installed on a real repository) |
+| 4 — GitHub App workflow | Done (tested against a fake GitHub API; later run live on two repositories, see the README) |
 | Real Docker and external repositories | Done (Docker Desktop on Windows; three open-source repositories) |
 | Portfolio packaging | Done (`DEMO.md`, `INTERVIEW.md`, `PORTFOLIO.md`, static summary page) |
 | Real coding-agent run | Blocked: headless `claude -p` answers `Not logged in` on this machine |

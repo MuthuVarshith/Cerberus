@@ -51,12 +51,14 @@ python evaluation/swebench_e2e.py score --experiment-id ID
 ```
 
 Scoring needs `swebench==4.1.0` (5.x expects a dataset with an `image` column and rejects `--namespace`) in an interpreter given by `SWEBENCH_PYTHON` (default
-`artifacts/swebench-venv/Scripts/python.exe`: `python -m venv artifacts/swebench-venv &&
-artifacts/swebench-venv/Scripts/python -m pip install swebench`). It runs
+`artifacts/swebench-venv/bin/python`, or `Scripts/python.exe` on Windows: `python -m venv artifacts/swebench-venv &&
+artifacts/swebench-venv/bin/python -m pip install "swebench==4.1.0"`). It runs
 `swebench.harness.run_evaluation` on `results/swebench/<ID>/predictions.jsonl` with a local dataset
 file, pulls prebuilt x86_64 images from the `swebench` Docker Hub namespace, and writes
 `resolved`, `admitted`, `false_admission` (admitted and not resolved), tokens and cost per instance to
-`results.jsonl` and `summary.json`. It refuses to pull images with less than 120 GB free.
+`results.jsonl` and `summary.json`. It refuses to pull images with less than 120 GB free unless
+`SWEBENCH_MIN_FREE_GB` sets another limit. `run --resume` continues an experiment that a model quota stopped.
+For a 16 GB laptop, follow [`how-to-run-on-a-laptop.md`](how-to-run-on-a-laptop.md).
 
 ## Limitations
 

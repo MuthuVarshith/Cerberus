@@ -88,7 +88,7 @@ and `trace_id`. It is written to `artifacts/repair/<run_id>/agent_run.json`.
 ## 4. Patch generation
 
 The model edits its workspace with `edit_file` / `apply_patch`, checks itself with `run_test` and `git_diff`, then
-calls `submit_patch(reasoning)`. The submitted patch is always the measured workspace diff against the base
+calls `submit_patch(root_cause)`. The submitted patch is always the measured workspace diff against the base
 commit (new files included), never text the model typed. Before a gate run is spent, the loop checks that the diff
 is non-empty and that every changed file passes the write policy; failures return `INVALID_PATCH` feedback and
 still count as an attempt. Changed files and ±lines are recorded; size is not limited here beyond what the gate's
@@ -193,7 +193,8 @@ Environment variables (see [`autonomous-pr-fixer/.env.example`](../autonomous-pr
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `LLM_PROVIDER` | `anthropic` | `anthropic` or `gemini` (Google AI Studio, OpenAI-compatible endpoint) |
+| `LLM_PROVIDER` | `anthropic` | `anthropic`, `gemini` (Google AI Studio), `openrouter` or `openai-compatible` |
+| `CERBERUS_FREE_MODELS_ONLY` | `1` | billed models are refused unless this is `0`, so the default provider needs it or a free provider |
 | `LLM_MODEL` | `claude-sonnet-5-5` / `gemini-3.8-flash` | model id; default depends on the provider |
 | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | unset | Google AI Studio key, sent only in the Authorization header |
 | `LLM_MIN_SECONDS_BETWEEN_CALLS` | 6 for gemini, else 0 | spacing for free-tier rate limits; 429/5xx are retried with the server's delay |
@@ -239,9 +240,10 @@ python main.py agent evaluate --only v1-intervals-contains-excludes-the-end-poin
 python main.py agent evaluate --limit 12 --experiment-id phase1-gemini38flash-run1
 ```
 
-Paid (Anthropic):
+Paid (Anthropic). Billed models are refused by default, so this also needs `CERBERUS_FREE_MODELS_ONLY=0`:
 
 ```bash
+export CERBERUS_FREE_MODELS_ONLY=0      # allows billed models
 export ANTHROPIC_API_KEY=...            # or an `ant auth login` profile
 python main.py agent run --repo ./target-repo --issue "percent raises ZeroDivisionError when whole is 0" \
     --body "calc/rates.py: percent(5, 0) should return 0.0" --repro-test ./test_reproduce.py
@@ -262,7 +264,7 @@ attempts, tool calls, tokens and cost. Artifacts: `artifacts/repair/<run_id>/age
   refused as `SCOPE_VIOLATION` unless `.cerberus.yml` widens scope. The agent learns this only from feedback.
 - Host-side reads and the model loop run on the host; only repository code execution is sandboxed.
 - Python/pytest repositories only, as for the gate. Validated on Windows with Docker Desktop.
-- Adapters exist for Anthropic and for OpenAI-compatible endpoints (used for Gemini); others need a small `ChatModel`.
+- Adapters exist for Anthropic and for OpenAI-compatible endpoints (used for Gemini and OpenRouter); others need a small `ChatModel`.
 - A non-retryable provider error (HTTP 400/401/403/404 before any tokens) stops the evaluation; remaining tasks are recorded as `SKIPPED_CONFIG_ERROR`.
 - Free-tier quotas can stop an evaluation midway (`LLM_FAILURE` after retries); re-run the missing tasks with `--only`.
 - 12 tasks cannot establish a rate with any precision; see the Phase 1 results for intervals.

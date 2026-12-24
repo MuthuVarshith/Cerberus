@@ -51,7 +51,7 @@ own test suite against a recorded baseline, and measures what the patch actually
 | Real open-source repositories (sqlparse, boltons, more-itertools) | **11 / 11** expected verdicts |
 | Correct fixes approved in the frozen benchmark | **7 / 7** — none wrongly rejected |
 | Wrong patches approved, versus approving any patch whose own test passes | **65% → 36%** (13 of 20 → 4 of 11) |
-| Automated test suite | **282** tests, including 13 run inside real Docker containers |
+| Automated test suite | **338** tests; 13 need Docker and are skipped in CI |
 | Live GitHub pull requests across two repositories | **7 / 7** expected ✅ / ❌ Check Runs |
 
 <p align="center">
@@ -141,8 +141,9 @@ flowchart LR
 ```
 
 The agent proposes; the unchanged gate decides. Every submission is an ordinary gate run, and the agent
-cannot edit tests, verification files or its own verdict. The issue → run → approval → PR flow and the
-LangGraph orchestrator are being built now (see [`docs/phase-4-github.md`](docs/phase-4-github.md)); the
+cannot edit tests, verification files or its own verdict. The issue → run → approval → PR flow is described in
+[`docs/phase-4-github.md`](docs/phase-4-github.md) and the opt-in LangGraph orchestrator in
+[`docs/phase-3-langgraph.md`](docs/phase-3-langgraph.md); no real-model result is recorded for either yet. The
 PR-verification App (`/cerberus verify`) is live today.
 
 **Features**
@@ -155,9 +156,9 @@ PR-verification App (`/cerberus verify`) is live today.
 - Code retrieval (Phase 2): Tree-sitter chunking, in-house BM25, fastembed + Qdrant vectors, RRF hybrid,
   cross-encoder rerank, exposed as the `retrieve_code` tool (off by default).
 - Langfuse tracing with secret redaction; no prompts or file contents are sent.
-- GitHub App: Check Runs on PRs; issue-triggered repair with human approval (in progress).
+- GitHub App: Check Runs on PRs; issue-triggered repair with human approval.
 - Evaluation: 12-task agent evaluation, a 120-instance SWE-bench Verified localization benchmark with
-  paired significance tests, and a SWE-bench Verified end-to-end harness (in progress).
+  paired significance tests, and a SWE-bench Verified end-to-end harness (no resolved rate measured yet).
 
 ### Cerberus 2.0 results
 
@@ -403,7 +404,8 @@ python main.py --repo /path/to/repo --title "..." --body "..." \
 
 The agent runs in a throwaway copy of the base commit; the prompt is sent on stdin, and `{prompt_file}` and `{workdir}`
 are substituted in the command. Cerberus captures the edits the agent leaves behind as a diff and judges it like any
-other patch. A preset for Claude Code is available as `--agent claude-code`; it allows file tools only, with no shell,
+other patch. A preset for Claude Code (2.1.248 or later) is available as `--agent claude-code`; it has file tools only,
+with no shell, and ignores the target repository's own Claude Code hooks, settings and MCP servers,
 so the agent cannot run the tests that judge it.
 
 **D — A model-generated patch (optional)**
@@ -413,7 +415,8 @@ python main.py --repo /path/to/repo --title "..." --body "..." \
   --repro-test path/to/test_reproduce.py --use-llm
 ```
 
-Requires a provider API key (see [Configuration](#configuration)); `--use-llm-repro` also generates the reproduction
+Requires a provider API key (see [Configuration](#configuration)). Billed models are refused unless
+`CERBERUS_FREE_MODELS_ONLY=0`; for the Gemini free tier set `CERBERUS_MODEL=gemini/<model>`. `--use-llm-repro` also generates the reproduction
 test. Model output is held to the same gates. Without a key, the run is refused rather than silently skipped.
 
 **E — The built-in repair agent (Cerberus 2.0, Phase 1)**
@@ -466,7 +469,8 @@ The regression gate accepts any test runner that writes JUnit XML; RED and GREEN
 <details>
 <summary><b>Environment variables</b></summary>
 
-Read directly from the process environment; `.env` files are not loaded. See
+The gate CLI and the GitHub App read these from the process environment. The repair agent (`python main.py agent …`
+and issue-triggered repairs) also loads `autonomous-pr-fixer/.env`, without overriding variables already set. See
 [`.env.example`](autonomous-pr-fixer/.env.example).
 
 | Variable | Purpose |
@@ -477,6 +481,7 @@ Read directly from the process environment; `.env` files are not loaded. See
 | `PATCH_MAX_ATTEMPTS`, `PATCH_MAX_LINES_CHANGED` | Patch-loop budget (defaults 5 and 200) |
 | `RUN_ARTIFACTS_DIR` | Where `run.json` files are written (default `artifacts`) |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `CERBERUS_MODEL` | Optional model access |
+| `CERBERUS_FREE_MODELS_ONLY` | Billed models are refused unless this is `0` |
 | `CERBERUS_USE_LLM`, `CERBERUS_USE_LLM_REPRO` | Enable model patch / reproduction generation |
 | `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` / `GITHUB_APP_PRIVATE_KEY_PATH` | GitHub App identity |
 | `CERBERUS_DATA_DIR`, `CERBERUS_MAX_RUNS_PER_HOUR`, `CERBERUS_RUN_TIMEOUT_SECONDS` | GitHub App state and limits |
@@ -505,7 +510,7 @@ appends its test to an existing test file is refused by the App with guidance; t
 4. **Repository permissions** — **Checks:** Read & write · **Issues:** Read & write · **Contents:** Read-only ·
    **Pull requests:** Read-only · **Metadata:** Read-only (automatic). Everything else: *No access*. (`/cerberus repair`
    with draft-PR publishing additionally needs Contents and Pull requests set to Read & write.)
-5. **Subscribe to events** — **Issue comment** and **Pull request**.
+5. **Subscribe to events** — **Issue comment** and **Pull request**, plus **Issues** for the `cerberus-fix` label.
 6. **Install the App** — generate a private key (keep the `.pem` private), then **Install App** → **Only select
    repositories**.
 
@@ -571,7 +576,7 @@ autonomous-pr-fixer/
 ├── benchmark/      frozen instances, hidden tests, manifest, reports
 ├── evaluation/     benchmark runner and real-repository runner
 ├── examples/       demo project
-└── tests/          282 tests, including real-Docker integration tests
+└── tests/          automated tests, including real-Docker integration tests
 docs/assets/        screenshots and recordings used in this README
 tools/github-app/   smee.io relay and Windows launcher for running the App locally
 site/               one-page visual summary

@@ -10,7 +10,8 @@ flowchart TD
   B -- yes --> C{author_association OWNER/MEMBER/COLLABORATOR<br/>and API permission write+?}
   C -- no --> R1[polite refusal comment]
   C -- yes --> D{reproduction test block?}
-  D -- no --> R2[format help comment, no run]
+  D -- no, but a bug video --> E
+  D -- neither --> R2[format help comment, no run]
   D -- yes --> E{per-user cooldown and<br/>per-repo hourly cap}
   E -- limited --> R3[rate-limit comment]
   E -- ok --> F[queued: clone default branch, record HEAD SHA]
@@ -42,7 +43,9 @@ States (`issue_runs.status`): queued, running, admitted, refused, error, approve
 
 The issue body must contain a fenced ```` ```python ```` block with at least one
 `def test_` function (the first such block is used). Template:
-`.github/ISSUE_TEMPLATE/cerberus-fix.md`. Without it Cerberus comments the exact format
+`.github/ISSUE_TEMPLATE/cerberus-fix.md`. An issue with no such block but with a bug video uploaded to GitHub
+also works: Cerberus writes the test from the video and keeps it only if it passes the RED gate (see
+[`video-bugs.md`](video-bugs.md)). With neither, Cerberus comments the exact format
 and starts nothing.
 
 ## Report
@@ -86,5 +89,5 @@ Environment (server): `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` or
 available, and the model settings (`LLM_PROVIDER`, `LLM_MODEL`, provider key) in the
 environment or `autonomous-pr-fixer/.env`.
 
-Not implemented: the optional REST API (`/runs` endpoints); tests for this flow
-(skipped on request).
+Not implemented: the optional REST API (`/runs` endpoints). This flow has few automated tests; the video part is
+covered in `tests/test_video_bugs.py`.

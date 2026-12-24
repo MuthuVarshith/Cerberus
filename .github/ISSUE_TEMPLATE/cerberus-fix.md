@@ -15,6 +15,8 @@ Cerberus holds every candidate patch to this test. It must FAIL on the current
 default branch and PASS once the bug is fixed. Keep exactly this shape:
 a fenced ```python block with at least one function named test_...
 It runs under pytest from the repository root; import code the way the repo's tests do.
+No test? Delete the block below and drag in a screen recording of the bug instead: Cerberus then tries
+to write the test itself.
 -->
 
 ```python

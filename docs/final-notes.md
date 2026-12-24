@@ -1,6 +1,6 @@
 # Cerberus 2.0 — final notes
 
-Branch `upgrade/final` (not merged into `main`). Every number below was measured; each names its
+Snapshot of branch `upgrade/final` before it was merged into `main`. Every number below was measured; each names its
 source. Anything not listed is not yet measured.
 
 ## What was built
