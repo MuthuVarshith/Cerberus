@@ -18,8 +18,8 @@ its tests exist. It does not mean a measured improvement: numbers appear only wh
 | 4 | Continuous verification in GitHub Actions | built | `.github/workflows/ci.yml`, including the sandbox tests against real Docker |
 | 4 | Monitoring | built | `GET /ready`, `GET /metrics`; [setup](integrations.md#monitoring) |
 | 5 | Slack, Jira, MCP | built, off until configured | [integrations](integrations.md) |
-| 6 | AI SRE incident commander | not started | see below |
-| 7 | Multi-repository operations | not started | see below |
+| 6 | AI SRE incident commander | first incident type built: Python crashes in a log | `agent incident`; [notes](incidents-and-multi-repo.md) |
+| 7 | Multi-repository operations | built for independent patches | `agent multi`; [notes](incidents-and-multi-repo.md) |
 
 ## Waiting for a measurement
 
@@ -36,9 +36,9 @@ Whether `find_dependencies`, `repair_history`, retrieval or the graph raise the 
 `agent evaluate` runs with and without it, on the same tasks and model. `find_dependencies` is always offered, so
 experiments from before it was added used a different tool set and are not a like-for-like baseline.
 
-## Later
+## Next, once there is evidence
 
-- **Incident commander.** It would act on production signals, which Cerberus has none of today, and its output has
-  no gate comparable to RED/GREEN/REGRESSION. It needs a first incident type with a checkable outcome.
-- **Multi-repository operations.** The gate judges one repository at one commit. A change across repositories needs
-  a definition of "admitted" for the set before it needs code.
+- **Incidents other than crashes.** Each type needs an outcome that can be checked, as RED/GREEN/REGRESSION does for
+  crashes.
+- **Verifying patches together.** The multi-repository run judges each repository alone. Testing a consumer against a
+  provider's unreleased patch needs that patch installed in the consumer's sandbox.

@@ -151,6 +151,37 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_incident(args: argparse.Namespace) -> int:
+    from repair.incident.pipeline import IncidentError, handle_incident
+    from repair.workspace import WorkspaceError
+
+    try:
+        s = handle_incident(args.repo, args.log, _config(args), note=args.note, base_ref=args.base, run_id=args.run_id,
+                            triage_only=args.triage_only, printer=print)
+    except (IncidentError, WorkspaceError) as exc:
+        print(f"INCIDENT_ERROR: {exc}", file=sys.stderr)
+        return 2
+    except LLMError as exc:
+        print(f"LLM_FAILURE: {exc}", file=sys.stderr)
+        return 2
+    print(f"\n{s['status']}. Report: {os.path.join(s['out_dir'], 'incident.md')}")
+    return 0 if s["admitted"] or (args.triage_only and s["status"] == "TRIAGED") else 1
+
+
+def _cmd_multi(args: argparse.Namespace) -> int:
+    from repair.multi import ManifestError, load_manifest, run_multi
+
+    try:
+        manifest = load_manifest(args.manifest)
+    except ManifestError as exc:
+        print(f"MANIFEST_ERROR: {exc}", file=sys.stderr)
+        return 2
+    s = run_multi(manifest, _config(args), os.path.join("artifacts", "multi"), run_id=args.run_id)
+    print(f"\n{s['admitted']} of {s['total']} admitted. {s['note']}")
+    print(f"Summary: {os.path.join(s['out_dir'], 'summary.json')}")
+    return 0 if s["set_admitted"] else 1
+
+
 def _cmd_stats(args: argparse.Namespace) -> int:
     from repair.metrics.run_stats import run_stats
     from repair.runner import DEFAULT_OUT
@@ -255,6 +286,22 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Stop after the RED-gated reproduction test (no repair)")
     common(v)
     v.set_defaults(func=_cmd_video)
+
+    i = sub.add_parser("incident", help="Reproduce and repair the most frequent crash in a production log")
+    i.add_argument("--repo", required=True)
+    i.add_argument("--log", required=True, help="Log file with Python tracebacks (plain text or JSON lines)")
+    i.add_argument("--base", help="The deployed commit (default: HEAD)")
+    i.add_argument("--note", default="", help="Optional context for the model")
+    i.add_argument("--triage-only", action="store_true", help="Group the crashes and stop: no model call, no sandbox")
+    i.add_argument("--run-id")
+    common(i)
+    i.set_defaults(func=_cmd_incident)
+
+    mu = sub.add_parser("multi", help="Repair or verify several repositories listed in a JSON manifest")
+    mu.add_argument("manifest")
+    mu.add_argument("--run-id")
+    common(mu)
+    mu.set_defaults(func=_cmd_multi)
 
     rs = sub.add_parser("resume", help="Resume a langgraph run (failed, interrupted or awaiting review) by run id")
     rs.add_argument("run_id")
