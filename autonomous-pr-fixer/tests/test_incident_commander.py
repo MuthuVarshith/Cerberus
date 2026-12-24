@@ -5,17 +5,21 @@ import json
 import os
 import re
 import subprocess
+import threading
+import time
 
 import pytest
 from fastapi.testclient import TestClient
 
 import github.webhook_handler as wh
 from github.alerts import AlertError, load_services, parse_alerts
-from github.app_service import AppSettings, CerberusApp
+from github.app_service import AppSettings, CerberusApp, Job
 from github.incident_service import MAX_NEW_PER_HOUR, render_incident
 from github.issue_commands import extract_reproduction_test
+from github.issue_report import render_pr_body
 from github.run_store import RunStore
 from harness.docker_sandbox import ISOLATION_HOST_UNSAFE
+from repair.incident.tracebacks import clean
 from repair.llm.fake import FakeChatModel, call, respond
 from tests import repair_fixtures as fx
 from tests.test_incident_multi import CRASH
@@ -99,6 +103,7 @@ def setup(tmp_path, monkeypatch):
         app = CerberusApp(AppSettings(webhook_secret="s", data_dir=str(tmp_path / "data"), allow_host_sandbox_for_tests=True,
                                       services_file=str(services)), RunStore(":memory:"), lambda _i: "ghs_test",
                           client_factory=gh, repo_provider=Repos(paths), runner=in_process)
+        app.incidents.submit = lambda _service, work, *args: work(*args)   # in order, before the response
         wh.set_cerberus_app(app)
         return TestClient(wh.app), app, gh, model
 
@@ -138,9 +143,27 @@ def test_alert_formats():
                                         "annotations": {"description": "gone"}}]})
     assert (prom.service, prom.title, prom.alert_id, prom.resolved) == ("rates-api", "Down", "abc", True)
     assert parse_alerts({**ALERT, "commit": "main; rm -rf /"})[0].commit == ""
-    for bad in ([], {"alerts": {}}, {"alerts": [1]}, {"alerts": [{"labels": {}}] * 51}):
+    for bad in ([], {"alerts": {}}, {"service": "rates-api"}):
         with pytest.raises(AlertError):
             parse_alerts(bad)
+
+
+def test_one_unreadable_alert_does_not_hold_up_the_batch(setup):
+    client, app, _gh, _m = setup()
+    good = {"status": "firing", "fingerprint": "f", "labels": {"service": "rates-api", "alertname": "Down"}}
+    body = {"alerts": [1, {"labels": {"alertname": "no service"}}, good] + [{"labels": {}}] * 60}
+    results = client.post("/alerts", json=body, headers=AUTH).json()["results"]
+    assert [r["status"] for r in results[:3]] == ["ignored", "ignored", "opened"]
+    assert "first 50 of 63" in results[-1]["reason"]
+    assert len(app.store.recent_incidents()) == 1
+
+
+def test_a_long_word_does_not_stall_the_service():
+    for word in ("a" * 900_000, "eyJ" * 300_000, "a@" * 400_000, "-----BEGIN PRIVATE KEY-----" * 30_000):
+        started = time.monotonic()
+        parse_alerts({**ALERT, "title": word, "details": word})
+        assert time.monotonic() - started < 5
+    assert clean("mail jo.b+x@mail.example.com, key ghp_" + "a" * 36) == "mail [EMAIL], key [REDACTED]"
 
 
 def test_services_file_problems_are_reported(tmp_path):
@@ -239,6 +262,81 @@ def test_new_incidents_are_limited_and_failures_are_retried(setup, monkeypatch):
     assert results[-1]["status"] == "rate_limited" and len(gh.issues) == MAX_NEW_PER_HOUR
 
 
+def test_a_video_link_in_an_alert_is_not_used(setup):
+    client, app, gh, _m = setup()
+    link = "https://github.com/user-attachments/assets/0b1f0f5e-1111-4222-8333-444455556666"
+    send(client, details={"log": link})
+    job = Job("run_1", "issue_fix", "acme", "rates", 41, 5, "alice", extra={"issue_body": gh.issues[0][2]})
+    assert link in gh.issues[0][2]
+    assert app._route_issue(gh, "d1", job, None)[0]["reason"] == "no reproduction test"
+
+
+def test_alert_text_stays_inert_in_the_issue(setup):
+    client, _app, gh, _m = setup()
+    frame = '  File "/app/calc/rates.py", line 2, in {}\n    x\n'
+    forged = "Traceback (most recent call last):\n" + frame.format("f @acme/oncall ![x](https://evil.example)")
+    send(client, title="a | b", details={"log": forged + "www.evil.example: x\n"})
+    assert "Needs a person" in gh.issues[0][2] and "| `a \\| b` |" in gh.issues[0][2]
+    send(client, title="c", details={"log": "Traceback (most recent call last):\n" + frame.format("f") + "www.evil.example: x\n"})
+    outside = re.sub(r"(`{3,}).*?\1|`[^`\n]*`", "", gh.issues[1][2], flags=re.S)
+    assert "## Crash" in outside and "evil" not in outside
+
+
+def test_resolved_before_or_during_the_investigation(setup, monkeypatch):
+    client, app, gh, _m = setup(auto_repair=True)
+    queued = []
+    monkeypatch.setattr(app.incidents, "submit", lambda _service, work, *args: queued.append((work, args)))
+    send(client)
+    send(client, status="resolved")
+    for work, args in queued:
+        work(*args)
+    assert gh.issues == [] and gh.comments == []
+
+    monkeypatch.setattr(app.incidents, "submit", lambda _service, work, *args: work(*args))
+    opened = gh.create_issue
+
+    def resolved_meanwhile(*args):
+        send(client, title="second", dedup_key="second", status="resolved")
+        return opened(*args)
+
+    monkeypatch.setattr(gh, "create_issue", resolved_meanwhile)
+    send(client, title="second", dedup_key="second")
+    assert len(gh.issues) == 1 and len(gh.comments) == 1 and "Incident report" in gh.comments[0][1]
+    assert app.store.issue_runs_for("acme/rates", 41) == []
+
+
+def test_waiting_work_does_not_hold_up_the_response(setup):
+    client, app, gh, _m = setup()
+    del app.incidents.submit   # the real queue
+    with app._lock_for("acme/rates"):   # a repair is running there
+        started = time.monotonic()
+        send(client)
+        assert client.get("/health").status_code == 200 and time.monotonic() - started < 5
+        assert gh.issues == []
+    done = threading.Event()
+    app.incidents.submit("rates-api", done.set)
+    assert done.wait(20) and len(gh.issues) == 1
+
+
+def test_a_failed_write_is_retried_with_the_next_alert(setup, monkeypatch):
+    client, app, gh, _m = setup()
+    path = app.incidents.log_path
+    monkeypatch.setattr(app.incidents, "log_path", lambda _i: "/nonexistent/alert.txt")
+    send(client)
+    assert app.store.recent_incidents()[0]["status"] == "error"
+    monkeypatch.setattr(app.incidents, "log_path", path)
+    send(client)
+    assert app.store.recent_incidents()[0]["status"] == "open" and len(gh.issues) == 1
+
+
+def test_github_spelling_of_the_repository_is_used(setup, monkeypatch):
+    client, app, gh, _m = setup(repos=("acme/rates",))
+    app.incidents.services["rates-api"].repos = ["Acme/Rates"]
+    monkeypatch.setattr(gh, "get_repo", lambda *_a: {"private": True, "default_branch": "main", "full_name": "acme/rates"})
+    send(client)
+    assert app.incidents.crash_log_for_issue("acme/rates", 41)
+
+
 def test_half_a_surrogate_pair_in_an_alert_is_replaced(setup):
     client, app, _gh, _m = setup()
     body = json.dumps({"service": "rates-api", "title": "bad \ud800 text"})
@@ -254,6 +352,12 @@ def test_closing_the_issue_resolves_the_incident(setup):
     assert app.route("issues", "d1", closed)[0]["incidents"] == [incident]
     assert re.search(r"Resolved: \d{4}-", render_incident(app.store, incident))
     assert 'cerberus_incidents{status="resolved"} 1' in _metrics(app)
+
+
+def test_merging_the_fix_does_not_end_the_incident():
+    row = {"run_id": "r", "issue_number": 7, "status": "admitted"}
+    assert render_pr_body(row, {}, None, None, "alice", "", closes=False).startswith("Refs #7\n")
+    assert render_pr_body(row, {}, None, None, "alice", "").startswith("Fixes #7\n")
 
 
 def _metrics(app):

@@ -161,9 +161,13 @@ def create_model(provider: str, model: str, effort: Optional[str] = None, server
         return OpenAICompatChatModel(model, OPENROUTER_BASE_URL, "OPENROUTER_API_KEY", min_interval=min_interval,
                                      temperature=temperature, seed=seed)
     if provider == "local":
+        import httpx
+
         from repair.llm.openai_compat import OpenAICompatChatModel
         # No key is needed or sent. One reply can take many minutes on a CPU.
-        return OpenAICompatChatModel(model, local_base_url(), "", api_key="local", timeout=1800.0,
+        return OpenAICompatChatModel(model, local_base_url(), "", api_key="local",
+                                     # Without this a proxy set in the environment would receive the request.
+                                     client=httpx.Client(timeout=1800.0, trust_env=False),
                                      temperature=temperature, seed=seed)
     if provider == "openai-compatible":
         # Any OpenAI-style chat-completions endpoint (e.g. Groq, Cerebras, Together, Mistral, DeepSeek):

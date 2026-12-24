@@ -10,12 +10,17 @@ from typing import Any, Iterator, List, Optional, Sequence, Tuple
 
 MAX_LOG_BYTES = 50 * 1024 * 1024   # the newest part of a larger log is read
 START = "Traceback (most recent call last):"
-FRAME = re.compile(r'^\s+File "([^"\n]+)", line (\d+), in (.+)$')
-EXCEPTION = re.compile(r"^([A-Za-z_][\w.]*)(?::\s?(.*))?$")
+FRAME = re.compile(r'^\s+File "([^"\n]+)", line (\d+), in ([\w.<>]+)\s*$')
+EXCEPTION = re.compile(r"^([A-Za-z_][\w.]*(?:<locals>\.[\w.]+)*)(?::\s?(.*))?$")
+LOG_LEVELS = {"TRACE", "DEBUG", "INFO", "NOTICE", "WARN", "WARNING", "ERROR", "CRITICAL", "FATAL"}
+GROUP_START = re.compile(r"^\s*\+ Exception Group Traceback")   # Python 3.11 exception groups draw a margin of | and +
+GROUP_MARGIN = re.compile(r"^\s*[|+] ?")
+GROUP_MEMBERS = re.compile(r"^\s*\+-\+-")
 TIMESTAMP = re.compile(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:[.,]\d+)?(?:Z|[+-]\d\d:?\d\d)?")
 CHAIN = ("The above exception was the direct cause", "During handling of the above exception")
-INSTALLED = re.compile(r"(^|/)(site-packages|dist-packages|python\d(\.\d+)?)/|^<")
-EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+INSTALLED = re.compile(r"(^|/)(site-packages|dist-packages|python\d(\.\d+)?|python\d+/lib)/|^<", re.I)
+# Bounded and anchored: a long word in a log must not make the search quadratic.
+EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]{1,64}@[\w-]{1,63}\.[\w.-]{1,255}")
 
 
 @dataclass
@@ -71,22 +76,32 @@ def strings(value: Any) -> Iterator[str]:
 
 
 def _plain_lines(text: str) -> List[str]:
-    """Log lines, with the traceback of a JSON log record unfolded into lines of its own."""
+    """Log lines, with JSON log records unfolded and the margin of exception groups removed."""
     out: List[str] = []
+    in_group = False
     for line in text.splitlines():
-        if line.startswith("{") and START in line:
+        if line.startswith("{") and (START in line or '"log"' in line):
             try:
                 record = json.loads(line)
             except (ValueError, RecursionError):
                 record = None
-            if record is not None:
-                found = next((s for s in strings(record) if START in s), "")
+            found = next((s for s in strings(record) if START in s), "")
+            if found:
                 stamp = TIMESTAMP.search(line)
                 out.append(stamp.group(0) if stamp else "")
-                out += found.splitlines()
+            elif isinstance(record, dict) and isinstance(record.get("log"), str):
+                found = record["log"]   # Docker writes one record per line of output
+            if found:
+                out += _plain_lines(found)
                 continue
-        out.append(line)
+        in_group = bool(GROUP_START.match(line) or (in_group and GROUP_MARGIN.match(line)))
+        out.append(line if not in_group or GROUP_MEMBERS.match(line) else GROUP_MARGIN.sub("", line, count=1))
     return out
+
+
+def cut(text: str, limit: int) -> str:
+    """Shorten text without leaving half of a secret that `clean` would no longer recognise."""
+    return text if len(text) <= limit else clean(text[:limit + 5000])[:limit]
 
 
 def _parse_one(lines: Sequence[str], start: int) -> Tuple[Optional[Crash], int]:
@@ -94,8 +109,9 @@ def _parse_one(lines: Sequence[str], start: int) -> Tuple[Optional[Crash], int]:
     offset = lines[start].index(START)
 
     # Container and syslog prefixes repeat on every line with the same width; a prefix on the header alone does not.
+    # An indented traceback has its indentation as the prefix.
     prefixed = bool(offset) and start + 1 < len(lines) and bool(FRAME.match(lines[start + 1][offset:])) \
-        and not FRAME.match(lines[start + 1])
+        and (lines[start][:offset].isspace() or not FRAME.match(lines[start + 1]))
     frames: List[Frame] = []
     i = start + 1
     while i < len(lines):
@@ -106,11 +122,11 @@ def _parse_one(lines: Sequence[str], start: int) -> Tuple[Optional[Crash], int]:
         elif line[:1].isspace():
             text = line.strip()
             if frames and not frames[-1].code and text.strip("~^ "):
-                frames[-1].code = text[:300]
+                frames[-1].code = cut(text, 300)
         else:
             m = EXCEPTION.match(line)
-            if frames and m:
-                return Crash(m.group(1), (m.group(2) or "").strip()[:500], frames), i + 1
+            if frames and m and m.group(1) not in LOG_LEVELS:
+                return Crash(m.group(1), cut((m.group(2) or "").strip(), 500), frames), i + 1
             return None, i   # cut off or interleaved with other output
         i += 1
     return None, i
@@ -119,7 +135,7 @@ def _parse_one(lines: Sequence[str], start: int) -> Tuple[Optional[Crash], int]:
 def find_crashes(text: str) -> List[Crash]:
     lines = _plain_lines(text)
     crashes: List[Crash] = []
-    stamp, chained, i = "", False, 0
+    stamp, chained, member, i = "", False, False, 0
     while i < len(lines):
         line = lines[i]
         seen = TIMESTAMP.search(line)
@@ -127,17 +143,21 @@ def find_crashes(text: str) -> List[Crash]:
             stamp = seen.group(0)
         if any(c in line for c in CHAIN):
             chained = True
+        if GROUP_MEMBERS.match(line):
+            member = True
         if START not in line:
             i += 1
             continue
         crash, i = _parse_one(lines, i)
         if crash is None:
-            chained = False
+            chained = member = False
             continue
         crash.timestamp = stamp
-        if chained and crashes:   # one event: keep what surfaced, remember what caused it
+        if member and crashes:   # the exceptions inside a group are the crashes, not the group around them
+            crashes.pop()
+        elif chained and crashes:   # one event: keep what surfaced, remember what caused it
             crash.caused_by = crashes.pop().exception
-        chained = False
+        chained = member = False
         crashes.append(crash)
     return crashes
 
@@ -157,11 +177,14 @@ def repo_path(logged: str, files: Sequence[str]) -> Optional[str]:
 def group_crashes(crashes: Sequence[Crash], files: Sequence[str]) -> List[CrashGroup]:
     """Same exception through the same repository functions is the same crash. Most frequent first."""
     known = {}
+    named: dict = {}
+    for f in files:
+        named.setdefault(f.rsplit("/", 1)[-1], []).append(f)
     groups: dict = {}
     for crash in crashes:
         for f in crash.frames:
             if f.path not in known:
-                known[f.path] = repo_path(f.path, files)
+                known[f.path] = repo_path(f.path, named.get(f.path.rsplit("/", 1)[-1], []))
             f.repo_path = known[f.path]
         route = tuple((f.repo_path, f.function) for f in crash.frames if f.repo_path)
         key = (crash.exception, route or tuple((f.path, f.function) for f in crash.frames[-1:]))

@@ -78,7 +78,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 outcome = reproduce(spec["repo_dir"], spec["base_sha"], report, config)
             if group is None or outcome is None or not outcome.reproduced:
                 why = outcome.message if outcome else "the crashing code is not on the default branch"
-                _write(args.result, {**failure, "final_status": "NOT_REPRODUCED",
+                failed = outcome is not None and outcome.refusal_code == "LLM_FAILURE"
+                _write(args.result, {**failure, "final_status": "LLM_FAILURE" if failed else "NOT_REPRODUCED",
                                      "failure_code": outcome.refusal_code if outcome else None,
                                      "message": redact_secrets("Cerberus could not write a reproduction test from the alert "
                                                                f"that the RED gate accepts: {why}")[:1000]})

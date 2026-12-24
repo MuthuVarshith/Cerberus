@@ -7,6 +7,8 @@ import subprocess
 
 import pytest
 
+from harness.docker_sandbox import ISOLATION_HOST_UNSAFE
+from repair.config import RepairConfig
 from repair.incident.pipeline import handle_incident, triage
 from repair.incident.tracebacks import clean, find_crashes, group_crashes, repo_path
 from repair.llm.fake import FakeChatModel, call, respond
@@ -171,3 +173,54 @@ def test_agent_repairs_count_toward_the_set(tmp_path, repo):
         respond(call("edit_file", path="calc/rates.py", old_text=fx.OLD, new_text=fx.GOOD)),
         respond(call("submit_patch", root_cause="zero"))]))
     assert s["set_admitted"] is True and s["cost_complete"] is False   # the scripted model has no known price
+
+
+# ------------------------------------------------------- log formats seen in production
+
+GROUP = """  + Exception Group Traceback (most recent call last):
+  |   File "/app/calc/main.py", line 9, in run
+  |     raise ExceptionGroup("unhandled", [e])
+  | ExceptionGroup: unhandled (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/calc/rates.py", line 2, in ratio
+    |     return part / whole
+    |            ~~~~~^~~~~~~
+    | ZeroDivisionError: division by zero
+    +------------------------------------
+"""
+
+
+@pytest.mark.parametrize("log", [
+    GROUP,
+    "".join(f"    {line}\n" for line in CRASH.splitlines()),
+    "".join(json.dumps({"log": line + "\n", "stream": "stderr"}) + "\n" for line in CRASH.splitlines()),
+], ids=["exception group", "indented", "docker json-file"])
+def test_more_traceback_layouts(log):
+    assert [c.exception for c in find_crashes(log)] == ["ZeroDivisionError"]
+
+
+def test_exception_names():
+    assert find_crashes(CRASH.replace("ZeroDivisionError", "load.<locals>.Bad"))[0].exception == "load.<locals>.Bad"
+    cut_off = CRASH.replace("ZeroDivisionError: division by zero", "INFO:     10.0.0.1 GET /")
+    assert find_crashes(cut_off) == []
+
+
+def test_a_cut_message_keeps_no_half_secret():
+    log = CRASH.replace("division by zero", "x" * 480 + " ghp_" + "a" * 36)
+    assert "ghp_" not in find_crashes(log)[0].message
+    assert repo_path("C:/Python311/Lib/asyncio/events.py", ["events.py"]) is None
+
+
+def test_a_model_failure_is_not_reported_as_not_reproduced(tmp_path):
+    class Down:
+        model = "fake"
+
+        def complete(self, *_args):
+            raise LLMError("HTTP 429")
+
+    (tmp_path / "repo").mkdir()
+    (tmp_path / "log").write_text(CRASH, encoding="utf-8")
+    summary = handle_incident(fx.make_repo(str(tmp_path / "repo")), str(tmp_path / "log"),
+                              RepairConfig(isolation=ISOLATION_HOST_UNSAFE), out_root=str(tmp_path / "out"), model=Down())
+    assert summary["status"] == "LLM_FAILURE"

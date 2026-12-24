@@ -96,11 +96,12 @@ Only `service` and `title` are required. `details` can be any JSON; its text is 
   incident id), else on the crash (exception type and the functions it passed through), else on the title. Repeats raise
   the count.
 - **It comes back after being resolved:** a new incident opens and links the earlier one.
-- **Resolved** means the monitoring tool said so or someone closed the issue. Cerberus does not check production. When
-  the tool reports it, a draft post-incident report is posted on the issue: timeline, count, repairs and pull request,
+- **Resolved** means the monitoring tool said so or someone closed the issue. Cerberus does not check production. Merging
+  the fix does not close the issue, because it is not deployed yet. When the tool reports it, a draft post-incident report is posted on the issue: timeline, count, repairs and pull request,
   and what a person has to add.
-- **Limits:** 10 new incidents per service per hour, 1 MB per request, and the App's limits on runs.
-- **Order.** Work in one repository runs one job at a time, so an alert waits for a repair already running there.
+- **Limits:** 10 new incidents per service per hour, 50 alerts and 1 MB per request, and the App's limits on runs.
+- **Order.** Each service has its own queue, and work in one repository runs one job at a time. An alert waits for a
+  repair already running for its service or repository; other services do not.
 - **A failed investigation** (GitHub down, service restarted) is tried again when the alert repeats.
 
 ## Following incidents

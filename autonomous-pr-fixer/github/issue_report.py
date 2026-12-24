@@ -110,9 +110,11 @@ def check_output(row: Dict[str, Any], result: Optional[Dict[str, Any]], agent_ru
 
 
 def render_pr_body(row: Dict[str, Any], result: Dict[str, Any], agent_run: Optional[Dict[str, Any]],
-                   gate_run: Optional[Dict[str, Any]], approver: str, moved_note: str) -> str:
+                   gate_run: Optional[Dict[str, Any]], approver: str, moved_note: str,
+                   closes: bool = True) -> str:
+    # Merging is not deploying: an incident issue stays open until the monitoring tool or a person ends it.
     return "\n\n".join(filter(None, [
-        f"Fixes #{row['issue_number']}",
+        f"{'Fixes' if closes else 'Refs'} #{row['issue_number']}",
         f"Draft pull request opened by Cerberus after human approval by {inline_code(approver)}. "
         "Every verification gate admitted this patch; it has not been merged and auto-merge is not enabled.",
         moved_note,

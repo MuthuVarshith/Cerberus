@@ -162,7 +162,8 @@ class IssueRepairService:
         problem = reproduction_test_problem(issue.get("body") or "")
         incident_log = app.incidents.crash_log_for_issue(job.slug, job.number) if problem else ""
         # An incident issue quotes an alert, so a video link in it is not something a person attached.
-        video_url = extract_video_url(issue.get("body") or "") if problem and not incident_log else None
+        incident = self.store.incident_for_issue(job.slug, job.number)
+        video_url = extract_video_url(issue.get("body") or "") if problem and not incident else None
         if problem and not video_url and not incident_log:
             return self._finish(client, job, "error", None, None, None, f"{problem}\n\n{REPRO_FORMAT_HELP}")
         repro = extract_reproduction_test(issue.get("body") or "") or ""
@@ -288,7 +289,8 @@ class IssueRepairService:
         except Exception:
             pass
         issue = client.get_issue(job.owner, job.repo, job.number)
-        body = render_pr_body(row, result, _read_json(row.get("agent_run_path")), gate_run, job.requested_by, moved_note)
+        body = render_pr_body(row, result, _read_json(row.get("agent_run_path")), gate_run, job.requested_by, moved_note,
+                              closes=self.store.incident_for_issue(job.slug, job.number) is None)
         publisher = _AppPublisher(token, client, job.owner, job.repo, branch)
         pr_branch = f"cerberus/issue-{job.number}-{rid}"
         res = publisher.publish_pr(issue_number=job.number, issue_title=issue.get("title") or "", repo_slug=job.slug,

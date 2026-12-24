@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional
 
 from repair.config import RepairConfig
-from repair.incident.tracebacks import CrashGroup, clean, find_crashes, group_crashes, read_log
+from repair.incident.tracebacks import CrashGroup, clean, cut, find_crashes, group_crashes, read_log
 from repair.llm.provider import ChatModel
 from repair.video.repro import ReproOutcome, synthesize_reproduction
 from repair.video.report import BugReport
@@ -65,8 +65,9 @@ def line_matches(repo_dir: str, base: str, group: CrashGroup) -> Optional[bool]:
     last = group.repo_frames[-1]
     if not last.code:
         return None
-    lines = _git(repo_dir, "show", f"{base}:{last.repo_path}").splitlines()
-    return last.line <= len(lines) and lines[last.line - 1].strip() == last.code
+    lines = _git(repo_dir, "show", f"{base}:{last.repo_path}").split("\n")   # splitlines also splits at form feeds
+    # The log was cleaned and cut, so the file's line has to be too.
+    return last.line <= len(lines) and clean(cut(lines[last.line - 1].strip(), 300)) == clean(last.code)
 
 
 def triage(repo_dir: str, log_path: str, base_ref: Optional[str] = None) -> Dict[str, Any]:
@@ -147,7 +148,8 @@ def handle_incident(repo_dir: str, log_path: str, config: RepairConfig, note: st
         with open(os.path.join(out_dir, "test_reproduce.py"), "w", encoding="utf-8") as f:
             f.write(repro.test_code)
     if not repro.reproduced:
-        summary.update(status="NOT_REPRODUCED", message=clean(repro.message))
+        summary.update(status="LLM_FAILURE" if repro.refusal_code == "LLM_FAILURE" else "NOT_REPRODUCED",
+                       message=clean(repro.message))
         return _finish(summary, report)
     say(f"[{run_id}] reproduced; starting the repair")
     task = RepairTask(repo_dir=repo_dir, issue_id=run_id, title=report.title, body=report.as_issue_body(note),
@@ -168,6 +170,7 @@ NEXT_STEP = {
     "TRIAGED": "Run again without --triage-only to reproduce and repair the crash.",
     "NO_REPOSITORY_CRASH": "Check that the log and the repository belong to the same service.",
     "NOT_REPRODUCED": "Write a failing test by hand from the traceback and pass it to `agent run --repro-test`.",
+    "LLM_FAILURE": "The model could not be used; the message says why. Run again when it is available.",
     "ADMITTED": "Review fix.patch, then merge and deploy it the usual way. Watch the log to confirm the crash stops.",
 }
 

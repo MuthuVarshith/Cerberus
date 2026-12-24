@@ -24,6 +24,7 @@ import os
 from typing import Any, Callable, Dict, Optional
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse
 
 logger = logging.getLogger(__name__)
@@ -148,7 +149,8 @@ async def _limited_body(request: Request, limit: int) -> bytes:
     return bytes(body)
 
 
-def _receive_alerts(parse: Callable[[Any], list], body: bytes, background_tasks: BackgroundTasks) -> Dict[str, Any]:
+def _receive_alerts(parse: Callable[[Any], list], body: bytes) -> Dict[str, Any]:
+    """Runs in a worker thread, because parsing a large alert would hold up every other request."""
     from github.alerts import AlertError
 
     try:
@@ -166,25 +168,20 @@ def _receive_alerts(parse: Callable[[Any], list], body: bytes, background_tasks:
     except Exception as exc:
         logger.error("github_app_not_configured error=%s", type(exc).__name__)
         raise HTTPException(status_code=503, detail="Cerberus GitHub App is not configured.")
-    results, work = incidents.receive(parsed)
-    for method, incident_id in work:
-        background_tasks.add_task(getattr(incidents, method), incident_id)
-    return {"results": results}
+    return {"results": incidents.receive(parsed)}
 
 
 @app.post("/alerts")
-async def alerts(
-    request: Request, background_tasks: BackgroundTasks, authorization: Optional[str] = Header(default=None),
-) -> Dict[str, Any]:
+async def alerts(request: Request, authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
     """Receive alerts from a monitoring tool (docs/incident-commander.md)."""
     from github.alerts import parse_alerts
 
     _require_bearer("CERBERUS_ALERT_TOKEN", authorization)
-    return _receive_alerts(parse_alerts, await _limited_body(request, MAX_ALERT_BYTES), background_tasks)
+    return await run_in_threadpool(_receive_alerts, parse_alerts, await _limited_body(request, MAX_ALERT_BYTES))
 
 
 @app.post("/alerts/{source}")
-async def signed_alerts(source: str, request: Request, background_tasks: BackgroundTasks) -> Dict[str, Any]:
+async def signed_alerts(source: str, request: Request) -> Dict[str, Any]:
     """Receive a webhook from a tool that signs the body instead of sending a token."""
     from github.alerts import parse_pagerduty, parse_sentry
 
@@ -201,7 +198,7 @@ async def signed_alerts(source: str, request: Request, background_tasks: Backgro
     if not any(hmac.compare_digest(expected, signature) for signature in given):
         logger.warning("alert_signature_invalid source=%s", source)
         raise HTTPException(status_code=401, detail="Unauthorized")
-    return _receive_alerts(parse, body, background_tasks)
+    return await run_in_threadpool(_receive_alerts, parse, body)
 
 
 @app.post("/webhook")

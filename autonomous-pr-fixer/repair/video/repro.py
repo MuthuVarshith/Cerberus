@@ -113,7 +113,7 @@ def synthesize_reproduction(sandbox: Sandbox, report: BugReport, config: RepairC
         try:
             resp = model.complete(SYSTEM_PROMPT.format(origin=origin), [Message(role="user", text=prompt)], [], config.max_output_tokens)
         except LLMError as exc:
-            outcome.message = f"LLM_FAILURE: {exc}"[:500]
+            outcome.refusal_code, outcome.message = "LLM_FAILURE", f"LLM_FAILURE: {exc}"[:500]
             return outcome
         outcome.input_tokens += resp.usage.input_tokens
         outcome.output_tokens += resp.usage.output_tokens

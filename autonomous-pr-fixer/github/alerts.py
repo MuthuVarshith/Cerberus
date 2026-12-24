@@ -9,7 +9,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -61,13 +61,13 @@ def load_services(path: str) -> Dict[str, Service]:
 
 
 def _line(value: Any, limit: int) -> str:
-    return " ".join(clean(str(value or "")).split())[:limit]
+    return clean(" ".join(str(value or "").split())[:10_000])[:limit]
 
 
 def _alert(service: Any, title: Any, severity: Any, status: Any, alert_id: Any, commit: Any, body: Any) -> Alert:
     if not service or not title:
         raise AlertError("an alert needs a service and a title")
-    text = clean("\n".join(strings(body))[-MAX_TEXT:])
+    text = clean("\n".join(strings(body)))[-MAX_TEXT:]
     crashes = find_crashes(text)
     alert_id = str(alert_id or "")[:200]
     if alert_id:
@@ -84,23 +84,30 @@ def _alert(service: Any, title: Any, severity: Any, status: Any, alert_id: Any, 
                  exception=crashes[-1].exception if crashes else "")
 
 
-def parse_alerts(payload: Any) -> List[Alert]:
-    """Cerberus's own format, or what Prometheus Alertmanager and Grafana send."""
+def parse_alerts(payload: Any) -> List[Union[Alert, AlertError]]:
+    """Cerberus's own format, or what Prometheus Alertmanager and Grafana send. In a batch, an alert that cannot be
+    read becomes an AlertError, so that it does not hold up the others."""
     if not isinstance(payload, dict):
         raise AlertError("the body must be a JSON object")
     if "alerts" not in payload:
         return [_alert(payload.get("service"), payload.get("title"), payload.get("severity"), payload.get("status"),
                        payload.get("dedup_key"), payload.get("commit"), payload.get("details"))]
-    if not isinstance(payload["alerts"], list) or len(payload["alerts"]) > MAX_ALERTS:
-        raise AlertError(f"alerts must be a list of at most {MAX_ALERTS}")
-    out = []
-    for item in payload["alerts"]:
+    if not isinstance(payload["alerts"], list):
+        raise AlertError("alerts must be a list")
+    out: List[Union[Alert, AlertError]] = []
+    for item in payload["alerts"][:MAX_ALERTS]:
         labels, notes = (item.get("labels"), item.get("annotations")) if isinstance(item, dict) else (None, None)
         if not isinstance(labels, dict):
-            raise AlertError("each alert needs labels")
+            out.append(AlertError("an alert needs labels"))
+            continue
         notes = notes if isinstance(notes, dict) else {}
-        out.append(_alert(labels.get("service") or labels.get("job"), notes.get("summary") or labels.get("alertname"),
-                          labels.get("severity"), item.get("status"), item.get("fingerprint"), labels.get("commit"), notes))
+        try:
+            out.append(_alert(labels.get("service") or labels.get("job"), notes.get("summary") or labels.get("alertname"),
+                              labels.get("severity"), item.get("status"), item.get("fingerprint"), labels.get("commit"), notes))
+        except AlertError as exc:
+            out.append(exc)
+    if len(payload["alerts"]) > MAX_ALERTS:
+        out.append(AlertError(f"only the first {MAX_ALERTS} of {len(payload['alerts'])} alerts were read"))
     return out
 
 

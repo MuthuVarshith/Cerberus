@@ -319,7 +319,9 @@ class CerberusApp:
         if job.kind != "issue_fix":
             return {"status": "queued", "kind": job.kind}, job
         problem = reproduction_test_problem(job.extra.get("issue_body", ""))
-        if problem and extract_video_url(job.extra.get("issue_body", "")):
+        # An incident issue quotes an alert, so a video link in it is not something a person attached.
+        incident = self.store.incident_for_issue(job.slug, job.number)
+        if problem and not incident and extract_video_url(job.extra.get("issue_body", "")):
             problem = None  # a bug video: Cerberus writes the reproduction test and the RED gate checks it
         if problem and self.incidents.crash_log_for_issue(job.slug, job.number):
             problem = None  # an issue Cerberus opened for a crash: the test is written from the saved traceback

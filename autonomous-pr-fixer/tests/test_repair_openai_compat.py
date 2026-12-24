@@ -210,6 +210,8 @@ def test_local_provider_is_free_only_on_this_machine(monkeypatch):
     require_free_model(cfg.provider, cfg.model)
     assert (cfg.input_price_per_mtok, cfg.output_price_per_mtok) == (0.0, 0.0)
     assert create_model("local", cfg.model).base_url == "http://127.0.0.1:11434/v1"
+    monkeypatch.setenv("HTTP_PROXY", "http://proxy.example:3128")
+    assert not create_model("local", cfg.model)._client._mounts   # no proxy between Cerberus and this machine
     with pytest.raises(LLMError, match="billed"):
         require_free_model("local", "gpt-oss:120b-cloud")   # Ollama forwards these to a hosted service
     for url in ("https://api.example.com/v1", "http://127.0.0.1.example.com/v1", "http://127.0.0.1@example.com/v1", "http://192.168.1.5/v1"):
