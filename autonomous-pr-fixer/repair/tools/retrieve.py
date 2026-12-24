@@ -12,6 +12,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from repair.tools.base import Tool, ToolContext
+from repair.tools.edits import numbered
 
 SNIPPET_LINES = 12
 DATA_OPEN = "<<<REPOSITORY_DATA"
@@ -49,7 +50,7 @@ class RetrieveCode(Tool):
         results = []
         for rank, (chunk, score) in enumerate(hits, 1):
             lines = chunk.text.splitlines()[:SNIPPET_LINES]
-            body = "\n".join(f"{chunk.start_line + i:>5}  {line}" for i, line in enumerate(lines))
+            body = numbered(lines, chunk.start_line)
             results.append({
                 "rank": rank, "path": chunk.path, "symbol": chunk.symbol, "kind": chunk.kind,
                 "start_line": chunk.start_line, "end_line": chunk.end_line,

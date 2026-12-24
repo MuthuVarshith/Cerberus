@@ -180,7 +180,7 @@ def test_line_numbers_agree_after_a_form_feed(ctx):
     d = reg.execute(ctx, "find_symbol", {"name": "after"}).payload["definitions"][0]
     r = reg.execute(ctx, "read_file", {"path": "calc/ff.py", "start_line": 3, "end_line": 3}).payload
     assert hit["line"] == d["start_line"] == 3 and r["total_lines"] == 4
-    assert r["content"] == "    3  def after():" and d["context"].startswith(r["content"])
+    assert r["content"] == "    3\tdef after():" and d["context"].startswith(r["content"])
 
 
 def test_find_references_is_not_crowded_out_by_longer_names(ctx):

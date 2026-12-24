@@ -58,6 +58,7 @@ class ToolCallRecord(BaseModel):
     arguments: Dict[str, Any]
     ok: bool
     error_code: Optional[str] = None
+    error_message: Optional[str] = None  # start of the message the model saw
     duration_seconds: float
     output_chars: int
 

@@ -157,6 +157,10 @@ class ToolOutcome:
     error_code: Optional[str]
     duration_seconds: float
 
+    @property
+    def error_message(self) -> Optional[str]:
+        return None if self.ok else str(self.payload.get("message", ""))[:300]
+
     def to_text(self, limit: int) -> str:
         text = json.dumps(self.payload, ensure_ascii=False, default=str)
         if len(text) > limit:

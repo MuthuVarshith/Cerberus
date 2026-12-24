@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from retrieval.lexical_search import LexicalSearch
 from repair.tools.base import INVALID_ARGUMENT, Tool, ToolContext, ToolError
+from repair.tools.edits import numbered
 from repair.tools.files import read_lines
 
 SEARCHABLE_EXTENSIONS = (".py", ".md", ".rst", ".txt", ".toml", ".cfg", ".ini", ".yml", ".yaml", ".json")
@@ -32,7 +33,7 @@ def _context(ctx: ToolContext, path: str, line: int, radius: int) -> str:
     except ToolError:
         return ""
     lo, hi = max(1, line - radius), min(len(lines), line + radius)
-    return "\n".join(f"{n:>5}  {lines[n - 1]}" for n in range(lo, hi + 1))
+    return numbered(lines[lo - 1:hi], lo)
 
 
 class SearchCodeInput(BaseModel):
@@ -107,7 +108,7 @@ class FindSymbol(Tool):
                     span = min(s.line_end, s.line_start + 59)
                     try:
                         lines = read_lines(ctx, s.file_path)
-                        src = "\n".join(f"{n:>5}  {lines[n - 1]}" for n in range(s.line_start, span + 1))
+                        src = numbered(lines[s.line_start - 1:span], s.line_start)
                     except ToolError:
                         src = ""
                     results.append({"symbol": s.qualified_name, "kind": s.kind, "file": s.file_path,

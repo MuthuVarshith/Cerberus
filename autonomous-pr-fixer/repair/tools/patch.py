@@ -5,7 +5,7 @@ final diff to a fresh clone of the base commit and judges it there.
 """
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 from pydantic import BaseModel, Field
 
@@ -13,6 +13,7 @@ from harness.diff_utils import DiffUtils
 from repair.tools.base import (
     INVALID_ARGUMENT, NOT_FOUND, PATCH_APPLY_FAILED, Tool, ToolContext, ToolError, check_writable,
 )
+from repair.tools.edits import PatchFormatError, closest_lines, parse_loose_patch, replace_block
 from repair.tools.files import MAX_FILE_BYTES
 
 
@@ -25,6 +26,33 @@ def validate_diff_paths(diff: str) -> list:
     if not targets:
         raise ToolError(INVALID_ARGUMENT, "Not a unified diff: no '--- a/<path>' / '+++ b/<path>' headers found.")
     return [check_writable(t) for t in targets]
+
+
+def apply_loose_patch(ctx: ToolContext, diff: str) -> List[str]:
+    """Apply a patch by locating its hunks by content. All files change, or none does."""
+    pending: Dict[str, str] = {}
+    for patch in parse_loose_patch(diff):
+        path = check_writable(patch.path)
+        text = pending.get(path)
+        if text is None:
+            try:
+                data = ctx.sandbox.read_bytes(path, max_bytes=MAX_FILE_BYTES + 1)
+            except (FileNotFoundError, IsADirectoryError):
+                raise PatchFormatError(f"{path} is not an existing file") from None
+            if len(data) > MAX_FILE_BYTES:
+                raise PatchFormatError(f"{path} is too large to edit")
+            text = data.decode("utf-8")
+        for n, (old, new) in enumerate(patch.hunks, 1):
+            changed, count = replace_block(text, old, new)
+            if changed is None:
+                hint = "" if count else closest_lines(text, old)
+                raise PatchFormatError(f"the lines of hunk {n} occur {'more than once' if count else '0 times'} in {path}"
+                                       + (f"; the closest lines are:\n{hint}" if hint else ""))
+            text = changed
+        pending[path] = text
+    for path, text in pending.items():
+        ctx.sandbox.write_file(path, text)
+    return list(pending)
 
 
 class ApplyPatchInput(BaseModel):
@@ -40,14 +68,29 @@ class ApplyPatch(Tool):
 
     def run(self, ctx: ToolContext, args: ApplyPatchInput) -> Dict[str, Any]:
         diff = DiffUtils.extract_diff_from_markdown(args.diff)
-        targets = validate_diff_paths(diff)
-        res = DiffUtils.apply_diff_to_sandbox(ctx.sandbox, diff)
-        if not res.success:
-            raise ToolError(PATCH_APPLY_FAILED, res.error[:1500])
+        located = False
+        try:
+            targets = validate_diff_paths(diff)
+            res = DiffUtils.apply_diff_to_sandbox(ctx.sandbox, diff)
+            failure = None if res.success else ToolError(PATCH_APPLY_FAILED, res.error[:400])
+        except ToolError as exc:
+            if exc.code != INVALID_ARGUMENT:
+                raise
+            failure = exc
+        if failure is not None:
+            try:
+                targets = apply_loose_patch(ctx, diff)
+                located = True
+            except (PatchFormatError, UnicodeDecodeError) as exc:
+                raise ToolError(failure.code, f"{failure.message}\nLocating the hunks by content failed too: "
+                                              f"{str(exc)[:3000]}\nedit_file needs no patch format.") from None
         for t in targets:
             ctx.note(ctx.files_edited, t)
         ctx.invalidate_index()
-        return {"applied": True, "files": targets}
+        out: Dict[str, Any] = {"applied": True, "files": targets}
+        if located:
+            out["note"] = "The hunks were located by content, not by line number; check git_diff."
+        return out
 
 
 class EditFileInput(BaseModel):
@@ -87,9 +130,20 @@ class EditFile(Tool):
         if "\r\n" in text and "\r\n" not in old:
             old, new = old.replace("\n", "\r\n"), new.replace("\n", "\r\n")
         count = text.count(old)
+        if count == 0:
+            moved, count = replace_block(text, old, new)
+            if moved is not None:
+                sb.write_file(path, moved)
+                ctx.note(ctx.files_edited, path)
+                ctx.invalidate_index()
+                return {"path": path, "replaced": True,
+                        "note": "old_text matched after correcting its indentation, and new_text was moved the same way; "
+                                "check git_diff."}
         if count != 1:
+            hint = "" if count else closest_lines(text, old)
             raise ToolError(INVALID_ARGUMENT if count else NOT_FOUND,
-                            f"old_text occurs {count} times in {path}; it must occur exactly once (include more context).")
+                            f"old_text occurs {count} times in {path}; it must occur exactly once (include more context)."
+                            + (f" The closest lines are:\n{hint}"[:3000] if hint else ""))
         sb.write_file(path, text.replace(old, new, 1))
         ctx.note(ctx.files_edited, path)
         ctx.invalidate_index()

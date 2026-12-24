@@ -12,6 +12,7 @@ from harness.scope_gate import is_test_path
 from repair.tools.base import (
     INVALID_ARGUMENT, NOT_FOUND, REPRO_TEST_PATH, Tool, ToolContext, ToolError, check_readable,
 )
+from repair.tools.edits import numbered
 
 MAX_FILE_BYTES = 1024 * 1024
 MAX_LINES_PER_READ = 400
@@ -50,7 +51,7 @@ class ReadFile(Tool):
         start = min(args.start_line, max(len(lines), 1))
         end = min(args.end_line or start + MAX_LINES_PER_READ - 1, start + MAX_LINES_PER_READ - 1, len(lines))
         ctx.note(ctx.tests_seen if is_test_path(path) or path == REPRO_TEST_PATH else ctx.files_read, path)
-        body = "\n".join(f"{n:>5}  {lines[n - 1]}" for n in range(start, end + 1))
+        body = numbered(lines[start - 1:end], start)
         return {"path": path, "start_line": start, "end_line": end, "total_lines": len(lines), "content": body}
 
 
@@ -110,5 +111,5 @@ class ReadTest(Tool):
             "path": path,
             "tests": _test_names("\n".join(lines)),
             "total_lines": len(lines),
-            "content": "\n".join(f"{n:>5}  {line}" for n, line in enumerate(shown, 1)),
+            "content": numbered(shown, 1),
         }

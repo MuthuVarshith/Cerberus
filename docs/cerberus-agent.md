@@ -60,8 +60,8 @@ allow-list of tool names, applies a timeout, and logs each call.
 | `read_test` | List test files, or read one with its test names | host read |
 | `run_test` | `python -B -m pytest <target>` | **`Sandbox.exec`** — offline Docker container |
 | `git_status` / `git_diff` | Changes against the base commit (reuses `DiffUtils.workspace_changes`) | `Sandbox.exec`, fixed commands |
-| `edit_file` | Replace one unique exact string (or create a file) | host write through `Sandbox.write_bytes` |
-| `apply_patch` | Unified diff via `git apply` (reuses `DiffUtils.apply_diff_to_sandbox`) | `Sandbox.exec` |
+| `edit_file` | Replace one unique exact string (or create a file); a block whose only fault is one shared indentation error is moved into place | host write through `Sandbox.write_bytes` |
+| `apply_patch` | Unified diff via `git apply` (reuses `DiffUtils.apply_diff_to_sandbox`); if git refuses it, hunks are located by content (`repair/tools/edits.py`) | `Sandbox.exec` |
 | `reset_workspace` | Back to the base commit, reproduction test kept (reuses `DiffUtils.rollback`) | `Sandbox.exec` |
 | `submit_patch` | Send the workspace diff to Cerberus | intercepted by the loop |
 

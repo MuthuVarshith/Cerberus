@@ -233,7 +233,8 @@ class RepairAgent:
                                  for k, v in (call.arguments or {}).items()}
                     state.tool_calls.append(ToolCallRecord(
                         iteration=state.current_iteration + 1, tool=call.name, arguments=safe_args, ok=outcome.ok,
-                        error_code=outcome.error_code, duration_seconds=outcome.duration_seconds, output_chars=len(text)))
+                        error_code=outcome.error_code, error_message=outcome.error_message,
+                        duration_seconds=outcome.duration_seconds, output_chars=len(text)))
                     _safe(self.tracer.tool, call.name, safe_args, outcome.ok, outcome.duration_seconds,
                           {"error_code": outcome.error_code, "output_chars": len(text)})
                     _log(state, "tool", tool_name=call.name, tool_duration=outcome.duration_seconds,

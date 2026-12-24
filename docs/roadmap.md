@@ -36,6 +36,9 @@ Whether `find_dependencies`, `repair_history`, retrieval or the graph raise the 
 `agent evaluate` runs with and without it, on the same tasks and model. `find_dependencies` is always offered, so
 experiments from before it was added used a different tool set and are not a like-for-like baseline.
 
+Whether locating edits by content saves model time. It was added because the first five tasks of the run
+`roadmap-gptoss20b-run1` had 20 of 25 `edit_file` and `apply_patch` calls refused; no run has used it yet.
+
 ## Next, once there is evidence
 
 - **Repairing incidents other than crashes.** They are tracked and handed to a person today. Each type needs an outcome

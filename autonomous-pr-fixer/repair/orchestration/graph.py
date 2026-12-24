@@ -160,7 +160,7 @@ class GraphRunner:
         safe_args = {k: (v if not isinstance(v, str) or len(v) <= 200 else f"<{len(v)} chars>")
                      for k, v in (call.arguments or {}).items()}
         st.tool_calls.append(ToolCallRecord(iteration=st.current_iteration + 1, tool=call.name, arguments=safe_args,
-                                            ok=outcome.ok, error_code=outcome.error_code,
+                                            ok=outcome.ok, error_code=outcome.error_code, error_message=outcome.error_message,
                                             duration_seconds=outcome.duration_seconds, output_chars=len(text)))
         _safe(self.agent.tracer.tool, call.name, safe_args, outcome.ok, outcome.duration_seconds,
               {"error_code": outcome.error_code, "output_chars": len(text)})
