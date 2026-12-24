@@ -49,7 +49,8 @@ python main.py agent multi ./change-set.json
     {"id": "api", "repo": "../api", "title": "Negative quantity is accepted", "body": "orders.create(-1) should raise ValueError",
      "reproduction_test": "tests/api_test.py"},
     {"id": "worker", "repo": "../worker", "title": "Negative quantity crashes the worker",
-     "reproduction_test": "tests/worker_test.py", "patch": "worker.diff", "base": "main"}
+     "reproduction_test": "tests/worker_test.py", "patch": "worker.diff", "base": "main",
+     "uses": ["api"]}
   ]
 }
 ```
@@ -59,9 +60,49 @@ writes the patch. The whole manifest is checked before anything runs. Repositori
 a laptop and free-tier rate limits. When the model stops answering or `MAX_EVALUATION_COST` is reached, the remaining
 repairs are skipped and the remaining verifications still run.
 
-The set is admitted (exit code 0) only when every repository is. **This does not show that the patches work together:**
-each gate run uses the other repositories as they are installed today. If one change depends on another, release the
-first, update the dependency, and verify the second against it.
+The set is admitted (exit code 0) only when every repository is, and every joint check below passed. **Without `uses`,
+this does not show that the patches work together:** each gate run uses the other repositories as they are installed
+today.
 
-Results are in `artifacts/multi/<run id>/`: `summary.json` and one `.patch` per admitted task. Pull requests are not
-opened from here.
+### Testing the patches together
+
+Give a task `"uses": ["api"]` when its repository imports the code of the task `api`. Unknown ids and a task that uses
+itself are rejected before anything runs. Two tasks may use each other: the checks start after all gate runs, so
+neither waits for the other. After every task is admitted, each task with `uses` is tested once more:
+
+1. Its sandbox is built as for the gate: base commit, normal installation with network, then no network, then its
+   admitted patch. The suite runs once with the installed versions, so that old failures are not blamed on the pair.
+2. The patched sources of the repositories it uses, and of those that they use, are copied in and put first on
+   `PYTHONPATH`. For a `src/` layout that is the content of `src/`.
+3. The reproduction test and the full suite run again. A recorder inside pytest writes down where each module came from.
+
+| `together.status` | Meaning |
+| --- | --- |
+| `PASSED` | the patched copies were imported, the reproduction test passed, and no test that passed before fails, is skipped or is missing |
+| `FAILED` | the patched copies were imported and tests no longer pass. They are not run again to look for flakiness |
+| `COULD_NOT_RUN` | nothing was shown. The set is not admitted |
+| `NOT_RUN` | some repository was not admitted, so there was no set to test |
+
+A joint check can only withdraw the admission of the set. The gate still decides about each repository, and `admitted`
+on a task and its `.patch` file mean only that.
+
+These cases are `COULD_NOT_RUN`, because a copy of the source would not test what is released:
+
+- Another copy was imported, such as one vendored in the consumer or put first by its tests, or the tests never
+  imported a repository named in `uses`.
+- A top-level package is shared by several distributions or repositories, as namespace packages are.
+- The repository has compiled code (Cython, C, C++, Rust, Fortran).
+- The patch changes packaging files, such as `pyproject.toml` or `requirements.txt`, or code outside the importable
+  packages. The installed metadata, dependencies and entry points stay those of the released version.
+- The test command does not pass `PYTHONPATH` and `PYTEST_ADDOPTS` on to pytest. `tox` and a command that sets
+  `PYTHONPATH` itself are examples.
+
+Python files generated when a package is built, such as a `_version.py`, are missing from the copy, so importing them
+fails and the check does not pass. Only pytest processes are recorded: which copy a test imports in a subprocess of its
+own is not checked. For all of these, release the first change, update the dependency, and verify the second against it.
+
+The joint check has been tested with small fixture repositories in the unsafe local sandbox. It has not yet been run
+in Docker, which is the default.
+
+Results are in `artifacts/multi/<run id>/`: `summary.json` and one `.patch` per admitted task. The `note` in the summary
+names what was and was not tested together. Pull requests are not opened from here.
