@@ -197,3 +197,22 @@ def test_generic_openai_compatible_provider(monkeypatch):
     monkeypatch.setenv("LLM_BASE_URL", "https://api.example.com/v1/")
     m = create_model("openai-compatible", "some-model")
     assert m.base_url == "https://api.example.com/v1" and m.model == "some-model"
+
+
+def test_local_provider_is_free_only_on_this_machine(monkeypatch):
+    from repair.llm.provider import create_model, require_free_model
+
+    monkeypatch.delenv("CERBERUS_FREE_MODELS_ONLY", raising=False)
+    monkeypatch.setenv("LLM_PROVIDER", "local")
+    for name in ("LLM_BASE_URL", "LLM_MODEL", "LLM_FREE_TIER"):
+        monkeypatch.delenv(name, raising=False)
+    cfg = RepairConfig.from_env()
+    require_free_model(cfg.provider, cfg.model)
+    assert (cfg.input_price_per_mtok, cfg.output_price_per_mtok) == (0.0, 0.0)
+    assert create_model("local", cfg.model).base_url == "http://127.0.0.1:11434/v1"
+    with pytest.raises(LLMError, match="billed"):
+        require_free_model("local", "gpt-oss:120b-cloud")   # Ollama forwards these to a hosted service
+    for url in ("https://api.example.com/v1", "http://127.0.0.1.example.com/v1", "http://127.0.0.1@example.com/v1", "http://192.168.1.5/v1"):
+        monkeypatch.setenv("LLM_BASE_URL", url)
+        with pytest.raises(LLMError, match="this machine"):
+            require_free_model("local", "m")

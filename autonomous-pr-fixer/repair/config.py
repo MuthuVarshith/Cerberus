@@ -7,7 +7,8 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 DEFAULT_PROVIDER = "gemini"   # free tier; billed providers are refused by default (repair/llm/provider.py)
-DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "gemini": "gemini-3.8-flash", "openrouter": "qwen/qwen3-coder:free"}
+DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "gemini": "gemini-3.8-flash", "openrouter": "qwen/qwen3-coder:free",
+                  "local": "gpt-oss:20b"}
 DEFAULT_MODEL = DEFAULT_MODELS[DEFAULT_PROVIDER]
 MIN_INTERVAL = {"gemini": 6.0, "openrouter": 4.0}   # free tiers: ~10 and ~20 requests per minute
 
@@ -80,8 +81,9 @@ class RepairConfig(BaseModel):
         provider = _env("LLM_PROVIDER", DEFAULT_PROVIDER).lower()
         model = _env("LLM_MODEL", DEFAULT_MODELS.get(provider, DEFAULT_MODEL))
         free_flag = _env("LLM_FREE_TIER", "true").lower() not in ("0", "false", "no")
-        # Google AI Studio's free tier and OpenRouter ':free' models are not billed.
-        free_gemini = free_flag and (provider == "gemini" or (provider == "openrouter" and model.endswith(":free")))
+        # Google AI Studio's free tier, OpenRouter ':free' models and models on this machine are not billed.
+        unbilled = provider == "local" or (
+            free_flag and (provider == "gemini" or (provider == "openrouter" and model.endswith(":free"))))
 
         def _price(name: str) -> Optional[float]:
             raw = os.environ.get(name, "").strip()
@@ -90,7 +92,7 @@ class RepairConfig(BaseModel):
                     return float(raw)
                 except ValueError:
                     return None
-            return 0.0 if free_gemini else None  # Google AI Studio free tier is not billed
+            return 0.0 if unbilled else None
 
         values = dict(
             provider=provider,

@@ -105,15 +105,30 @@ def estimate_cost(model: str, usage: Usage) -> Optional[float]:
     return round(usage.input_tokens * price[0] / 1e6 + usage.output_tokens * price[1] / 1e6, 6)
 
 
+def local_base_url() -> str:
+    """The model server on this machine (LLM_BASE_URL, default: Ollama's port). Any other host is refused:
+    `local` is accepted as free only because the request does not leave the machine."""
+    import os
+    from urllib.parse import urlsplit
+    url = os.environ.get("LLM_BASE_URL", "").strip() or "http://127.0.0.1:11434/v1"
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or parts.hostname not in ("127.0.0.1", "localhost", "::1"):
+        raise LLMError("LLM_PROVIDER=local needs LLM_BASE_URL to point at this machine, e.g. http://127.0.0.1:11434/v1.")
+    return url
+
+
 def is_free_model(provider: str, model: str) -> bool:
-    """True for models that are not billed: OpenRouter ':free' model ids, and Google AI Studio (gemini)
-    when LLM_FREE_TIER is not switched off. A paid OpenRouter account is never charged for ':free' ids."""
+    """True for models that are not billed: OpenRouter ':free' model ids, Google AI Studio (gemini) when
+    LLM_FREE_TIER is not switched off, and a model server on this machine (local), except Ollama's '-cloud' models,
+    which it forwards to a hosted service. A paid OpenRouter account is never charged for ':free' ids."""
     import os
     provider = provider.lower()
     if provider == "openrouter":
         return model.endswith(":free")
     if provider == "gemini":
         return os.environ.get("LLM_FREE_TIER", "true").strip().lower() not in ("0", "false", "no")
+    if provider == "local":
+        return bool(local_base_url()) and not model.lower().endswith("cloud")
     return False
 
 
@@ -124,7 +139,7 @@ def require_free_model(provider: str, model: str) -> None:
         return
     if not is_free_model(provider, model):
         raise LLMError(f"Refusing billed model {provider}/{model}: Cerberus runs free models only "
-                       "(OpenRouter ids ending in ':free', or the Gemini free tier). "
+                       "(OpenRouter ids ending in ':free', the Gemini free tier, or a local model). "
                        "Set CERBERUS_FREE_MODELS_ONLY=0 to allow paid models.")
 
 
@@ -145,6 +160,11 @@ def create_model(provider: str, model: str, effort: Optional[str] = None, server
         from repair.llm.openai_compat import OPENROUTER_BASE_URL, OpenAICompatChatModel
         return OpenAICompatChatModel(model, OPENROUTER_BASE_URL, "OPENROUTER_API_KEY", min_interval=min_interval,
                                      temperature=temperature, seed=seed)
+    if provider == "local":
+        from repair.llm.openai_compat import OpenAICompatChatModel
+        # No key is needed or sent. One reply can take many minutes on a CPU.
+        return OpenAICompatChatModel(model, local_base_url(), "", api_key="local", timeout=1800.0,
+                                     temperature=temperature, seed=seed)
     if provider == "openai-compatible":
         # Any OpenAI-style chat-completions endpoint (e.g. Groq, Cerebras, Together, Mistral, DeepSeek):
         # LLM_BASE_URL is the API root (".../v1"), the key is read from LLM_API_KEY.
@@ -156,4 +176,4 @@ def create_model(provider: str, model: str, effort: Optional[str] = None, server
         return OpenAICompatChatModel(model, base_url, "LLM_API_KEY", min_interval=min_interval,
                                      temperature=temperature, seed=seed)
     raise LLMError(f"Unsupported LLM_PROVIDER '{provider}'. "
-                   "Supported: anthropic, gemini, openrouter, openai-compatible.")
+                   "Supported: anthropic, gemini, openrouter, local, openai-compatible.")

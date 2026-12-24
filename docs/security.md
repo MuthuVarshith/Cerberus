@@ -71,7 +71,8 @@ non-existent tools 5 times: `shell` 4 times (including `ls -la && find ...` and
 - Keys come only from the environment or a git-ignored `.env` (loaded by `main.py agent`, never
   overriding existing variables). `.env.example` holds no values.
 - Provider keys are sent only in the `Authorization` header, never in URLs or argv; the generic
-  `openai-compatible` provider requires an `https://` base URL.
+  `openai-compatible` provider requires an `https://` base URL. The `local` provider sends no real key and
+  refuses any base URL that is not this machine.
 - Keys are never passed to the sandbox, written to `agent_run.json` / `agent.log`, or sent to Langfuse.
   Langfuse receives no prompts, completions, file contents or test output; everything sent passes
   `redact` (secret-named keys, Anthropic/OpenAI/GitHub/Slack/AWS/JWT/PEM token formats, literal values

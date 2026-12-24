@@ -197,7 +197,8 @@ Environment variables (see [`autonomous-pr-fixer/.env.example`](../autonomous-pr
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `LLM_PROVIDER` | `gemini` | `gemini` (Google AI Studio free tier), `anthropic`, `openrouter` or `openai-compatible` |
+| `LLM_PROVIDER` | `gemini` | `gemini` (Google AI Studio free tier), `local` (a model server on this machine, no key), `anthropic`, `openrouter` or `openai-compatible` |
+| `LLM_BASE_URL` | `http://127.0.0.1:11434/v1` for `local` | API root; `local` refuses any other host, `openai-compatible` needs `https://` |
 | `CERBERUS_FREE_MODELS_ONLY` | `1` | billed models are refused unless this is `0` |
 | `LLM_MODEL` | `gemini-3.8-flash` | model id; default depends on the provider |
 | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | unset | Google AI Studio key, sent only in the Authorization header |
