@@ -246,7 +246,8 @@ def test_without_a_crash_a_maintainer_says_what_the_code_should_do(setup):
     run = app.store.latest_issue_run("acme/rates", 41)
     assert (run["status"], run["pr_url"]) == ("admitted", None)
     (prompt,) = prompts
-    assert "Expected: percent(5, 0) should return 0.0" in prompt and "whole=0 rows" in prompt and "## calc/rates.py" in prompt
+    assert "Expected: percent(5, 0) should return 0.0" in prompt and "The code this names: calc/rates.py" in prompt
+    assert "whole=0 rows" in prompt and "## calc/rates.py" in prompt
     assert "jo@example.com" not in prompt
     report = gh.comments[-1][1]
     assert "A model wrote the reproduction test" in report and "def test_" in report and "/cerberus approve" in report

@@ -54,3 +54,21 @@ def test_localization_on_three_scenarios():
         )
         assert len(res3.candidates) > 0
         assert "billing/discounts.py" in res3.top_3_files
+
+
+@pytest.mark.parametrize("backwards", [False, True])
+def test_a_tie_does_not_depend_on_the_order_the_disk_lists_files(monkeypatch, backwards):
+    real = os.walk
+
+    def walk(top, *args, **kwargs):
+        for root, dirs, files in real(top, *args, **kwargs):
+            dirs.sort(reverse=backwards)
+            yield root, dirs, sorted(files, reverse=backwards)
+
+    with Sandbox() as sb:
+        for name in ("rates", "fmt"):
+            sb.write_file(f"calc/{name}.py", f"def f_{name}(v):\n    return v\n")
+        sb.write_file("shop/cart.py", "def f_cart(v):\n    return v\n")
+        monkeypatch.setattr(os, "walk", walk)
+        found = LocalizationAgent(sb).localize("wrong result", "it should return zero")
+    assert found.top_3_files == ["calc/fmt.py", "calc/rates.py", "shop/cart.py"]

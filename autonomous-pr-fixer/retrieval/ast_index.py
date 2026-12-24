@@ -77,13 +77,14 @@ class ASTIndexer:
         self.test_to_source_map.clear()
 
         for root, dirs, files in os.walk(self.workspace_dir):
+            # Sorted: the gate breaks ties by this order, and a disk may list files in any.
             dirs[:] = [
                 d
-                for d in dirs
+                for d in sorted(dirs)
                 if not d.startswith(".")
                 and d not in ("__pycache__", "venv", "env", "node_modules", ".git")
             ]
-            for file in files:
+            for file in sorted(files):
                 if not file.endswith(".py"):
                     continue
                 full_path = os.path.join(root, file)

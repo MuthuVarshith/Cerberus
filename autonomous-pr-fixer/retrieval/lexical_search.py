@@ -46,13 +46,14 @@ class LexicalSearch:
         pattern = re.compile(rf"\b{literal}\b" if whole_word else literal, flags_re)
 
         for root, dirs, files in os.walk(self.workspace_dir):
+            # Sorted: the gate breaks ties by this order, and a disk may list files in any.
             dirs[:] = [
                 d
-                for d in dirs
+                for d in sorted(dirs)
                 if not d.startswith(".")
                 and d not in ("__pycache__", "venv", "env", "node_modules", ".git")
             ]
-            for file in files:
+            for file in sorted(files):
                 if not file.endswith(file_extension):
                     continue
                 full_path = os.path.join(root, file)
