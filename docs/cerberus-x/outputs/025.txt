@@ -1,0 +1,73 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.13kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.11-slim
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/6] FROM docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+#4 resolve docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 0.0s done
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 182.09kB done
+#5 DONE 0.0s
+
+#6 [2/6] COPY ccr-ca.crt /tmp/ccr-ca.crt
+#6 DONE 0.0s
+
+#7 [3/6] RUN sed -i 's#http://deb.debian.org#https://deb.debian.org#g' /etc/apt/sources.list.d/debian.sources     && apt-get -o Acquire::https::CAInfo=/tmp/ccr-ca.crt -o Acquire::https::Proxy=http://127.0.0.1:41385 update     && apt-get -o Acquire::https::CAInfo=/tmp/ccr-ca.crt -o Acquire::https::Proxy=http://127.0.0.1:41385 install -y --no-install-recommends git coreutils     && rm -rf /var/lib/apt/lists/*
+#7 0.231 Ign:1 https://deb.debian.org/debian trixie InRelease
+#7 0.257 Ign:2 https://deb.debian.org/debian trixie-updates InRelease
+#7 0.281 Ign:3 https://deb.debian.org/debian-security trixie-security InRelease
+#7 1.581 Ign:3 https://deb.debian.org/debian-security trixie-security InRelease
+#7 1.855 Ign:2 https://deb.debian.org/debian trixie-updates InRelease
+#7 2.128 Ign:1 https://deb.debian.org/debian trixie InRelease
+#7 4.413 Ign:1 https://deb.debian.org/debian trixie InRelease
+#7 4.690 Ign:2 https://deb.debian.org/debian trixie-updates InRelease
+#7 4.967 Ign:3 https://deb.debian.org/debian-security trixie-security InRelease
+#7 9.242 Err:3 https://deb.debian.org/debian-security trixie-security InRelease
+#7 9.242   Invalid response from proxy: HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)  Content-Type: text/plain; charset=utf-8  X-Content-Type-Options: nosniff  Content-Length: 72  Connection: close     [IP: 127.0.0.1 41385]
+#7 9.524 Err:2 https://deb.debian.org/debian trixie-updates InRelease
+#7 9.524   Invalid response from proxy: HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)  Content-Type: text/plain; charset=utf-8  X-Content-Type-Options: nosniff  Content-Length: 72  Connection: close     [IP: 127.0.0.1 41385]
+#7 9.797 Err:1 https://deb.debian.org/debian trixie InRelease
+#7 9.797   Invalid response from proxy: HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)  Content-Type: text/plain; charset=utf-8  X-Content-Type-Options: nosniff  Content-Length: 72  Connection: close     [IP: 127.0.0.1 41385]
+#7 9.801 Reading package lists...
+#7 9.809 W: Failed to fetch https://deb.debian.org/debian/dists/trixie/InRelease  Invalid response from proxy: HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)  Content-Type: text/plain; charset=utf-8  X-Content-Type-Options: nosniff  Content-Length: 72  Connection: close     [IP: 127.0.0.1 41385]
+#7 9.809 W: Failed to fetch https://deb.debian.org/debian/dists/trixie-updates/InRelease  Invalid response from proxy: HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)  Content-Type: text/plain; charset=utf-8  X-Content-Type-Options: nosniff  Content-Length: 72  Connection: close     [IP: 127.0.0.1 41385]
+#7 9.809 W: Failed to fetch https://deb.debian.org/debian-security/dists/trixie-security/InRelease  Invalid response from proxy: HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)  Content-Type: text/plain; charset=utf-8  X-Content-Type-Options: nosniff  Content-Length: 72  Connection: close     [IP: 127.0.0.1 41385]
+#7 9.809 W: Some index files failed to download. They have been ignored, or old ones used instead.
+#7 9.818 Reading package lists...
+#7 9.825 Building dependency tree...
+#7 9.826 Reading state information...
+#7 9.827 E: Unable to locate package git
+#7 ERROR: process "/bin/sh -c sed -i 's#http://deb.debian.org#https://deb.debian.org#g' /etc/apt/sources.list.d/debian.sources     && apt-get -o Acquire::https::CAInfo=/tmp/ccr-ca.crt -o Acquire::https::Proxy=$https_proxy update     && apt-get -o Acquire::https::CAInfo=/tmp/ccr-ca.crt -o Acquire::https::Proxy=$https_proxy install -y --no-install-recommends git coreutils     && rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 100
+------
+ > [3/6] RUN sed -i 's#http://deb.debian.org#https://deb.debian.org#g' /etc/apt/sources.list.d/debian.sources     && apt-get -o Acquire::https::CAInfo=/tmp/ccr-ca.crt -o Acquire::https::Proxy=http://127.0.0.1:41385 update     && apt-get -o Acquire::https::CAInfo=/tmp/ccr-ca.crt -o Acquire::https::Proxy=http://127.0.0.1:41385 install -y --no-install-recommends git coreutils     && rm -rf /var/lib/apt/lists/*:
+9.797   Invalid response from proxy: HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)  Content-Type: text/plain; charset=utf-8  X-Content-Type-Options: nosniff  Content-Length: 72  Connection: close     [IP: 127.0.0.1 41385]
+9.801 Reading package lists...
+9.809 W: Failed to fetch https://deb.debian.org/debian/dists/trixie/InRelease  Invalid response from proxy: HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)  Content-Type: text/plain; charset=utf-8  X-Content-Type-Options: nosniff  Content-Length: 72  Connection: close     [IP: 127.0.0.1 41385]
+9.809 W: Failed to fetch https://deb.debian.org/debian/dists/trixie-updates/InRelease  Invalid response from proxy: HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)  Content-Type: text/plain; charset=utf-8  X-Content-Type-Options: nosniff  Content-Length: 72  Connection: close     [IP: 127.0.0.1 41385]
+9.809 W: Failed to fetch https://deb.debian.org/debian-security/dists/trixie-security/InRelease  Invalid response from proxy: HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)  Content-Type: text/plain; charset=utf-8  X-Content-Type-Options: nosniff  Content-Length: 72  Connection: close     [IP: 127.0.0.1 41385]
+9.809 W: Some index files failed to download. They have been ignored, or old ones used instead.
+9.818 Reading package lists...
+9.825 Building dependency tree...
+9.826 Reading state information...
+9.827 E: Unable to locate package git
+------
+Dockerfile:8
+--------------------
+   7 |     ARG https_proxy
+   8 | >>> RUN sed -i 's#http://deb.debian.org#https://deb.debian.org#g' /etc/apt/sources.list.d/debian.sources \
+   9 | >>>     && apt-get -o Acquire::https::CAInfo=/tmp/ccr-ca.crt -o Acquire::https::Proxy=$https_proxy update \
+  10 | >>>     && apt-get -o Acquire::https::CAInfo=/tmp/ccr-ca.crt -o Acquire::https::Proxy=$https_proxy install -y --no-install-recommends git coreutils \
+  11 | >>>     && rm -rf /var/lib/apt/lists/*
+  12 |     RUN PIP_CERT=/tmp/ccr-ca.crt pip install --no-cache-dir "pytest>=8,<9" && rm /tmp/ccr-ca.crt
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c sed -i 's#http://deb.debian.org#https://deb.debian.org#g' /etc/apt/sources.list.d/debian.sources     && apt-get -o Acquire::https::CAInfo=/tmp/ccr-ca.crt -o Acquire::https::Proxy=$https_proxy update     && apt-get -o Acquire::https::CAInfo=/tmp/ccr-ca.crt -o Acquire::https::Proxy=$https_proxy install -y --no-install-recommends git coreutils     && rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 100

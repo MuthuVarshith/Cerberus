@@ -1,0 +1,42 @@
+053e381 Keep shell scripts and Terraform files LF (boot script must not get CRLF on Windows checkouts)
+3e96506 AWS deployment as code (Terraform: EC2 + Docker, SSM secrets, least-privilege IAM, GitHub-only ingress, Session Manager); OIDC deploy workflow; docs and README
+0ef1c0c Final notes and plan changes from the merge
+fed7302 Live-runs guide and results so far (agent B)
+1991927 Merge branch 'agent-f/docs-ci' into upgrade/final
+59c2640 Merge branch 'upgrade/phase-4-swebench' into upgrade/final
+a1521bc Merge branch 'upgrade/phase-4-github' into upgrade/final
+0fdbedc Merge branch 'upgrade/phase-3-langgraph' into upgrade/final
+a64f308 Merge branch 'upgrade/phase-2' into upgrade/final
+6b62ad3 SWE-bench: pin scoring to swebench 4.1.0 flags; document measured validation and dry runs
+0526c62 score: match swebench 5.0.2 run_evaluation flags
+94bf646 Gold-patch validation results for 5 subset instances
+0660e53 SWE-bench harness: raise per-command sandbox timeout (gate saw empty diffs on large repos); first validation results
+1080815 docs: Phase 3 LangGraph orchestration (graph, state, routing, gate authority, budgets, resume)
+13c00b3 docs: how to run the SWE-bench Verified harness
+f3b2122 Fixed 25-instance SWE-bench Verified subset with SHA-256 manifest; LF-safe test_patch apply
+c4e2b8b CLI: --orchestrator on run/evaluate/demo, --review, and 'agent resume RUN_ID [--decision]'
+9fa8fd9 Phase 4a docs and cerberus-fix issue template
+21376ec runner: dispatch on config.orchestrator (loop default, langgraph), resume/review options
+fae5a84 orchestration: LangGraph repair graph (nodes, gate-only admission, budgets, SQLite checkpoints, review interrupt, dry-run PR)
+bac8eda Route cerberus-fix label and /cerberus fix|approve|reject; per-user cooldown; no fork auto-runs
+60a101e README: 2.0 architecture diagram, features, measured results with sources, setup and run commands
+e9a1fac SWE-bench Verified e2e harness: task builder, reproduction-test extraction, validate/run/score
+53defda Issue repair service: fix run, approve to draft PR, reject
+e2245c0 requirements.txt: mirror pyproject direct deps (retrieval, langgraph)
+4fa8098 CI on Python 3.11/3.12 with ruff, mypy, import smoke test; pyproject manifest with extras; requirements.lock from installed env
+dced561 Tracer: additive node span (Noop/Recording/Langfuse); Langfuse children nest under the open node
+1ac4b92 orchestration: typed graph state, GraphRepairState record, versioned node prompts
+8702610 Issue repair report: comment, Check Run output and PR body
+a49ebb8 RepairConfig: orchestrator, review and checkpoint_db fields (ORCHESTRATOR, HUMAN_REVIEW, GRAPH_CHECKPOINT_DB)
+e80ccd7 Subprocess runner for issue repairs via the frozen repair interface
+b5b00c6 Phase 2 report: subset ablation, significance, decisions (reranker dropped, hybrid kept, bm25 recommended for the agent tool); jina-code warm-up started
+e6cf90a docs/security.md: threat model, sandbox, tool policy, secrets, GitHub App controls
+72b69ba Issue runs: run store table, client calls, command parsing and reproduction-test contract
+df7daf8 Phase 2: hybrid + rerank (bge-small, jina-reranker-v1-turbo-en) results on the 40-instance subset
+8897f8a agent_ablation: a repeat may span several experiment folders joined with +
+b84f53f plan-changes: record usage-limit interruption and resume
+25cf8a3 Freeze repair interface v1.0 (run_repair -> RepairResult); plan-changes log
+c341c2f Phase 2: subset re-scoring script; vector and hybrid (bge-small) results on the 40-instance subset
+0cf0e0b Generic openai-compatible provider (LLM_BASE_URL + LLM_API_KEY, https only)
+107
+77

@@ -1,0 +1,5 @@
+x86_64
+/dev/vda        252G   13G   57G  19% /
+resource module ok
+curl: (56) CONNECT tunnel failed, response 403
+hf_api_http=000

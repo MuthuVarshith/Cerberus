@@ -1,0 +1,17 @@
+Python 3.13.18
+/usr/local/bin/python3
+/usr/bin/python3.11
+/usr/bin/python3.12
+Docker version 29.9.3, build 5457199
+Client: Docker Engine - Community
+ Version:    29.9.3
+ Context:    default
+ Debug Mode: false
+ Plugins:
+4
+               total        used        free      shared  buff/cache   available
+Mem:              15           0          14           0           0          15
+Swap:              0           0           0
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda        252G  8.9G   60G  13% /
+/dev/vda        252G  8.9G   60G  13% /

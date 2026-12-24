@@ -1,0 +1,18 @@
+3.11-slim: Pulling from library/python
+7cb68d39cd28: Pulling fs layer
+40748add9f4f: Pulling fs layer
+03bf319e97a9: Pulling fs layer
+ac4f3e55c849: Pulling fs layer
+f6984b1a9430: Download complete
+e4c916ade7df: Download complete
+7cb68d39cd28: Download complete
+ac4f3e55c849: Download complete
+03bf319e97a9: Download complete
+40748add9f4f: Download complete
+40748add9f4f: Pull complete
+ac4f3e55c849: Pull complete
+7cb68d39cd28: Pull complete
+03bf319e97a9: Pull complete
+Digest: sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+Status: Downloaded newer image for python:3.11-slim
+docker.io/library/python:3.11-slim

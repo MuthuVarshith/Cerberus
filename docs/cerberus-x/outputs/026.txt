@@ -1,0 +1,20 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 672B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.11
+#2 ERROR: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/python/manifests/3.11: 429 Too Many Requests
+------
+ > [internal] load metadata for docker.io/library/python:3.11:
+------
+Dockerfile:5
+--------------------
+   3 |     # python:3.11-slim + apt-get install git coreutils, use the official python:3.11 image,
+   4 |     # which already contains git and coreutils. Everything else is identical.
+   5 | >>> FROM python:3.11
+   6 |     RUN pip install --no-cache-dir "pytest>=8,<9"
+   7 |     RUN git config --system --add safe.directory '*' \
+--------------------
+ERROR: failed to build: failed to solve: python:3.11: failed to resolve source metadata for docker.io/library/python:3.11: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/python/manifests/3.11: 429 Too Many Requests

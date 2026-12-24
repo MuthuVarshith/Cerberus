@@ -1,0 +1,38 @@
+total 148
+drwxr-xr-x  9 root root  4096 Dec 14 12:41 .
+drwxr-xr-x  3 root root  4096 Dec 14 12:41 ..
+drwxr-xr-x  8 root root  4096 Dec 14 12:41 .git
+-rw-r--r--  1 root root   181 Dec 14 12:41 .gitattributes
+drwxr-xr-x  4 root root  4096 Dec 14 12:41 .github
+-rw-r--r--  1 root root   879 Dec 14 12:41 .gitignore
+-rw-r--r--  1 root root 26500 Dec 14 12:41 CERBERUS_PROGRESS.md
+-rw-r--r--  1 root root    34 Dec 14 12:41 CONTRIBUTORS.md
+-rw-r--r--  1 root root  9484 Dec 14 12:41 DEMO.md
+-rw-r--r--  1 root root 11007 Dec 14 12:41 INTERVIEW.md
+-rw-r--r--  1 root root  1071 Dec 14 12:41 LICENSE
+-rw-r--r--  1 root root  5525 Dec 14 12:41 PORTFOLIO.md
+-rw-r--r--  1 root root 36241 Dec 14 12:41 README.md
+drwxr-xr-x 12 root root  4096 Dec 14 12:41 autonomous-pr-fixer
+drwxr-xr-x  3 root root  4096 Dec 14 12:41 deploy
+drwxr-xr-x  4 root root  4096 Dec 14 12:41 docs
+drwxr-xr-x  2 root root  4096 Dec 14 12:41 site
+drwxr-xr-x  3 root root  4096 Dec 14 12:41 tools
+README.md
+agents
+benchmark
+evaluation
+examples
+github
+harness
+main.py
+mypy.ini
+pyproject.toml
+pytest.ini
+repair
+requirements.lock
+requirements.txt
+retrieval
+ruff.toml
+sandbox
+tests
+201
