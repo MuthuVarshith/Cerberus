@@ -101,8 +101,8 @@ Python files generated when a package is built, such as a `_version.py`, are mis
 fails and the check does not pass. Only pytest processes are recorded: which copy a test imports in a subprocess of its
 own is not checked. For all of these, release the first change, update the dependency, and verify the second against it.
 
-The joint check has been tested with small fixture repositories in the unsafe local sandbox. It has not yet been run
-in Docker, which is the default.
+The joint check has been tested with small fixture repositories only, in the unsafe local sandbox and in Docker
+(`tests/test_docker_integration.py`), not yet with real projects.
 
 Results are in `artifacts/multi/<run id>/`: `summary.json` and one `.patch` per admitted task. The `note` in the summary
 names what was and was not tested together. Pull requests are not opened from here.

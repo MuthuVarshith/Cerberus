@@ -243,3 +243,21 @@ def test_demo_pipeline_admits_and_refuses_inside_docker(tmp_path, monkeypatch, _
     refused = _run_record(_isolated_run_artifacts, "docker_refuse")
     assert refused["final_state"] == "REFUSED"
     assert refused["refusal"]["code"] == "REGRESSION"
+
+
+@pytest.mark.parametrize("breaks", [False, True])
+def test_admitted_patches_are_tested_together_inside_docker(tmp_path, breaks):
+    from repair.multi import run_multi
+    from tests import repair_fixtures as fx
+    from tests import test_multi_together as pair
+
+    # The released copy has to be inside the repository here: the container does not see the host.
+    pair._pair(tmp_path, worker=pair.WORKER_FRAGILE if breaks else pair.WORKER_GOOD,
+               installed="import os\nsys.path.append(os.path.abspath('released'))",
+               worker_extra={"released/api/__init__.py": "", "released/api/core.py": pair.API})
+    s = run_multi(pair._load(tmp_path, pair.API_TASK, pair.WORKER_TASK), fx.config(isolation="docker"), str(tmp_path / "o"),
+                  printer=lambda _line: None)
+    joint = s["tasks"][1]["together"]
+    assert s["admitted"] == 2, s
+    assert joint["status"] == ("FAILED" if breaks else "PASSED"), joint
+    assert joint["imported"] == {"api": ["api", "api.core"]} and s["set_admitted"] is not breaks

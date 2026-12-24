@@ -19,7 +19,7 @@ its tests exist. It does not mean a measured improvement: numbers appear only wh
 | 4 | Monitoring | built | `GET /ready`, `GET /metrics`; [setup](integrations.md#monitoring) |
 | 5 | Slack, Jira, MCP | built, off until configured | [integrations](integrations.md) |
 | 6 | AI SRE incident commander | built: alerts, triage, issues, repair of Python crashes, reports | `POST /alerts`, `agent incidents`; [guide](incident-commander.md) |
-| 7 | Multi-repository operations | built for independent patches | `agent multi`; [notes](incidents-and-multi-repo.md) |
+| 7 | Multi-repository operations | built: each repository alone, and together where the manifest says `uses` | `agent multi`; [notes](incidents-and-multi-repo.md) |
 
 ## Waiting for a measurement
 
@@ -38,7 +38,7 @@ experiments from before it was added used a different tool set and are not a lik
 
 ## Next, once there is evidence
 
-- **Repairing incidents other than crashes.** They are tracked and handed to a person today. Each type needs an outcome that can be checked, as RED/GREEN/REGRESSION does for
-  crashes.
-- **Verifying patches together.** The multi-repository run judges each repository alone. Testing a consumer against a
-  provider's unreleased patch needs that patch installed in the consumer's sandbox.
+- **Repairing incidents other than crashes.** They are tracked and handed to a person today. Each type needs an outcome
+  that can be checked, as RED/GREEN/REGRESSION does for crashes.
+- **Testing patches together for compiled or namespace packages.** The joint check copies Python source, so these are
+  reported as `COULD_NOT_RUN`.
