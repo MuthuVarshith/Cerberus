@@ -1,0 +1,388 @@
+{
+  "language": "javascript",
+  "code": "38c2897",
+  "admitted": 13,
+  "total": 29,
+  "cases": [
+    {
+      "project": "commander.js",
+      "commit": "130cf3a9d0dab501f295674166994b41982546a7",
+      "title": "fix: increment inspector port for --inspect-wait (#2630)",
+      "source": [
+        "lib/command.js"
+      ],
+      "test": "tests/incrementNodeInspectorPort.test.cjs",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 75
+    },
+    {
+      "project": "commander.js",
+      "commit": "1536d5bb9da38d1d94926aedfa31c8ece1f7dce5",
+      "title": "Fix option source masking when source is unknown (aka undefined) (#2653)",
+      "source": [
+        "lib/command.js"
+      ],
+      "test": "tests/options.optsWithGlobals.test.js",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 74
+    },
+    {
+      "project": "commander.js",
+      "commit": "6320660fcbced18d458eac165f992440d45a1ae2",
+      "title": "fix: increment inspector port for IPv6 hosts (#2636)",
+      "source": [
+        "lib/command.js"
+      ],
+      "test": "tests/incrementNodeInspectorPort.test.cjs",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 76
+    },
+    {
+      "project": "commander.js",
+      "commit": "a6bcd2ec188dd684c11076ea74747b46eb32f44c",
+      "title": "fix: accept uppercase E exponent in negative number args (#2544)",
+      "source": [
+        "lib/command.js"
+      ],
+      "test": "tests/negatives.test.js",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 75
+    },
+    {
+      "project": "date-fns",
+      "commit": "e41939058e1f49adc172bc04d7a9bec45546445a",
+      "title": "Fix ESLint",
+      "source": [
+        "docs/config.js",
+        "eslint.config.mjs"
+      ],
+      "test": "src/format/test.ts",
+      "decision": "REFUSED",
+      "refusal_code": "RED_INVALID_TEST",
+      "message": "RED gate not satisfied: no tests were collected from the reproduction test.",
+      "seconds": 101
+    },
+    {
+      "project": "dayjs",
+      "commit": "269a7a9cf3649b7a4b328e771173701764a8480d",
+      "title": "fix: added usage warnings for diff + updated unit tests (#2948)",
+      "source": [
+        "src/plugin/devHelper/index.js"
+      ],
+      "test": "test/plugin/devHelper.test.js",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 66
+    },
+    {
+      "project": "dayjs",
+      "commit": "99691c5f3bd1371d3b763d5f9dfaed9a1945a477",
+      "title": "fix: update updateLocale plugin to merge nested object properties instead of replacing (#3012)",
+      "source": [
+        "src/plugin/updateLocale/index.js"
+      ],
+      "test": "test/plugin/updateLocale.test.js",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 96
+    },
+    {
+      "project": "dayjs",
+      "commit": "dad46e6fe5198d77d87ed3b121937f77adaee0a6",
+      "title": "fix(plugin): timezone plugin prevent RangeError for invalid Day.js values (#3180)",
+      "source": [
+        "src/plugin/timezone/index.js"
+      ],
+      "test": "test/plugin/timezone.test.js",
+      "decision": "REFUSED",
+      "refusal_code": "GREEN_NOT_REACHED",
+      "message": "No candidate patch made the reproduction test pass after 1 attempt(s). Last attempt: FAIL: AssertionError.",
+      "seconds": 95
+    },
+    {
+      "project": "dayjs",
+      "commit": "e27ee8021a512b5770ffe683e010830bb9b6fb6d",
+      "title": "fix(plugin): timezone compute instance .tz() offset without host DST (#3174)",
+      "source": [
+        "src/plugin/timezone/index.js"
+      ],
+      "test": "test/plugin/timezone.test.js",
+      "decision": "REFUSED",
+      "refusal_code": "GREEN_NOT_REACHED",
+      "message": "No candidate patch made the reproduction test pass after 1 attempt(s). Last attempt: FAIL: AssertionError.",
+      "seconds": 95
+    },
+    {
+      "project": "express",
+      "commit": "18e5985b8a9d5e8423db0a9121f22bdaecd5b120",
+      "title": "fix(res.send): add Content-Length header only if Transfer-Encoding is not present (#4893)",
+      "source": [
+        "lib/response.js"
+      ],
+      "test": "test/res.send.js",
+      "decision": "REFUSED",
+      "refusal_code": "RED_WRONG_REASON",
+      "message": "RED gate not satisfied: test/cerberus-reproduce.js::res > when Transfer-Encoding header is present > should not add Content-Length header if Transfer-Encoding header is equal to chunked failed with Error raised outside repository code, which is neither an assertion nor an exception named in the issue.",
+      "seconds": 29
+    },
+    {
+      "project": "express",
+      "commit": "246f6f5aeebad1b9d6a0ea08cd96d3fe19f8f23c",
+      "title": "fix: Remove `utils-merge` dependency - use spread syntax instead (#6091)",
+      "source": [
+        "lib/application.js",
+        "lib/response.js"
+      ],
+      "test": "test/res.cookie.js",
+      "decision": "REFUSED",
+      "refusal_code": "RED_UNRELATED_TEST",
+      "message": "Reproduction test rejected: the test does not reference any repository symbol named in the issue (merge, utils).",
+      "seconds": 26
+    },
+    {
+      "project": "express",
+      "commit": "6cd404eb28ff861180f435b3015f8d0c8c0b44d4",
+      "title": "fix: enhance req.acceptsCharsets method (#6088)",
+      "source": [
+        "lib/request.js"
+      ],
+      "test": "test/req.acceptsCharsets.js",
+      "decision": "REFUSED",
+      "refusal_code": "RED_NOT_FAILING",
+      "message": "RED gate not satisfied: the reproduction test passed on the unpatched code, so it does not reproduce the bug.",
+      "seconds": 31
+    },
+    {
+      "project": "express",
+      "commit": "9a34acf03cb818ff3f8bc40e44176e277a25cbb9",
+      "title": "fix(res.send): preserve ETag generation with Transfer-Encoding (#7459)",
+      "source": [
+        "lib/response.js"
+      ],
+      "test": "test/res.send.js",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 46
+    },
+    {
+      "project": "koa",
+      "commit": "65121a71a280100e55fa5b33b8f6d34603d84575",
+      "title": "fix: return undefined for invalid Content-Length in request.length (#2111)",
+      "source": [
+        "lib/request.js"
+      ],
+      "test": "tests/unit/request/length.test.js",
+      "decision": "REFUSED",
+      "refusal_code": "REGRESSION",
+      "message": "The patch introduced regressions: tests/unit/request/length.test.js::ctx.length > should handle floating-point-like strings (truncate decimal)",
+      "seconds": 96
+    },
+    {
+      "project": "koa",
+      "commit": "87a110705c2e108d30cc87bb8e4468eb34904e45",
+      "title": "fix: handle HTTP/2 streams in response.writable and HEAD errors (#2107) (#2126)",
+      "source": [
+        "lib/response.js"
+      ],
+      "test": "tests/unit/application/respond.test.js",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 75
+    },
+    {
+      "project": "koa",
+      "commit": "bdd436936346b3e078bbb1dd250896a57559fd43",
+      "title": "fix: report errors from stream bodies that respond() does not pipe (#2093)",
+      "source": [
+        "lib/application.js"
+      ],
+      "test": "tests/unit/application/respond.test.js",
+      "decision": "REFUSED",
+      "refusal_code": "RED_WRONG_REASON",
+      "message": "RED gate not satisfied: tests/unit/application/cerberus-reproduce.test.js::app.respond > when .body is a Stream > should report stream errors for HEAD, where the stream is not piped failed with Error raised outside repository code, which is neither an assertion nor an exception named in the issue.",
+      "seconds": 16
+    },
+    {
+      "project": "koa",
+      "commit": "f4115954fdf4214d21ed71a651536677a5505e41",
+      "title": "fix(request): remove the delimiter when clearing an empty query (#2122)",
+      "source": [
+        "lib/request.js"
+      ],
+      "test": "tests/unit/request/querystring.test.js",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 72
+    },
+    {
+      "project": "pinia",
+      "commit": "19821839c792d788b483cf7f41bb98190a51c402",
+      "title": "fix(hmr): handle properties that change kind (#3203)",
+      "source": [
+        "packages/pinia/src/store.ts"
+      ],
+      "test": "packages/pinia/__tests__/hmr.spec.ts",
+      "decision": "REFUSED",
+      "refusal_code": "RED_WRONG_REASON",
+      "message": "RED gate not satisfied: packages/pinia/__tests__/cerberus-reproduce.spec.ts::HMR > Setup store > getters > handles a getter that becomes an action or state failed with TypeError raised outside repository code, which is neither an assertion nor an exception named in the issue.",
+      "seconds": 36
+    },
+    {
+      "project": "pinia",
+      "commit": "3369b968d47b5d52a47de5d39ba9d6a0e79f6a80",
+      "title": "fix(types): only expose selected actions in mapActions (#3209)",
+      "source": [
+        "packages/pinia/src/mapHelpers.ts",
+        "packages/pinia/test-dts/mapHelpers.test-d.ts"
+      ],
+      "test": "packages/pinia/__tests__/mapHelpers.spec.ts",
+      "decision": "REFUSED",
+      "refusal_code": "RED_NOT_FAILING",
+      "message": "RED gate not satisfied: the reproduction test passed on the unpatched code, so it does not reproduce the bug.",
+      "seconds": 37
+    },
+    {
+      "project": "pinia",
+      "commit": "cc4f2bc9b0936421e7c7e330c0b34ef5fe4a590d",
+      "title": "fix(devtools): prevent prototype pollution on import (#3207)",
+      "source": [
+        "packages/pinia/src/devtools/actions.ts"
+      ],
+      "test": "packages/pinia/__tests__/devtools.actions.spec.ts",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 87
+    },
+    {
+      "project": "pinia",
+      "commit": "f6cd52d353d69f8dfe7df3dd4cbb96d5782c4ca1",
+      "title": "fix(store): truncate reactive arrays on setup store hydration (#3179)",
+      "source": [
+        "packages/pinia/src/store.ts"
+      ],
+      "test": "packages/pinia/__tests__/state.spec.ts",
+      "decision": "REFUSED",
+      "refusal_code": "GREEN_NOT_REACHED",
+      "message": "No candidate patch made the reproduction test pass after 1 attempt(s). Last attempt: FAIL: AssertionError.",
+      "seconds": 63
+    },
+    {
+      "project": "zod",
+      "commit": "80ebcbb5ca662712a500bfbe111cf3ef17fc8ff9",
+      "title": "fix(v4): copy a constant .catch() value on every failed parse (#6849)",
+      "source": [
+        "packages/zod/src/v4/core/util.ts"
+      ],
+      "test": "packages/zod/src/v4/classic/tests/catch.test.ts",
+      "decision": "ERROR",
+      "refusal_code": null,
+      "message": "Dependency installation failed: WARN\u2009 The \"workspaces\" field in package.json is not supported by pnpm. Create a \"pnpm-workspace.yaml\" file instead.\n\u2009ERROR\u2009 This project is configured to use nub\nFor help, run: pnpm help install",
+      "seconds": 6
+    },
+    {
+      "project": "zod",
+      "commit": "a17d6403eff8d4ed455db63636842ef9e541f4e7",
+      "title": "fix(v4): remove the 100-issue cap on replayed issues (#6810)",
+      "source": [
+        "packages/zod/src/v4/core/memoizer.ts"
+      ],
+      "test": "packages/zod/src/v4/classic/tests/cyclic-data.test.ts",
+      "decision": "ERROR",
+      "refusal_code": null,
+      "message": "Dependency installation failed: WARN\u2009 The \"workspaces\" field in package.json is not supported by pnpm. Create a \"pnpm-workspace.yaml\" file instead.\n\u2009ERROR\u2009 This project is configured to use nub\nFor help, run: pnpm help install",
+      "seconds": 6
+    },
+    {
+      "project": "zod",
+      "commit": "a68a1aee7b3b4c189bac19680dd6f0a1ac9e9e9f",
+      "title": "fix(v4): reject a backslash in a URL's authority (#6848)",
+      "source": [
+        "packages/zod/src/v4/core/schemas.ts"
+      ],
+      "test": "packages/zod/src/v4/classic/tests/string.test.ts",
+      "decision": "ERROR",
+      "refusal_code": null,
+      "message": "Dependency installation failed: WARN\u2009 The \"workspaces\" field in package.json is not supported by pnpm. Create a \"pnpm-workspace.yaml\" file instead.\n\u2009ERROR\u2009 This project is configured to use nub\nFor help, run: pnpm help install",
+      "seconds": 5
+    },
+    {
+      "project": "zod",
+      "commit": "d941e959d0f537a4a9e650c1eb15b3c771318009",
+      "title": "fix(v4): merge each pair of intersection outputs once, keeping cycles and shared nodes (#6814)",
+      "source": [
+        "packages/zod/src/v4/core/schemas.ts"
+      ],
+      "test": "packages/zod/src/v4/classic/tests/cyclic-data.test.ts",
+      "decision": "ERROR",
+      "refusal_code": null,
+      "message": "Dependency installation failed: WARN\u2009 The \"workspaces\" field in package.json is not supported by pnpm. Create a \"pnpm-workspace.yaml\" file instead.\n\u2009ERROR\u2009 This project is configured to use nub\nFor help, run: pnpm help install",
+      "seconds": 6
+    },
+    {
+      "project": "zustand",
+      "commit": "9b9223e003b0b45c648676e89ebb93e429cdfaf0",
+      "title": "fix(persist): invalidate hydration when storage target changes (#3615)",
+      "source": [
+        "src/middleware/persist.ts"
+      ],
+      "test": "tests/persistAsync.test.tsx",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 70
+    },
+    {
+      "project": "zustand",
+      "commit": "bf6e60aa0f1813c3a8a7ad570b5710039a052c72",
+      "title": "fix: devtools action dispatching (#3595)",
+      "source": [
+        "src/middleware/devtools.ts"
+      ],
+      "test": "tests/devtools.test.tsx",
+      "decision": "REFUSED",
+      "refusal_code": "RED_WRONG_REASON",
+      "message": "RED gate not satisfied: tests/cerberus-reproduce.test.tsx::actionCreators > while looking for functions in the state > stops at circular references failed with TypeError raised outside repository code, which is neither an assertion nor an exception named in the issue.",
+      "seconds": 27
+    },
+    {
+      "project": "zustand",
+      "commit": "da2706c3ed067679cde1e8fa362e678a8cdea93e",
+      "title": "fix(persist): preserve external devtools action arguments (#3592)",
+      "source": [
+        "src/middleware/persist.ts"
+      ],
+      "test": "tests/devtools.test.tsx",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 62
+    },
+    {
+      "project": "zustand",
+      "commit": "e33b194cb216f400bd5a54f8e428103d449b1c64",
+      "title": "fix(middleware): persist migration supporting promise-like (#3583)",
+      "source": [
+        "src/middleware/persist.ts"
+      ],
+      "test": "tests/persistPromiseLike.test.ts",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 57
+    }
+  ]
+}
