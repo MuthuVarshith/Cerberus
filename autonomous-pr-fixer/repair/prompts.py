@@ -1,7 +1,9 @@
 """Versioned prompts. Bump PROMPT_VERSION on any wording change; experiments record it."""
 from __future__ import annotations
 
-PROMPT_VERSION = "p1.2"
+from harness.languages import fence_for
+
+PROMPT_VERSION = "p1.3"
 
 SYSTEM_PROMPT = """You are the repair agent in Cerberus. Diagnose the reported issue and propose the smallest correct patch.
 
@@ -27,7 +29,7 @@ Work efficiently: targeted searches and line-range reads, not whole-repository d
 
 def task_prompt(issue_id: str, title: str, body: str, reproduction_test: str, repro_path: str,
                 max_attempts: int, max_tool_calls: int) -> str:
-    fence = "python" if repro_path.endswith(".py") else "typescript"
+    fence = fence_for(repro_path)
     return f"""Issue {issue_id}: {title}
 
 {body.strip()}

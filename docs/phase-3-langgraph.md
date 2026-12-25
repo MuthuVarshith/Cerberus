@@ -42,7 +42,7 @@ Any node ends the run (to END) when a budget is hit, with the matching `FinalSta
 | human_review | no | LangGraph `interrupt` when `--review`, or for risky patches with `--review-risky` | approve / request_changes / reject |
 | create_pr | no | – | `pr/PR_BODY.md`, `pr/patch.diff`, `pr/pr.json` (dry run) |
 
-One model serves every node. Prompts: `repair/orchestration/prompts.py` (`GRAPH_PROMPT_VERSION = g1.1`).
+One model serves every node. Prompts: `repair/orchestration/prompts.py` (`GRAPH_PROMPT_VERSION = g1.2`).
 
 ## Gate authority and budgets
 - Admission comes only from `CerberusGate.verify` (unchanged `main.run_pipeline`). `human_review` and `create_pr`

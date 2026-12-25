@@ -49,6 +49,11 @@ def packs_for(path: str) -> List[Type[SourcePack]]:
     return [pack for pack in PACKS.values() if path.endswith(pack.extensions)]
 
 
+def fence_for(path: str) -> str:
+    """The language of a Markdown code block that shows this file."""
+    return next((pack.fence for pack in packs_for(path)), PYTHON.fence)
+
+
 def is_test_path(path: str) -> bool:
     """Whether one of these languages counts a file as part of its tests."""
     return any(pack.is_test_path(path) for pack in PACKS.values())

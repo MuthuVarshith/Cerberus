@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from harness.languages import fence_for
 from repair.prompts import SYSTEM_PROMPT
 
-GRAPH_PROMPT_VERSION = "g1.1"
+GRAPH_PROMPT_VERSION = "g1.2"
 
 NODE_SYSTEM = SYSTEM_PROMPT + """
 
@@ -15,7 +16,7 @@ step's own work and finish it with its record_* tool."""
 
 
 def _issue(task: Dict[str, Any], repro_path: str) -> str:
-    fence = "python" if repro_path.endswith(".py") else "typescript"
+    fence = fence_for(repro_path)
     return (f"Issue {task['issue_id']}: {task['title']}\n\n{task['body'].strip()}\n\n"
             f"Reproduction test ({repro_path}, read-only):\n```{fence}\n{task['reproduction_test'].strip()}\n```")
 
