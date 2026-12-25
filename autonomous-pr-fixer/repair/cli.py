@@ -79,7 +79,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
               "with a test.", file=sys.stderr)
         return 2
     task = RepairTask(repo_dir=os.path.abspath(args.repo), issue_id=issue_id, title=title, body=body or title,
-                      reproduction_test=repro, base_ref=args.base, issue_number=number)
+                      reproduction_test=repro, base_ref=args.base, issue_number=number,
+                      reproduction_name=args.repro_path or os.path.basename(args.repro_test or ""))
     try:
         state = run_repair(task, _config(args), run_id=args.run_id, printer=print, reviewer=_interactive_reviewer)
     except LLMError as exc:
@@ -289,6 +290,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--jira-comment", action="store_true", help="With --jira: post the result as a comment on the issue")
     r.add_argument("--body", default="", help="Issue body")
     r.add_argument("--issue-number", type=int, default=1)
+    r.add_argument("--repro-path", default="", help="Where that test belongs in the repository (JavaScript; default: beside the existing tests)")
     r.add_argument("--repro-test", help="Reproduction test file Cerberus holds the patch to (required unless the "
                                           "Jira issue contains one)")
     r.add_argument("--base", help="Base commit (default: HEAD)")

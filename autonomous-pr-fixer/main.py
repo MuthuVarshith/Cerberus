@@ -37,6 +37,7 @@ from harness.scope_gate import (
 )
 from agents.triage_agent import TriageAgent
 from agents.reproduction_agent import ReproductionAgent, ReproductionResult
+from harness.languages import PYTHON, language_of, select_language
 from agents.localization_agent import LocalizationAgent
 from agents.patch_agent import PatchAgent, PatchLoopResult
 from agents.regression_agent import RegressionAgent, RegressionReport
@@ -216,6 +217,7 @@ def run_pipeline(
     fork_owner: Optional[str] = None,
     run_id: Optional[str] = None,
     repro_test_code: Optional[str] = None,
+    repro_test_name: str = "",
     patch_generator: Optional[PatchGenerator] = None,
     sandbox_isolation: Optional[str] = None,
     patch_source: Optional[PatchSource] = None,
@@ -226,6 +228,8 @@ def run_pipeline(
 
     Args:
         repro_test_code: a caller-supplied reproduction test, held to the RED gate.
+        repro_test_name: the file name or repository path it came with. Its extension says which language the
+            bug is in, and a JavaScript test is placed by it.
         patch_generator: a caller-supplied `(attempt, feedback) -> diff` callable.
         sandbox_isolation: "docker" (default) or "host-unsafe" (trusted fixtures only).
         patch_source: a PatchSource (pre-written diff, model, or external agent).
@@ -270,9 +274,14 @@ def run_pipeline(
             except RepoConfigError as exc:
                 return rec.error("CONFIG", str(exc))
             try:
+                language = select_language(sb, rec.repo_config.language, repro_test_name, rec.repo_config.test_command)
+            except SandboxError as exc:
+                return rec.error("SANDBOX", str(exc))
+            rec.sandbox_info.update({"image": sb.image if sb.is_docker else None, "language": language.name})
+            try:
                 return _run_in_sandbox(
                     sb, rec, cfg, rec.repo_config, repo_dir, issue_number, issue_title, issue_body, dry_run, mode,
-                    use_llm, use_llm_repro, fork_owner, repro_test_code, patch_generator, patch_source, verify_change,
+                    use_llm, use_llm_repro, fork_owner, repro_test_code, repro_test_name, patch_generator, patch_source, verify_change,
                 )
             except PatchSourceError as exc:
                 return rec.error("PATCH_SOURCE", str(exc))
@@ -305,6 +314,7 @@ def _run_in_sandbox(
     use_llm_repro: Optional[bool],
     fork_owner: Optional[str],
     repro_test_code: Optional[str],
+    repro_test_name: str,
     patch_generator: Optional[PatchGenerator],
     patch_source: Optional[PatchSource],
     verify_change: bool,
@@ -355,13 +365,15 @@ def _run_in_sandbox(
     sm.transition(PipelineState.REPRODUCTION_PENDING)
     repro_agent = ReproductionAgent(
         sb, error_signatures=triage_report.error_signatures,
-        runs=budgets.red_runs, timeout=budgets.command_timeout_seconds,
+        runs=budgets.red_runs, timeout=budgets.command_timeout_seconds, test_name=repro_test_name,
     )
     repro_tokens = 0
     if repro_test_code:
         print("  -> Using caller-supplied reproduction test")
         rec.repro_res = repro_agent.run_reproduction_gate(issue_title, issue_body, repro_test_code)
     elif _llm_repro_enabled(use_llm_repro):
+        if language_of(sb) is not PYTHON:
+            return rec.refuse(RefusalCode.NO_REPRODUCTION_TEST, "REPRODUCTION", "Model-written reproduction tests are Python only; supply one (--repro-test).")
         if not has_api_key():
             return rec.refuse(
                 RefusalCode.NO_REPRODUCTION_TEST, "REPRODUCTION",
@@ -700,6 +712,8 @@ def _build_arg_parser() -> argparse.ArgumentParser:
                         help="local never publishes; github may publish a draft PR when not --dry-run")
     parser.add_argument("--dry-run", action="store_true", default=False, help="Do not push or open a PR")
     parser.add_argument("--repro-test", metavar="PATH", help="Reproduction test file to hold to the RED gate")
+    parser.add_argument("--repro-path", metavar="PATH", default="",
+                        help="Where that test belongs in the repository, e.g. test/parse.test.ts (JavaScript; default: beside the existing tests)")
     parser.add_argument("--patch", metavar="PATH", help="Unified diff to verify as the candidate patch")
     parser.add_argument("--base", metavar="REF", help="Verify an existing change: base revision (use with --head)")
     parser.add_argument("--head", metavar="REF", help="Verify an existing change: head revision, e.g. a PR branch")
@@ -790,6 +804,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         use_llm=args.use_llm,
         use_llm_repro=args.use_llm_repro,
         repro_test_code=_read_text(args.repro_test) if args.repro_test else None,
+        repro_test_name=args.repro_path or os.path.basename(args.repro_test or ""),
         patch_source=patch_source,
         sandbox_isolation=isolation,
         base_ref=base_ref,

@@ -102,7 +102,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             spec["issue_title"], spec["issue_body"] = report.title, report.as_issue_body()
         task = RepairTask(repo_dir=spec["repo_dir"], issue_id=f"#{spec['issue_number']}", title=spec["issue_title"],
                           body=spec["issue_body"] or spec["issue_title"], reproduction_test=repro,
-                          base_ref=spec["base_sha"], issue_number=int(spec["issue_number"]))
+                          base_ref=spec["base_sha"], issue_number=int(spec["issue_number"]),
+                          reproduction_name=os.path.basename(spec["repro_test_path"]))
         result = run_repair(task, config, run_id=spec["run_id"], out_root=spec["out_root"])
     except Exception as exc:
         status = "LLM_FAILURE" if type(exc).__name__ == "LLMError" else "ERROR"

@@ -44,6 +44,7 @@ class TestCaseResult:
     exception_type: Optional[str] = None
     failure_location: Optional[str] = None
     details: str = ""
+    file: Optional[str] = None  # the test file, where the report names it
 
 
 @dataclass
@@ -144,12 +145,15 @@ def read_junit_report(path: str) -> TestReport:
         return parse_junit_xml(f.read(MAX_REPORT_BYTES + 1))
 
 
-def read_workspace_junit_report(sandbox, rel_path: str) -> TestReport:
+def read_workspace_report(sandbox, rel_path: str) -> bytes:
     """Read a report the sandboxed test run wrote, without following symlinks."""
     try:
-        data = sandbox.read_bytes(rel_path, MAX_REPORT_BYTES + 1)
+        return sandbox.read_bytes(rel_path, MAX_REPORT_BYTES + 1)
     except FileNotFoundError:
         raise JUnitReportError(f"JUnit report was not written: {rel_path}") from None
     except (OSError, RuntimeError) as exc:
         raise JUnitReportError(f"JUnit report could not be read safely: {exc}") from exc
-    return parse_junit_xml(data)
+
+
+def read_workspace_junit_report(sandbox, rel_path: str) -> TestReport:
+    return parse_junit_xml(read_workspace_report(sandbox, rel_path))

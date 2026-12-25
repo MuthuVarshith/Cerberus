@@ -44,12 +44,13 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from github.check_report import check_run_output
 from github.client import GitHubClient
-from github.issue_commands import (FIX_LABEL, ISSUE_COMMANDS, TRUSTED_ASSOCIATIONS, extract_video_url, parse_command,
-                                   reproduction_test_problem)
+from github.issue_commands import (FIX_LABEL, ISSUE_COMMANDS, TRUSTED_ASSOCIATIONS, extract_reproduction_test,
+                                   extract_video_url, parse_command, reproduction_test_name, reproduction_test_problem)
 from github.pr_publisher import _auth_env, redact_secrets
 from github.run_store import RunStore
 from harness.docker_sandbox import ISOLATION_DOCKER, host_unsafe_environment, resolve_isolation
-from harness.scope_gate import is_test_path
+from harness.languages.js_source import SCRIPT_EXTENSIONS
+from harness.scope_gate import is_test_path, is_test_setup
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TRIGGER_LABEL = "cerberus"
@@ -406,12 +407,12 @@ class CerberusApp:
                 self._finish_check(client, job, check_id, "neutral", "Cannot verify safely", refusal, "ERROR")
                 return
             path = self.repos.prepare(job.owner, job.repo, token, [base_sha, f"+refs/pull/{job.number}/head:refs/cerberus/pr/{job.number}"])
-            repro_path, guidance = self._pr_reproduction_test(path, base_sha, job.head_sha, job.run_id)
+            repro_path, guidance, place = self._pr_reproduction_test(path, base_sha, job.head_sha, job.run_id)
             if repro_path is None:
                 self._finish_check(client, job, check_id, "failure", "Refused: no reproduction test", guidance, "REFUSED", "NO_REPRODUCTION_TEST")
                 return
             title, body = self._issue_text(client, job, pr)
-            argv = self._cli(path, job, title, body) + ["--repro-test", repro_path, "--base", base_sha, "--head", job.head_sha]
+            argv = self._cli(path, job, title, body) + ["--repro-test", repro_path, "--repro-path", place, "--base", base_sha, "--head", job.head_sha]
             artifact, timed_out = self._run_cli(job, argv, token=None)
             conclusion, check_title, summary, text = check_run_output(artifact, timed_out=timed_out)
             client.complete_check_run(job.owner, job.repo, check_id, conclusion, check_title, summary, text)
@@ -426,14 +427,18 @@ class CerberusApp:
             return
         issue = client.get_issue(job.owner, job.repo, job.number)
         match = _REPRO_BLOCK_RE.search(job.comment_body) or _REPRO_BLOCK_RE.search(issue.get("body") or "")
-        if not match:
+        repro, name = (match.group(1), "test_reproduce.py") if match else (None, "")
+        for text in (job.comment_body, issue.get("body") or ""):
+            if repro is None:
+                repro, name = extract_reproduction_test(text), reproduction_test_name(text)
+        if repro is None:
             client.create_issue_comment(job.owner, job.repo, job.number,
-                                        "Cerberus refused: add a failing reproduction test as a ```python code block to the issue or the command comment.")
+                                        "Cerberus refused: add a failing reproduction test as a ```python (or ```js, ```ts) code block to the issue or the command comment.")
             self.store.update_run(job.run_id, status="finished", final_state="REFUSED", refusal_code="NO_REPRODUCTION_TEST")
             return
         path = self.repos.prepare(job.owner, job.repo, token, ["HEAD"])
         subprocess.run(["git", "checkout", "--quiet", "--detach", "FETCH_HEAD"], cwd=path, capture_output=True, env=host_unsafe_environment())
-        repro_path = self._write_run_file(job.run_id, "test_reproduce.py", match.group(1))
+        repro_path = self._write_run_file(job.run_id, name, repro)
         argv = self._cli(path, job, issue.get("title", ""), issue.get("body") or "") + ["--repro-test", repro_path]
         argv += ["--use-llm"] if self.settings.repair_patch_source == "llm" else ["--agent", self.settings.repair_patch_source]
         if self.settings.publish_repairs:
@@ -469,7 +474,8 @@ class CerberusApp:
             f.write(content)
         return path
 
-    def _pr_reproduction_test(self, repo_path: str, base: str, head: str, run_id: str) -> Tuple[Optional[str], str]:
+    def _pr_reproduction_test(self, repo_path: str, base: str, head: str, run_id: str) -> Tuple[Optional[str], str, str]:
+        """The file with the PR's one new test, or why there is none; and the test's path in the repository."""
         env = host_unsafe_environment()
         res = subprocess.run(
             ["git", "diff", "--no-renames", "--name-status", "--no-ext-diff", base, head],
@@ -477,19 +483,20 @@ class CerberusApp:
         )
         added_tests = [
             line.split("\t", 1)[1] for line in res.stdout.splitlines()
-            if line.startswith("A\t") and is_test_path(line.split("\t", 1)[1]) and line.endswith(".py")
-            and not line.split("\t", 1)[1].endswith("conftest.py")
+            if line.startswith("A\t") and is_test_path(line.split("\t", 1)[1])
+            and line.endswith((".py", *SCRIPT_EXTENSIONS)) and not is_test_setup(line.split("\t", 1)[1])
         ]
         if len(added_tests) != 1:
             return None, (
                 f"Cerberus verifies a pull request against exactly one new test file that fails without the change "
                 f"and passes with it. This PR adds {len(added_tests)} new test file(s)"
                 + (f": {', '.join(added_tests)}" if added_tests else "") + "."
-            )
+            ), ""
         show = subprocess.run(["git", "show", f"{head}:{added_tests[0]}"], cwd=repo_path, capture_output=True, text=True, env=env)
         if show.returncode != 0:
-            return None, f"Could not read {added_tests[0]} at {head}."
-        return self._write_run_file(run_id, "test_reproduce.py", show.stdout), ""
+            return None, f"Could not read {added_tests[0]} at {head}.", ""
+        name = "test_reproduce" + os.path.splitext(added_tests[0])[1]
+        return self._write_run_file(run_id, name, show.stdout), "", added_tests[0]
 
     def _issue_text(self, client: GitHubClient, job: Job, pr: Dict[str, Any]) -> Tuple[str, str]:
         match = _LINKED_ISSUE_RE.search(pr.get("body") or "")
@@ -514,7 +521,8 @@ class CerberusApp:
         env["CERBERUS_SANDBOX_MAX_LIFETIME_SECONDS"] = str(self.settings.run_timeout_seconds + 300)
         if os.environ.get("CERBERUS_SANDBOX"):
             env["CERBERUS_SANDBOX"] = os.environ["CERBERUS_SANDBOX"]
-        for key in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "CERBERUS_MODEL", "CERBERUS_SANDBOX_IMAGE"):
+        for key in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "CERBERUS_MODEL", "CERBERUS_SANDBOX_IMAGE",
+                    "CERBERUS_SANDBOX_IMAGE_JAVASCRIPT"):
             if os.environ.get(key):
                 env[key] = os.environ[key]
         if token:

@@ -11,6 +11,7 @@ import os
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional
 from harness.docker_sandbox import Sandbox
+from harness.languages import language_of
 from retrieval.retriever import CodeAwareRetriever
 
 
@@ -62,7 +63,8 @@ class LocalizationAgent:
 
     def __init__(self, sandbox: Sandbox):
         self.sandbox = sandbox
-        self.retriever = CodeAwareRetriever(sandbox.workspace_dir)
+        self.language = language_of(sandbox)
+        self.retriever = CodeAwareRetriever(sandbox.workspace_dir, self.language.name, self.language.extensions)
 
     def localize(
         self,
@@ -86,7 +88,7 @@ class LocalizationAgent:
         # 1. Map matched symbols
         for sym in context.relevant_symbols:
             clean_file = sym.file_path.replace("\\", "/")
-            if "test" in clean_file.lower():
+            if self.language.looks_like_test(clean_file):
                 continue
             base_score = 0.85
             if referenced_files and any(rf in clean_file for rf in referenced_files):
@@ -107,7 +109,7 @@ class LocalizationAgent:
         # 2. Add files that had lexical or reference hits
         for f in context.relevant_files:
             clean_f = f.replace("\\", "/")
-            if "test" in clean_f.lower():
+            if self.language.looks_like_test(clean_f):
                 continue
             if clean_f not in file_scores:
                 score = 0.70

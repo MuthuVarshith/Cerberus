@@ -15,7 +15,7 @@ SEARCHABLE_EXTENSIONS = (".py", ".md", ".rst", ".txt", ".toml", ".cfg", ".ini", 
 
 
 def _enclosing_symbol(ctx: ToolContext, path: str, line: int) -> Optional[str]:
-    if not path.endswith(".py"):
+    if not path.endswith(ctx.language.extensions):
         return None
     fi = ctx.index().file_indexes.get(path)
     if not fi:
@@ -51,10 +51,11 @@ class SearchCode(Tool):
 
     def run(self, ctx: ToolContext, args: SearchCodeInput) -> Dict[str, Any]:
         extension = "." + args.file_extension.strip().lower().lstrip("*.")  # "py" and "*.py" mean ".py"
-        if extension not in SEARCHABLE_EXTENSIONS:
-            raise ToolError(INVALID_ARGUMENT, f"file_extension must be one of {SEARCHABLE_EXTENSIONS}")
+        allowed = SEARCHABLE_EXTENSIONS + tuple(e for e in ctx.language.extensions if e not in SEARCHABLE_EXTENSIONS)
+        if extension not in allowed and args.file_extension:
+            raise ToolError(INVALID_ARGUMENT, f"file_extension must be one of {allowed}")
         matches = LexicalSearch(ctx.sandbox.workspace_dir).search(
-            args.query, file_extension=extension, max_matches=args.max_results + 1,
+            args.query, file_extension=extension if args.file_extension else ctx.language.extensions, max_matches=args.max_results + 1,
         )
         return {
             "query": args.query,
@@ -90,14 +91,12 @@ class FindSymbol(Tool):
         idx = ctx.index()
         results: List[Dict[str, Any]] = []
         if kind in (None, "module"):
-            want = args.name.replace(".", "/")
-            for path in sorted(idx.file_indexes):
-                if ("/" + path).endswith((f"/{want}.py", f"/{want}/__init__.py")):
-                    defined = [s.qualified_name for s in idx.file_indexes[path].symbols]
-                    if len(defined) > 40:
-                        defined[40:] = [f"... {len(defined) - 40} more"]
-                    results.append({"symbol": args.name, "kind": "module", "file": path, "start_line": 1,
-                                    "end_line": None, "context": "defines: " + ", ".join(defined)})
+            for path in ctx.language.module_files(args.name, sorted(idx.file_indexes)):
+                defined = [s.qualified_name for s in idx.file_indexes[path].symbols]
+                if len(defined) > 40:
+                    defined[40:] = [f"... {len(defined) - 40} more"]
+                results.append({"symbol": args.name, "kind": "module", "file": path, "start_line": 1,
+                                "end_line": None, "context": "defines: " + ", ".join(defined)})
         if kind != "module":
             for fi in idx.file_indexes.values():
                 for s in fi.symbols:
@@ -131,8 +130,9 @@ class FindReferences(Tool):
 
     def run(self, ctx: ToolContext, args: FindReferencesInput) -> Dict[str, Any]:
         bare = args.name.split(".")[-1]
-        definition = re.compile(rf"^\s*(async\s+def|def|class)\s+{re.escape(bare)}\b")
+        definition = re.compile(ctx.language.definition_pattern(bare))
         matches = LexicalSearch(ctx.sandbox.workspace_dir).search(bare, case_sensitive=True, whole_word=True,
+                                                                  file_extension=ctx.language.extensions,
                                                                   max_matches=args.max_results + 1)
         refs = [
             {"file": m.file_path, "line": m.line_number, "text": m.line_content[:300],

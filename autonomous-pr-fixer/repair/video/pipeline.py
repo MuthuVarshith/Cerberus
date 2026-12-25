@@ -14,6 +14,7 @@ from repair.video.report import BugReport, describe_frames
 from repair.workspace import open_workspace
 
 PLACEHOLDER_TEST = "def test_placeholder():\n    pass\n"
+PLACEHOLDER_NAME = "test_reproduce.py"  # the tests written here are Python
 
 
 @dataclass
@@ -41,7 +42,7 @@ def reproduce_from_video(repo_dir: str, video_path: str, config: RepairConfig, n
     say(f"[{run_id}] bug report: {report.title}")
 
     sandbox = open_workspace(repo_dir, PLACEHOLDER_TEST, base_ref=base_ref, isolation=config.isolation,
-                             timeout_sec=config.tool_timeout_seconds)
+                             timeout_sec=config.tool_timeout_seconds, test_name=PLACEHOLDER_NAME)
     try:
         repro = synthesize_reproduction(sandbox, report, config, note=note, printer=say)
     finally:
@@ -68,7 +69,7 @@ def repair_from_video(repo_dir: str, video_path: str, config: RepairConfig, note
                                "final_status": "NOT_REPRODUCED", "admitted": False}
     if vr.repro.reproduced:
         task = RepairTask(repo_dir=os.path.abspath(repo_dir), issue_id=vr.run_id, title=vr.report.title,
-                          body=vr.report.as_issue_body(note), reproduction_test=vr.repro.test_code, base_ref=base_ref)
+                          body=vr.report.as_issue_body(note), reproduction_test=vr.repro.test_code, reproduction_name=PLACEHOLDER_NAME, base_ref=base_ref)
         state = run_repair(task, config, run_id=f"{vr.run_id}-repair", out_root=os.path.join(vr.out_dir, "repair"),
                            printer=printer, **repair_options)
         status = state.final_status.value if state.final_status else "ERROR"

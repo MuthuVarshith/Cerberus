@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, Tuple
 from retrieval.ast_index import SymbolNode
 from retrieval.indexer import RepositoryIndexer
 from retrieval.lexical_search import LexicalSearch
@@ -24,9 +24,10 @@ class RetrievedContext:
 class CodeAwareRetriever:
     """Performs hybrid code-aware retrieval for software repair tasks."""
 
-    def __init__(self, workspace_dir: str):
+    def __init__(self, workspace_dir: str, language: str = "python", extensions: Tuple[str, ...] = (".py",)):
         self.workspace_dir = os.path.abspath(workspace_dir)
-        self.indexer = RepositoryIndexer(self.workspace_dir)
+        self.indexer = RepositoryIndexer(self.workspace_dir, language)
+        self.extensions = extensions
         self.lexical = LexicalSearch(self.workspace_dir)
 
     def retrieve(
@@ -76,7 +77,7 @@ class CodeAwareRetriever:
                     snippets.append(f"Symbol match: {sym.qualified_name} in {sym.file_path}:{sym.line_start}")
 
             # Lexical hits
-            matches = self.lexical.search(term, max_matches=5)
+            matches = self.lexical.search(term, file_extension=self.extensions, max_matches=5)
             for m in matches:
                 is_test = "test" in m.file_path.lower()
                 weight = 1.0 if not is_test else 0.5

@@ -27,13 +27,14 @@ Work efficiently: targeted searches and line-range reads, not whole-repository d
 
 def task_prompt(issue_id: str, title: str, body: str, reproduction_test: str, repro_path: str,
                 max_attempts: int, max_tool_calls: int) -> str:
+    fence = "python" if repro_path.endswith(".py") else "typescript"
     return f"""Issue {issue_id}: {title}
 
 {body.strip()}
 
 Cerberus will hold your patch to this reproduction test, located at {repro_path} (read-only):
 
-```python
+```{fence}
 {reproduction_test.strip()}
 ```
 

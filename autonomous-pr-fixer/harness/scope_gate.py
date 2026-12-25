@@ -4,9 +4,9 @@ Scope gate: what did the candidate patch actually change?
 Measured against the base commit:
   - changed files, including newly created (untracked) and deleted files
   - lines added and deleted
-  - for Python files, the innermost enclosing function/class of every changed
-    line on both sides of the diff (Python `ast` spans); other file types report
-    no symbol information rather than a guess
+  - for files in the workspace's language, the innermost enclosing function/class
+    of every changed line on both sides of the diff; other file types report no
+    symbol information rather than a guess
 
 Policy enforced: existing test files may not be modified or deleted (unless the
 repository allows it), every changed file must be inside the allowed scope, and
@@ -25,74 +25,12 @@ from __future__ import annotations
 
 import fnmatch
 import glob
-import json
-import os
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from harness.diff_utils import DiffUtils, WorkspaceChanges
 from harness.docker_sandbox import HARNESS_DIR, Sandbox
-
-_SYMBOL_SCRIPT = r'''
-import ast, json, subprocess, sys
-
-def spans(source):
-    try:
-        tree = ast.parse(source)
-    except (SyntaxError, ValueError):
-        return None
-    out = []
-    def visit(node, prefix):
-        for child in ast.iter_child_nodes(node):
-            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                name = f"{prefix}.{child.name}" if prefix else child.name
-                start = min([child.lineno] + [d.lineno for d in child.decorator_list])
-                out.append((start, getattr(child, "end_lineno", child.lineno), name))
-                visit(child, name)
-            else:
-                visit(child, prefix)
-    visit(tree, "")
-    return out
-
-def enclosing(symbol_spans, first, last):
-    names = set()
-    for line in range(first, last + 1):
-        best = None
-        for start, end, name in symbol_spans:
-            if start <= line <= end and (best is None or (end - start) < (best[1] - best[0])):
-                best = (start, end, name)
-        names.add(best[2] if best else "<module>")
-    return names
-
-req = json.load(open(sys.argv[1], encoding="utf-8"))
-result = {}
-for path, sides in req["files"].items():
-    symbols = set()
-    parsed = True
-    if sides["old"]:
-        blob = subprocess.run(["git", "cat-file", "blob", req["base"] + ":" + path], capture_output=True)
-        if blob.returncode == 0:
-            sp = spans(blob.stdout.decode("utf-8", "replace"))
-            if sp is None:
-                parsed = False
-            else:
-                for first, last in sides["old"]:
-                    symbols |= enclosing(sp, first, last)
-    if sides["new"]:
-        try:
-            with open(path, encoding="utf-8", errors="replace") as f:
-                sp = spans(f.read())
-        except OSError:
-            sp = None
-        if sp is None:
-            parsed = False
-        else:
-            for first, last in sides["new"]:
-                symbols |= enclosing(sp, first, last)
-    result[path] = {"symbols": sorted(symbols), "parsed": parsed}
-print(json.dumps(result))
-'''
-
+from harness.languages import js_source, language_of
 
 @dataclass
 class ScopeReport:
@@ -136,30 +74,13 @@ class ScopeReport:
 
 
 def changed_symbols(sandbox: Sandbox, changes: WorkspaceChanges) -> Dict[str, Dict[str, object]]:
-    """Map changed line ranges of Python files to enclosing symbols, inside the sandbox."""
+    """Map changed line ranges of files in the workspace's language to enclosing symbols."""
     ranges = DiffUtils.changed_line_ranges(
         _zero_context_diff(sandbox) if changes.files else ""
     )
-    request = {
-        "base": getattr(sandbox, "base_commit", None) or "HEAD",
-        "files": {
-            path: {"old": sides.get("old", []), "new": sides.get("new", [])}
-            for path, sides in ranges.items()
-            if path.endswith(".py")
-        },
-    }
-    if not request["files"]:
-        return {}
-    sandbox.ensure_harness_dir()
-    sandbox.write_file(f"{HARNESS_DIR}/scope_symbols.py", _SYMBOL_SCRIPT)
-    sandbox.write_file(f"{HARNESS_DIR}/scope_request.json", json.dumps(request))
-    res = sandbox.exec(f"{sandbox.python_cmd} {HARNESS_DIR}/scope_symbols.py {HARNESS_DIR}/scope_request.json")
-    if res.exit_code != 0:
-        return {path: {"symbols": [], "parsed": False} for path in request["files"]}
-    try:
-        return json.loads(res.stdout.strip().splitlines()[-1])
-    except (ValueError, IndexError):
-        return {path: {"symbols": [], "parsed": False} for path in request["files"]}
+    language = language_of(sandbox)
+    mine = {path: sides for path, sides in ranges.items() if path.endswith(language.extensions)}
+    return language.changed_symbols(sandbox, mine) if mine else {}
 
 
 def _zero_context_diff(sandbox: Sandbox) -> str:
@@ -178,9 +99,14 @@ def _zero_context_diff(sandbox: Sandbox) -> str:
     return res.stdout if res.exit_code == 0 else ""
 
 
+_MANIFESTS = frozenset({"package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"})
+
+
 def is_test_path(path: str) -> bool:
-    """Whether a repository path is part of the test suite (Python conventions)."""
+    """Whether a repository path is part of the test suite, by the conventions of its language."""
     norm = path.replace("\\", "/")
+    if js_source.is_test_path(norm):
+        return True
     parts = norm.split("/")
     name = parts[-1]
     return (
@@ -191,12 +117,17 @@ def is_test_path(path: str) -> bool:
     )
 
 
+def is_test_setup(path: str) -> bool:
+    """Files that alter how other tests run: conftest.py, or a JavaScript runner's configuration and setup files."""
+    return path.rsplit("/", 1)[-1] == "conftest.py" or js_source.is_test_setup(path)
+
+
 def split_test_changes(changes: WorkspaceChanges) -> Tuple[List[str], List[str]]:
     """Existing test files the change touched, as (modified, extended).
 
     Extended: lines were only added. Modified: anything else, which includes a
     deleted file, any deleted line, a binary or mode-only change, and any change to
-    a conftest.py (it alters how every test beside it runs).
+    a conftest.py or a test runner's configuration (it alters how other tests run).
     """
     modified: List[str] = []
     extended: List[str] = []
@@ -204,7 +135,7 @@ def split_test_changes(changes: WorkspaceChanges) -> Tuple[List[str], List[str]]
         if path in changes.new_files or not is_test_path(path):
             continue
         added, deleted = changes.per_file_numstat.get(path, (0, 0))
-        if path in changes.deleted_files or path.rsplit("/", 1)[-1] == "conftest.py" or deleted or not added:
+        if path in changes.deleted_files or is_test_setup(path) or deleted or not added:
             modified.append(path)
         else:
             extended.append(path)
@@ -226,11 +157,11 @@ def necessity_candidates(changes: WorkspaceChanges, localized_file: Optional[str
     """Changed files that must be part of the fix, in the order to try leaving them out.
 
     Tests and prose are not expected to be: they cannot fix a bug, and a good patch adds them.
-    A conftest.py changes how tests run, so it is not exempt. The localized file comes last,
+    A conftest.py or runner configuration changes how tests run, so it is not exempt. The localized file comes last,
     so that of two changes that each fix the bug alone the other one is reported.
     """
     files = [f for f in changes.files
-             if (not is_test_path(f) or f.rsplit("/", 1)[-1] == "conftest.py") and not f.lower().endswith((".md", ".rst"))]
+             if (not is_test_path(f) or is_test_setup(f)) and not f.lower().endswith((".md", ".rst"))]
     return sorted(files, key=lambda f: (f == localized_file, f not in changes.new_files, f))
 
 
@@ -294,7 +225,8 @@ def analyze_scope(
 
     A file is in scope when it is one of `allowed_files` or matches a glob in
     `allowed_patterns` (fnmatch semantics: `*` also matches `/`). `default_patterns`
-    work the same but do not cover test files. Independently of scope, modifying or deleting lines of an *existing* test file is refused unless
+    work the same but do not cover test files or package.json, which can hold the test
+    runner's settings. Independently of scope, modifying or deleting lines of an *existing* test file is refused unless
     `allow_test_modifications` is set: a patch that edits the tests it is judged
     by can make the regression gate pass without fixing anything. New test files
     and lines added to existing ones are not affected by that rule (see
@@ -305,7 +237,8 @@ def analyze_scope(
     patterns = [p.replace("\\", "/") for p in allowed_patterns]
 
     def in_scope(path: str) -> bool:
-        return _is_allowed(path, allowed, patterns) or (not is_test_path(path) and _is_allowed(path, (), default_patterns))
+        return _is_allowed(path, allowed, patterns) or (
+            not is_test_path(path) and path.rsplit("/", 1)[-1] not in _MANIFESTS and _is_allowed(path, (), default_patterns))
 
     modified_tests, extended_tests = split_test_changes(changes)
     report = ScopeReport(
@@ -327,7 +260,7 @@ def analyze_scope(
         else:
             report.symbols_unavailable.append(path)
     report.symbols_unavailable.extend(
-        f for f in changes.files if not f.endswith(".py") and f not in report.symbols_unavailable
+        f for f in changes.files if not f.endswith(language_of(sandbox).extensions) and f not in report.symbols_unavailable
     )
 
     if report.modified_test_files and not allow_test_modifications:

@@ -276,6 +276,9 @@ class Sandbox:
         self.isolation = resolve_isolation(isolation)
         self.max_lifetime_sec = _resolve_lifetime(max_lifetime_sec)
         self.image = image or os.environ.get("CERBERUS_SANDBOX_IMAGE", "") or DEFAULT_IMAGE
+        self._image_given = bool(image)
+        self.language: Any = None  # a harness.languages pack; None means Python
+        self.reproduction_test_path: Optional[str] = None  # None: the language's usual place
         self.timeout_sec = timeout_sec
         self.memory = memory
         self.cpus = cpus
@@ -361,11 +364,14 @@ class Sandbox:
         _run_host_git(["config", "user.name", "Cerberus"], cwd=self.workspace_dir)
         _run_host_git(["config", "user.email", "cerberus@localhost"], cwd=self.workspace_dir)
         self.ensure_harness_dir()
-        # Written once, before any repository code runs; afterwards .git is untrusted.
+        self._exclude_from_git([f"/{HARNESS_DIR}/"])
+
+    def _exclude_from_git(self, patterns: Sequence[str]) -> None:
+        """Only before any repository code runs; afterwards .git is untrusted."""
         exclude = self._safe_resolve(os.path.join(".git", "info", "exclude"))
         os.makedirs(os.path.dirname(exclude), exist_ok=True)
         with open(exclude, "a", encoding="utf-8") as f:
-            f.write(f"\n/{HARNESS_DIR}/\n")
+            f.write("\n" + "".join(f"{p}\n" for p in patterns))
 
     def ensure_harness_dir(self) -> str:
         """Create `.cerberus/` for harness files.
@@ -445,12 +451,27 @@ class Sandbox:
             raise SandboxUnavailableError(f"Docker is installed but not usable: {exc}") from exc
         if info.returncode != 0:
             raise SandboxUnavailableError(f"Docker daemon is not reachable: {info.stderr.strip()[:300]}")
-        inspect = self._docker(["image", "inspect", self.image], timeout=30)
+        self._require_image(self.image, "Dockerfile")
+
+    def _require_image(self, image: str, dockerfile: str) -> None:
+        inspect = self._docker(["image", "inspect", image], timeout=30)
         if inspect.returncode != 0:
+            chosen = "" if dockerfile == "Dockerfile" else f"-f sandbox/{dockerfile} "
             raise SandboxUnavailableError(
-                f"Sandbox image {self.image!r} is not available. Build it with: "
-                f"docker build -t {self.image} sandbox/"
+                f"Sandbox image {image!r} is not available. Build it with: "
+                f"docker build -t {image} {chosen}sandbox/"
             )
+
+    def use_language(self, pack: Any) -> None:
+        """Switch a fresh workspace to another language's image and hide what its tools write from git."""
+        if self._repair_started or self.setup_image:
+            raise SandboxError("The language must be chosen before anything runs in the sandbox.")
+        if self.is_docker and not self._image_given:
+            image = os.environ.get(f"CERBERUS_SANDBOX_IMAGE_{pack.name.upper()}", "") or pack.image
+            self._require_image(image, pack.dockerfile)
+            self.image = image
+        self._exclude_from_git(pack.excluded_paths())
+        self.language = pack
 
     def container_args(self, image: str, network: str, name: str) -> List[str]:
         """`docker run` arguments for a sandbox container."""
@@ -480,11 +501,14 @@ class Sandbox:
         if os.name != "nt":
             # Container root has no CAP_DAC_OVERRIDE, so it can only write where
             # "other" may. The private temp root keeps this from other host users.
+            # What setup installed belongs to the container user already, and only an owner can chmod.
+            me = os.geteuid()
             for dirpath, dirnames, filenames in os.walk(self.workspace_dir):
-                os.chmod(dirpath, 0o777)
+                if me == 0 or os.stat(dirpath).st_uid == me:
+                    os.chmod(dirpath, 0o777)
                 for fn in filenames:
                     full = os.path.join(dirpath, fn)
-                    if not os.path.islink(full):
+                    if not os.path.islink(full) and (me == 0 or os.stat(full).st_uid == me):
                         os.chmod(full, os.stat(full).st_mode | 0o666)
 
     def _start_container(self, image: str, network: str) -> str:

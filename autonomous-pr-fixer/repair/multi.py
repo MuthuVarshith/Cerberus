@@ -90,7 +90,8 @@ def _read(path: str) -> str:
 def _verify(t: MultiTask, config: RepairConfig, run_id: str, out: str) -> Dict[str, Any]:
     gate = CerberusGate(repo_dir=t.repo, issue_number=1, issue_title=t.title, issue_body=t.body or t.title,
                         reproduction_test=_read(t.reproduction_test), base_ref=t.base,
-                        artifacts_dir=os.path.join(out, run_id, "gate"), isolation=config.isolation)
+                        artifacts_dir=os.path.join(out, run_id, "gate"), isolation=config.isolation,
+                        reproduction_name=os.path.basename(t.reproduction_test))
     diff = _read(t.patch or "")
     fb = gate.verify(diff, 1, run_id=run_id)
     return {"mode": "verify", "status": fb.status.value, "admitted": fb.status == GateStatus.ADMITTED,
@@ -101,7 +102,8 @@ def _verify(t: MultiTask, config: RepairConfig, run_id: str, out: str) -> Dict[s
 def _repair(t: MultiTask, config: RepairConfig, run_id: str, out: str, model: Optional[ChatModel],
             printer: Callable[[str], None]) -> Dict[str, Any]:
     task = RepairTask(repo_dir=t.repo, issue_id=t.id, title=t.title, body=t.body or t.title,
-                      reproduction_test=_read(t.reproduction_test), base_ref=t.base)
+                      reproduction_test=_read(t.reproduction_test), base_ref=t.base,
+                      reproduction_name=os.path.basename(t.reproduction_test))
     st = run_repair(task, config, model=model, run_id=run_id, out_root=out, printer=printer)
     status = st.final_status.value if st.final_status else "ERROR"
     fb = st.verification_result

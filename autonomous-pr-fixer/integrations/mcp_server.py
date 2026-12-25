@@ -31,7 +31,10 @@ class VerifyPatchInput(BaseModel):
     issue_title: str = Field(min_length=1, max_length=300)
     issue_body: str = Field("", max_length=60_000, description="Bug description; Cerberus localizes the allowed file from it")
     reproduction_test: str = Field(min_length=1, max_length=60_000,
-                                   description="Pytest file that fails on the base commit because of the bug")
+                                   description="Test file that fails on the base commit because of the bug (pytest, or the project's own "
+                                               "JavaScript/TypeScript test runner)")
+    reproduction_path: str = Field("", max_length=300, pattern=r"^[\w@.()\[\]/-]*$",
+                                   description="File name or repository path of that test, e.g. test/parse.test.ts; its extension says the language")
     diff: str = Field(min_length=1, max_length=1_000_000, description="Unified diff against the base commit")
     base_ref: Optional[str] = Field(None, pattern=r"^[A-Za-z0-9][A-Za-z0-9._/-]*$", description="Base commit (default: HEAD)")
 
@@ -79,7 +82,7 @@ class CerberusMCP:
         gate = CerberusGate(repo_dir=self._repo(args.repo_dir), issue_number=1, issue_title=args.issue_title,
                             issue_body=args.issue_body or args.issue_title, reproduction_test=args.reproduction_test,
                             base_ref=args.base_ref, artifacts_dir=os.path.join(self.runs_dir, run_id, "gate"),
-                            isolation=self.isolation)
+                            isolation=self.isolation, reproduction_name=args.reproduction_path)
         fb = gate.verify(args.diff, 1, run_id=run_id)
         return {**fb.for_model(), "run_json": fb.run_json_path}
 

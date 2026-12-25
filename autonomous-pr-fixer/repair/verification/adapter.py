@@ -98,7 +98,8 @@ class CerberusGate:
 
     def __init__(self, repo_dir: str, issue_number: int, issue_title: str, issue_body: str,
                  reproduction_test: str, base_ref: Optional[str], artifacts_dir: str,
-                 isolation: Optional[str] = None):
+                 isolation: Optional[str] = None, reproduction_name: str = ""):
+        self.reproduction_name = reproduction_name
         self.repo_dir = repo_dir
         self.issue_number = issue_number
         self.issue_title = issue_title
@@ -125,6 +126,7 @@ class CerberusGate:
                     issue_title=self.issue_title,
                     issue_body=self.issue_body,
                     repro_test_code=self.reproduction_test,
+                    repro_test_name=self.reproduction_name,
                     patch_source=DiffPatchSource([diff], name="cerberus-repair-agent"),
                     sandbox_isolation=self.isolation,
                     base_ref=self.base_ref,

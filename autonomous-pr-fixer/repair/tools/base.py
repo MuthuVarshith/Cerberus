@@ -21,13 +21,13 @@ from typing import Any, Dict, List, Optional, Set, Type
 from pydantic import BaseModel, ValidationError
 
 from harness.docker_sandbox import HARNESS_DIR, Sandbox
+from harness.languages import LanguagePack, language_of, reproduction_test_path
+from harness.languages.python import REPRO_TEST_PATH
 from harness.repo_config import CONFIG_FILENAME
 from harness.scope_gate import is_test_path
 from repair.llm.provider import ToolSpec
 
 logger = logging.getLogger("cerberus.repair.tools")
-
-REPRO_TEST_PATH = f"{HARNESS_DIR}/test_reproduce.py"
 
 # Error codes returned to the model (and recorded) instead of exceptions.
 PERMISSION_DENIED = "PERMISSION_DENIED"
@@ -104,6 +104,14 @@ class ToolContext:
     _import_graph: Any = None
     _retriever: Any = None
 
+    @property
+    def language(self) -> LanguagePack:
+        return language_of(self.sandbox)
+
+    @property
+    def reproduction_test(self) -> str:
+        return reproduction_test_path(self.sandbox)
+
     def retriever(self) -> Any:
         from repair.retrieval.service import WorkspaceRetriever
         if self._retriever is None:
@@ -119,7 +127,7 @@ class ToolContext:
     def index(self):
         from retrieval.ast_index import ASTIndexer
         if self._index is None:
-            idx = ASTIndexer(self.sandbox.workspace_dir, complete=True)
+            idx = ASTIndexer(self.sandbox.workspace_dir, complete=True, language=self.language.name)
             idx.index_repository()
             self._index = idx
         return self._index

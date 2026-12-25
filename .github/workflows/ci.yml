@@ -63,12 +63,14 @@ jobs:
       - name: Install pinned dependencies
         run: python -m pip install -r requirements.lock
 
-      - name: Build the sandbox image
-        run: docker build -t cerberus-sandbox:py3.11 sandbox/
+      - name: Build the sandbox images
+        run: |
+          docker build -t cerberus-sandbox:py3.11 sandbox/
+          docker build -t cerberus-sandbox:node22 -f sandbox/node.Dockerfile sandbox/
 
       - name: Tests that need Docker
         run: |
-          python -m pytest -q --tb=short -rs tests/test_docker_integration.py | tee docker-tests.log
+          python -m pytest -q --tb=short -rs tests/test_docker_integration.py tests/test_javascript_docker.py | tee docker-tests.log
           # A skipped test here would look like a pass, so it fails the job.
           ! grep -E '[0-9]+ skipped' docker-tests.log
 

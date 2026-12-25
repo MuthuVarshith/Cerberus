@@ -2,6 +2,7 @@
 AST and Structural Indexing Engine.
 Extracts functions, classes, methods, parameters, line spans, imports,
 module relationships, and test-to-source links using Tree-sitter with Python AST fallback.
+JavaScript and TypeScript files are read by harness/languages/js_source.py.
 Represents symbols with stable identifiers: file_path::Parent.name
 """
 from __future__ import annotations
@@ -55,7 +56,7 @@ class FileIndex:
 
 
 class ASTIndexer:
-    """Builds and queries structural AST indexes for Python repositories.
+    """Builds and queries structural AST indexes for Python or JavaScript repositories.
 
     By default only plain top-level functions, classes and their direct methods are indexed. Symbol
     matches choose the one file a patch may change (main.py, LOCALIZATION), so indexing more would
@@ -63,9 +64,10 @@ class ASTIndexer:
     and conditional definitions and files with a byte order mark, and starts a symbol at its decorators.
     """
 
-    def __init__(self, workspace_dir: str, complete: bool = False):
+    def __init__(self, workspace_dir: str, complete: bool = False, language: str = "python"):
         self.workspace_dir = os.path.abspath(workspace_dir)
         self.complete = complete
+        self.language = language
         self.file_indexes: Dict[str, FileIndex] = {}
         self.symbol_lookup: Dict[str, List[SymbolNode]] = {}
         self.test_to_source_map: Dict[str, List[str]] = {}
@@ -75,6 +77,9 @@ class ASTIndexer:
         self.file_indexes.clear()
         self.symbol_lookup.clear()
         self.test_to_source_map.clear()
+        if self.language == "javascript":
+            self._index_javascript()
+            return self.file_indexes
 
         for root, dirs, files in os.walk(self.workspace_dir):
             # Sorted: the gate breaks ties by this order, and a disk may list files in any.
@@ -136,10 +141,7 @@ class ASTIndexer:
                 docstring=ast.get_docstring(node),
             )
             symbols.append(sym)
-            self.symbol_lookup.setdefault(node.name.lower(), []).append(sym)
-            if parent:
-                self.symbol_lookup.setdefault(sym.qualified_name.lower(), []).append(sym)
-            self.symbol_lookup.setdefault(sym.stable_id.lower(), []).append(sym)
+            self._add_to_lookup(sym)
 
         self.file_indexes[rel_path] = FileIndex(
             file_path=rel_path,
@@ -147,6 +149,31 @@ class ASTIndexer:
             imports=imports,
             symbols=symbols,
         )
+
+    def _add_to_lookup(self, sym: SymbolNode) -> None:
+        self.symbol_lookup.setdefault(sym.name.lower(), []).append(sym)
+        if sym.parent:
+            self.symbol_lookup.setdefault(sym.qualified_name.lower(), []).append(sym)
+        self.symbol_lookup.setdefault(sym.stable_id.lower(), []).append(sym)
+
+    def _index_javascript(self) -> None:
+        from harness.languages import js_source
+        for path in js_source.source_files(self.workspace_dir):
+            text = js_source.read_text(self.workspace_dir, path)
+            if text is None:
+                continue
+            source = js_source.read_source(path, text)
+            symbols = [SymbolNode(d.name, d.kind, path, d.start, d.end, d.parent, d.parameters) for d in source.definitions
+                       if self.complete or d.parent is None or d.kind == "method"]
+            self.file_indexes[path] = FileIndex(path, js_source.is_test_path(path), [i.source for i in source.imports], symbols)
+            for sym in symbols:
+                self._add_to_lookup(sym)
+        resolver = js_source.Resolver(self.workspace_dir)
+        for path, index in self.file_indexes.items():
+            if index.is_test:
+                found = [resolver.resolve(i, path) for i in index.imports]
+                index.tested_modules = [f for f in dict.fromkeys(found) if f and f in self.file_indexes and not self.file_indexes[f].is_test]
+                self.test_to_source_map[path] = index.tested_modules
 
     def _definitions(self, tree: ast.Module) -> List[Tuple[Any, Optional[str], str]]:
         """(node, qualified parent, kind) for each definition to index, in source order."""

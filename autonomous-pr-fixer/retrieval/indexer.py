@@ -15,9 +15,9 @@ from retrieval.ast_index import ASTIndexer, FileIndex, SymbolNode
 class RepositoryIndexer:
     """Coordinates structural indexing of the entire codebase."""
 
-    def __init__(self, workspace_dir: str):
+    def __init__(self, workspace_dir: str, language: str = "python"):
         self.workspace_dir = os.path.abspath(workspace_dir)
-        self.ast_indexer = ASTIndexer(self.workspace_dir)
+        self.ast_indexer = ASTIndexer(self.workspace_dir, language=language)
         self.is_indexed = False
 
     def build_index(self) -> Dict[str, Any]:

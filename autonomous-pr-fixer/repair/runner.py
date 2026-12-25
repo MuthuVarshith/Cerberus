@@ -29,6 +29,7 @@ class RepairTask:
     reproduction_test: str
     base_ref: Optional[str] = None
     issue_number: int = 1
+    reproduction_name: str = ""  # file name or repository path the test came with; its extension says the language
 
 
 def _head(repo_dir: str, ref: Optional[str]) -> str:
@@ -41,7 +42,8 @@ def _head(repo_dir: str, ref: Optional[str]) -> str:
 
 def task_dict(task: RepairTask) -> dict:
     return {"repo_dir": task.repo_dir, "issue_id": task.issue_id, "title": task.title, "body": task.body,
-            "reproduction_test": task.reproduction_test, "base_ref": task.base_ref, "issue_number": task.issue_number}
+            "reproduction_test": task.reproduction_test, "base_ref": task.base_ref, "issue_number": task.issue_number,
+            "reproduction_name": task.reproduction_name}
 
 
 def checkpoint_path(config: RepairConfig, out_root: str = DEFAULT_OUT) -> str:
@@ -65,7 +67,8 @@ def run_repair(task: RepairTask, config: RepairConfig, model: Optional[ChatModel
                              temperature=config.temperature, seed=config.seed)  # raises LLMError without a key
     try:
         sandbox = open_workspace(task.repo_dir, task.reproduction_test, base_ref=task.base_ref,
-                                 isolation=config.isolation, timeout_sec=config.tool_timeout_seconds)
+                                 isolation=config.isolation, timeout_sec=config.tool_timeout_seconds,
+                                 test_name=task.reproduction_name)
     except Exception as exc:  # workspace errors, sandbox errors, git timeouts: this task fails, the caller continues
         exc = exc if isinstance(exc, (WorkspaceError, SandboxError)) else RuntimeError(f"{type(exc).__name__}: {exc}")
         state.final_status = FinalStatus.SETUP_FAILURE
@@ -77,7 +80,8 @@ def run_repair(task: RepairTask, config: RepairConfig, model: Optional[ChatModel
         return state
     gate = CerberusGate(repo_dir=task.repo_dir, issue_number=task.issue_number, issue_title=task.title,
                         issue_body=task.body, reproduction_test=task.reproduction_test, base_ref=task.base_ref,
-                        artifacts_dir=os.path.join(out_dir, "gate"), isolation=config.isolation)
+                        artifacts_dir=os.path.join(out_dir, "gate"), isolation=config.isolation,
+                        reproduction_name=task.reproduction_name)
     # Structured JSON log lines for this run go to <out_dir>/agent.log only.
     repair_logger = logging.getLogger("cerberus.repair")
     repair_logger.setLevel(logging.INFO)

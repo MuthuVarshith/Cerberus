@@ -166,7 +166,8 @@ def build_tasks(cases: Sequence[Dict[str, Any]], work: str, isolation: Optional[
         tasks.append(EvalTask(
             task_id=case["id"], source=f"{case['url']} @ {case['base_commit'][:12]} (upstream fix {case['fix_commit'][:12]}, {case['date']})",
             task=RepairTask(repo_dir=repo, issue_id=case["id"], title=case["title"], body=case["title"],
-                            reproduction_test=reproduction(repo, case, base), base_ref=base, issue_number=1),
+                            reproduction_test=reproduction(repo, case, base), base_ref=base, issue_number=1,
+                            reproduction_name="test_reproduce.py"),
             ground_truth_files=case["source_files"], hidden_check=check))
     return tasks
 

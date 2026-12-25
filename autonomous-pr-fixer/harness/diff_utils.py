@@ -14,11 +14,13 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import os
 import re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 from harness.docker_sandbox import HARNESS_DIR, Sandbox
+from harness.languages.js_source import REPRO_NAME
 from harness.repo_config import CONFIG_FILENAME
 
 
@@ -106,7 +108,8 @@ class DiffUtils:
     @staticmethod
     def forbidden_targets(diff_text: str) -> List[str]:
         """Paths a candidate patch may never touch: harness files, git internals, the
-        repository's verification policy (.cerberus.yml), and paths escaping the tree."""
+        repository's verification policy (.cerberus.yml), the JavaScript reproduction test,
+        installed packages, and paths escaping the tree."""
         bad = []
         for line in diff_text.splitlines():
             if not (line.startswith("--- ") or line.startswith("+++ ") or line.startswith("diff --git ")):
@@ -122,6 +125,7 @@ class DiffUtils:
                     or norm == HARNESS_DIR or norm.startswith(f"{HARNESS_DIR}/")
                     or norm == ".git" or norm.startswith(".git/")
                     or norm == CONFIG_FILENAME
+                    or REPRO_NAME in norm or "node_modules" in norm.split("/")
                 ):
                     if path not in bad:
                         bad.append(path)
@@ -148,7 +152,13 @@ class DiffUtils:
         sandbox.write_file(patch_rel_path, clean_diff + "\n")
         res = sandbox.exec(f"git apply --ignore-whitespace --whitespace=nowarn {patch_rel_path}")
         if res.exit_code == 0:
-            return PatchApplicationResult(success=True, modified_files=target_files, diff_text=clean_diff)
+            ignored = DiffUtils._ignored_files(sandbox, target_files)
+            if not ignored:
+                return PatchApplicationResult(success=True, modified_files=target_files, diff_text=clean_diff)
+            sandbox.exec(f"git apply -R --ignore-whitespace --whitespace=nowarn {patch_rel_path}")
+            return PatchApplicationResult(
+                success=False, modified_files=target_files, diff_text=clean_diff,
+                error=f"The patch creates files that git ignores, so they would be missing from the verified diff: {', '.join(ignored)}")
         error_msg = res.stderr if res.stderr else res.stdout
         return PatchApplicationResult(
             success=False,
@@ -156,6 +166,16 @@ class DiffUtils:
             error=f"git apply failed: {error_msg.strip()}",
             diff_text=clean_diff,
         )
+
+    @staticmethod
+    def _ignored_files(sandbox: Sandbox, paths: List[str]) -> List[str]:
+        """Untracked files among `paths` that git ignores: tests would see them, the measured change would not."""
+        listing = f"{HARNESS_DIR}/patch-targets"
+        sandbox.write_file(listing, "".join(f"{p}\0" for p in paths))
+        res = sandbox.exec(f"git check-ignore -z --stdin < {listing}")
+        if res.exit_code not in (0, 1):  # 1: none is ignored
+            raise RuntimeError(f"git check-ignore failed: {res.output[:300]}")
+        return [p for p in res.stdout.split("\0") if p and os.path.exists(os.path.join(sandbox.workspace_dir, p))]
 
     @staticmethod
     def rollback(sandbox: Sandbox, target_files: Optional[List[str]] = None) -> None:

@@ -15,8 +15,9 @@ step's own work and finish it with its record_* tool."""
 
 
 def _issue(task: Dict[str, Any], repro_path: str) -> str:
+    fence = "python" if repro_path.endswith(".py") else "typescript"
     return (f"Issue {task['issue_id']}: {task['title']}\n\n{task['body'].strip()}\n\n"
-            f"Reproduction test ({repro_path}, read-only):\n```python\n{task['reproduction_test'].strip()}\n```")
+            f"Reproduction test ({repro_path}, read-only):\n```{fence}\n{task['reproduction_test'].strip()}\n```")
 
 
 def analyze_prompt(task: Dict[str, Any], repro_path: str) -> str:

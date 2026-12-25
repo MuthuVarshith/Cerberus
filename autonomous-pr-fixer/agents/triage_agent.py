@@ -5,12 +5,11 @@ prepares working branch, and triggers repository indexing.
 """
 from __future__ import annotations
 
-import json
-import os
 import re
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 from harness.docker_sandbox import Sandbox
+from harness.languages import PYTHON, language_of
 from retrieval.indexer import RepositoryIndexer
 
 
@@ -35,7 +34,8 @@ class TriageAgent:
 
     def __init__(self, sandbox: Sandbox):
         self.sandbox = sandbox
-        self.indexer = RepositoryIndexer(sandbox.workspace_dir)
+        self.language = language_of(sandbox)
+        self.indexer = RepositoryIndexer(sandbox.workspace_dir, self.language.name)
 
     def triage_issue(
         self,
@@ -49,27 +49,14 @@ class TriageAgent:
         error_matches = re.findall(r"\b([A-Z][a-zA-Z0-9]*(?:Error|Exception))\b", combined)
         error_signatures = list(dict.fromkeys(error_matches))
 
-        # 2. Extract referenced files (.py and modules)
-        file_matches = re.findall(r"[\w\./\-]+\.py\b", combined)
-        # Also check for module tokens matching existing workspace files
-        tokens = re.findall(r"\b([a-zA-Z_][a-zA-Z0-9_]*)\b", combined)
-        for t in tokens:
-            candidate = f"{t}.py"
-            if os.path.exists(os.path.join(self.sandbox.workspace_dir, candidate)):
-                if candidate not in file_matches:
-                    file_matches.append(candidate)
-
-        referenced_files = list(dict.fromkeys(file_matches))
+        # 2. Extract referenced files (paths and module names)
+        referenced_files = self.language.referenced_files(combined, self.sandbox.workspace_dir)
 
         # 3. Extract stack traces
-        stack_traces = re.findall(
-            r"Traceback \(most recent call last\):.*?(?:\w+Error|\w+Exception):.*",
-            combined,
-            re.DOTALL,
-        )
+        stack_traces = self.language.stack_traces(combined)
 
         # 4. Detect package manager and test framework
-        pm = self._detect_package_manager()
+        pm = self.language.package_manager(self.sandbox.workspace_dir)
         tf, test_cmd = self._detect_test_framework()
 
         # 5. Name the branch a published fix would use. Nothing is checked out
@@ -88,7 +75,7 @@ class TriageAgent:
         # Strict Pydantic validation
         return TriageReport(
             issue_summary=summary,
-            language="Python",
+            language=self.language.label,
             test_framework=tf,
             package_manager=pm,
             test_command=test_cmd,
@@ -99,16 +86,8 @@ class TriageAgent:
             index_stats=index_stats,
         )
 
-    def _detect_package_manager(self) -> str:
-        try:
-            files = os.listdir(self.sandbox.workspace_dir)
-        except Exception:
-            return "pip"
-        if "poetry.lock" in files or "pyproject.toml" in files:
-            return "poetry"
-        if "Pipfile" in files:
-            return "pipenv"
-        return "pip"
-
     def _detect_test_framework(self) -> tuple[str, str]:
-        return "pytest", f"{self.sandbox.python_cmd} -m pytest -q"
+        if self.language is PYTHON:
+            return "pytest", f"{self.sandbox.python_cmd} -m pytest -q"
+        plan = self.language.setup_plan(self.sandbox)
+        return plan.test_framework, plan.test_command

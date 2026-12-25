@@ -14,19 +14,22 @@ Process:
      added lines (a skip marker, an early return, a monkeypatch) cannot change
      how the tests that existed before the patch judge it.
 
-Results come only from JUnit XML. A test command whose results cannot be read
-as JUnit XML produces no evidence, and no evidence is never a pass.
+Results come only from a report file: JUnit XML, or for JavaScript the JSON
+results of its test runner. A test command whose results cannot be read that way
+produces no evidence, and no evidence is never a pass.
 """
 from __future__ import annotations
 
 import fnmatch
 import time
 from dataclasses import dataclass, field
-from typing import List, Optional, Sequence, Tuple
+from typing import Any, List, Optional, Sequence, Tuple
 
 from harness.diff_utils import DiffUtils
 from harness.docker_sandbox import HARNESS_DIR, ExecResult, Sandbox
-from harness.junit import ERROR, FAILED, PASSED, JUnitReportError, TestReport, read_workspace_junit_report
+from harness.junit import ERROR, FAILED, PASSED, JUnitReportError, TestReport, read_workspace_report
+from harness.languages import PYTHON, language_of
+from harness.languages.base import LanguagePack
 
 _FAILING = (FAILED, ERROR)
 
@@ -34,20 +37,19 @@ _FAILING = (FAILED, ERROR)
 JUNIT_PLACEHOLDER = "{junit_xml}"
 
 
-def junit_test_command(test_command: str, report_rel_path: str, configured_report: Optional[str] = None) -> Optional[Tuple[str, str]]:
-    """Return (command, report path) for a run that yields JUnit XML, or None if it cannot.
+def junit_test_command(test_command: str, report_rel_path: str, configured_report: Optional[str] = None,
+                       language: LanguagePack = PYTHON, sandbox: Any = None) -> Optional[Tuple[str, str]]:
+    """Return (command, report path) for a run that yields a readable report, or None if it cannot.
 
     - A command containing {junit_xml} gets the harness report path substituted.
     - A configured report path is read after running the command unchanged.
-    - A pytest command gets --junitxml appended.
+    - Otherwise the language pack adds its runner's report option (pytest gets --junitxml).
     """
     if JUNIT_PLACEHOLDER in test_command:
         return test_command.replace(JUNIT_PLACEHOLDER, report_rel_path), report_rel_path
     if configured_report:
         return test_command, configured_report
-    if "pytest" in test_command:
-        return f"{test_command} -p no:cacheprovider --junitxml={report_rel_path}", report_rel_path
-    return None
+    return language.suite_command(sandbox, test_command, report_rel_path)
 
 
 def _without_excluded(report: TestReport, patterns: Sequence[str]) -> TestReport:
@@ -123,15 +125,18 @@ class RegressionAgent:
         self.timeout = timeout
         self.exclude = list(exclude)
         self.configured_report = configured_report
+        self.language = language_of(sandbox)
 
     def run_suite(self, test_command: str, report_name: str) -> TestRun:
         self.sandbox.ensure_harness_dir()
-        planned = junit_test_command(test_command, f"{HARNESS_DIR}/{report_name}", self.configured_report)
+        planned = junit_test_command(test_command, f"{HARNESS_DIR}/{report_name}{self.language.report_suffix}",
+                                     self.configured_report, self.language, self.sandbox)
         if planned is None:
             empty = ExecResult(exit_code=-1, stdout="", stderr="", duration_sec=0.0)
             return TestRun(
                 None, empty,
-                f"cannot collect JUnit results from test command {test_command!r}; use a pytest command, "
+                f"cannot collect JUnit results from test command {test_command!r}; use a "
+                f"{'pytest' if self.language is PYTHON else 'Jest, Vitest, Mocha or node --test'} command, "
                 f"a {JUNIT_PLACEHOLDER} placeholder, or test.report in .cerberus.yml",
             )
         cmd, report_rel = planned
@@ -140,7 +145,10 @@ class RegressionAgent:
         if res.timed_out:
             return TestRun(None, res, f"test suite timed out after {self.timeout}s")
         try:
-            report = _without_excluded(read_workspace_junit_report(self.sandbox, report_rel), self.exclude)
+            report = _without_excluded(
+                self.language.parse_report(self.sandbox, read_workspace_report(self.sandbox, report_rel), res.exit_code), self.exclude)
+            # A JavaScript reproduction test sits among the project's tests; it has its own gate.
+            report = TestReport([c for c in report.cases if c.file is None or c.file != self.sandbox.reproduction_test_path])
         except JUnitReportError as exc:
             return TestRun(None, res, str(exc))
         if report.total == 0:
@@ -148,7 +156,7 @@ class RegressionAgent:
         return TestRun(report, res)
 
     def record_baseline(self, test_command: str) -> TestRun:
-        return self.run_suite(test_command, "baseline.xml")
+        return self.run_suite(test_command, "baseline")
 
     @staticmethod
     def compare(baseline: TestReport, after: TestReport) -> Tuple[List[str], List[str], List[str]]:
@@ -171,7 +179,7 @@ class RegressionAgent:
         """Run the suite with the patch set aside, then put it back."""
         stashed = DiffUtils.set_aside(self.sandbox)
         try:
-            return self.run_suite(test_command, "baseline-recheck.xml").report
+            return self.run_suite(test_command, "baseline-recheck").report
         finally:
             if stashed:
                 DiffUtils.put_back(self.sandbox)
@@ -200,7 +208,7 @@ class RegressionAgent:
 
     def _run_and_compare(self, test_command: str, baseline: TestReport) -> RegressionReport:
         start = time.time()
-        run = self.run_suite(test_command, "regression.xml")
+        run = self.run_suite(test_command, "regression")
         if run.report is None:
             return RegressionReport(
                 results_parsed=False,

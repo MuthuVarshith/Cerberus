@@ -1,0 +1,362 @@
+"""JavaScript and TypeScript source files, read with Tree-sitter: nothing from the repository is executed."""
+from __future__ import annotations
+
+import json
+import os
+import posixpath
+import re
+from dataclasses import dataclass, field
+from functools import lru_cache
+from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
+
+REPRO_NAME = "cerberus-reproduce"  # in the file name of every reproduction test Cerberus places
+SCRIPT_EXTENSIONS = (".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts")
+#: Single-file components: the code is in their <script> blocks.
+COMPONENT_EXTENSIONS = (".vue", ".svelte")
+SOURCE_EXTENSIONS = SCRIPT_EXTENSIONS + COMPONENT_EXTENSIONS
+
+SKIP_DIRS = frozenset({"node_modules", "dist", "build", "coverage", "out", "vendor", "bower_components", "__pycache__", "venv", "env"})
+MAX_FILE_BYTES = 1024 * 1024
+
+_TEST_DIRS = frozenset({"test", "tests", "testing", "__tests__", "__test__", "spec", "specs", "e2e", "cypress", "__mocks__", "__snapshots__", "__fixtures__"})
+_TEST_NAME = re.compile(r"(^|[._-])(test|tests|spec)\.([cm]?[jt]sx?)$|^test[-_].+\.[cm]?[jt]sx?$")
+_TEST_SETUP = re.compile(r"^((jest|vitest|vite|karma|playwright|cypress)\.(config|setup|workspace|projects)\..+|\.mocharc(\..+)?|setup-?tests?\.[cm]?[jt]sx?"
+                         r"|(jest|vitest|test)[.-]setup\.[cm]?[jt]sx?)$", re.IGNORECASE)
+_SCRIPT_BLOCK = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.DOTALL | re.IGNORECASE)
+
+
+def is_test_setup(path: str) -> bool:
+    """Files that change how other tests run, as conftest.py does for pytest."""
+    return bool(_TEST_SETUP.match(path.rsplit("/", 1)[-1]))
+
+
+def is_test_path(path: str) -> bool:
+    """Whether a JavaScript project counts this file as part of its tests."""
+    parts = path.split("/")
+    if not (path.endswith(SOURCE_EXTENSIONS + (".snap",)) or is_test_setup(path)):
+        return False
+    return any(p in _TEST_DIRS for p in parts[:-1]) or bool(_TEST_NAME.search(parts[-1])) or is_test_setup(path)
+
+
+@dataclass
+class Definition:
+    name: str
+    kind: str  # function, class, method, type or value
+    start: int
+    end: int
+    parent: Optional[str] = None
+    parameters: List[str] = field(default_factory=list)
+
+    @property
+    def qualified_name(self) -> str:
+        return f"{self.parent}.{self.name}" if self.parent else self.name
+
+
+@dataclass
+class Import:
+    source: str
+    line: int
+    names: List[str] = field(default_factory=list)  # local names it binds
+
+
+@dataclass
+class Source:
+    definitions: List[Definition] = field(default_factory=list)
+    imports: List[Import] = field(default_factory=list)
+    identifiers: Set[str] = field(default_factory=set)
+    called: Set[str] = field(default_factory=set)  # names called, constructed, rendered as JSX, or the object a method is called on
+    test_names: List[str] = field(default_factory=list)
+    clean: bool = True  # False: the parser met something it does not understand
+
+
+@lru_cache(maxsize=None)
+def _parser(dialect: str) -> Any:
+    from tree_sitter import Language, Parser
+    if dialect == "javascript":
+        import tree_sitter_javascript
+        return Parser(Language(tree_sitter_javascript.language()))
+    import tree_sitter_typescript
+    return Parser(Language(tree_sitter_typescript.language_tsx() if dialect == "tsx" else tree_sitter_typescript.language_typescript()))
+
+
+def _script_text(path: str, text: str) -> Tuple[str, str]:
+    """(dialect, code) of a file. In a component everything outside its scripts is blanked, so that lines keep their numbers."""
+    if path.endswith(COMPONENT_EXTENSIONS):
+        out, at, dialect = [], 0, "tsx"
+        for block in _SCRIPT_BLOCK.finditer(text):
+            out += [re.sub(r"[^\n]", " ", text[at:block.start(2)]), block.group(2)]
+            at = block.end(2)
+            if re.search(r"lang\s*=\s*[\"']ts[\"']", block.group(1)):
+                dialect = "typescript"
+        return dialect, "".join(out)
+    if path.endswith((".ts", ".mts", ".cts")):
+        return "typescript", text
+    return ("tsx" if path.endswith(".tsx") else "javascript"), text
+
+
+_FUNCTIONS = {"arrow_function", "function_expression", "generator_function", "function"}
+_DECLARATIONS = {"function_declaration": "function", "generator_function_declaration": "function", "function_signature": "function",
+                 "class_declaration": "class", "abstract_class_declaration": "class", "interface_declaration": "type",
+                 "type_alias_declaration": "type", "enum_declaration": "type"}
+_TEST_CALLS = {"it", "test"}
+
+
+def _text(node: Any) -> str:
+    return node.text.decode("utf-8", "replace") if node is not None else ""
+
+
+def _string(node: Any) -> Optional[str]:
+    if node is None or node.type not in ("string", "template_string") or any(c.type == "template_substitution" for c in node.children):
+        return None
+    return _text(node)[1:-1]
+
+
+def _parameters(node: Any) -> List[str]:
+    params = node.child_by_field_name("parameters")
+    if params is None:
+        single = node.child_by_field_name("parameter")
+        return [_text(single)] if single is not None else []
+    return [_text(p)[:60] for p in params.named_children if p.type != "comment"]
+
+
+def _bound_names(node: Any) -> List[str]:
+    """Identifiers a pattern or an import clause binds."""
+    found: List[str] = []
+    todo = [node]
+    while todo:
+        n = todo.pop()
+        if n.type in ("identifier", "shorthand_property_identifier_pattern", "type_identifier"):
+            found.append(_text(n))
+        elif n.type == "import_specifier":
+            todo.append(n.child_by_field_name("alias") or n.child_by_field_name("name"))
+        elif n.type == "pair_pattern":
+            todo.append(n.child_by_field_name("value"))
+        elif n.type == "assignment_pattern":
+            todo.append(n.child_by_field_name("left"))
+        else:
+            todo.extend(n.named_children)
+    return found
+
+
+class _Reader:
+    def __init__(self) -> None:
+        self.out = Source()
+
+    def add(self, name: str, kind: str, node: Any, parent: Optional[str], function: Any = None) -> str:
+        definition = Definition(name, kind, node.start_point[0] + 1, node.end_point[0] + 1, parent,
+                                _parameters(function) if function is not None else [])
+        self.out.definitions.append(definition)
+        return definition.qualified_name
+
+    def assigned(self, target: Any, value: Any, node: Any, parent: Optional[str]) -> Optional[str]:
+        """Name a function, class or value assigned to a variable, an export or a prototype."""
+        if target.type == "member_expression":
+            path = _text(target).split(".")
+            owner = [p for p in path[:-1] if p not in ("module", "exports", "prototype", "this")]
+            name, parent = path[-1], (owner[-1] if owner and "prototype" in path else parent)
+            if name in ("exports", "default") or not re.fullmatch(r"[\w$]+", name) or (owner and "prototype" not in path):
+                return None
+        elif target.type in ("identifier", "property_identifier", "private_property_identifier"):
+            name = _text(target)
+        else:
+            return None
+        if value is not None and value.type in _FUNCTIONS:
+            return self.add(name, "method" if parent and "prototype" in _text(target) else "function", node, parent, value)
+        if value is not None and value.type == "class":
+            return self.add(name, "class", node, parent)
+        if parent is None:
+            return self.add(name, "value", node, None)
+        return None
+
+    def visit(self, node: Any, parent: Optional[str], in_class: bool = False, depth: int = 0) -> None:
+        todo: List[Tuple[Any, Optional[str], bool, int]] = [(node, parent, in_class, depth)]
+        while todo:
+            n, scope, klass, nested = todo.pop()
+            inner, inner_class, inner_nested = scope, False, nested
+            kind = n.type
+            if kind in _DECLARATIONS:
+                name = _text(n.child_by_field_name("name"))
+                if name:
+                    what = _DECLARATIONS[kind]
+                    inner = self.add(name, what, n, scope, n if what == "function" else None)
+                    inner_class, inner_nested = what == "class", nested + 1
+            elif kind == "class_body":
+                inner_class = True
+            elif kind in ("method_definition", "public_field_definition", "field_definition"):
+                name = _text(n.child_by_field_name("name") or n.child_by_field_name("property"))
+                value = n.child_by_field_name("value")
+                if name and (kind == "method_definition" or (value is not None and value.type in _FUNCTIONS)):
+                    inner = self.add(name, "method" if klass else "function", n, scope, n if kind == "method_definition" else value)
+                    inner_nested = nested + 1
+            elif kind == "variable_declarator":
+                value = n.child_by_field_name("value")
+                self.required(n.child_by_field_name("name"), value)
+                if nested == 0 or (value is not None and value.type in _FUNCTIONS):
+                    named = self.assigned(n.child_by_field_name("name"), value, n, scope)
+                    if named and value is not None and value.type in _FUNCTIONS | {"class"}:
+                        inner, inner_nested = named, nested + 1
+            elif kind == "assignment_expression" and nested == 0:
+                value = n.child_by_field_name("right")
+                named = self.assigned(n.child_by_field_name("left"), value, n, scope) if n.child_by_field_name("left").type == "member_expression" else None
+                if named and value is not None and value.type in _FUNCTIONS | {"class"}:
+                    inner, inner_nested = named, nested + 1
+            elif kind == "pair" and nested == 0:
+                value = n.child_by_field_name("value")
+                key = n.child_by_field_name("key")
+                if value is not None and value.type in _FUNCTIONS and key is not None and key.type == "property_identifier":
+                    inner, inner_nested = self.add(_text(key), "function", n, scope, value), nested + 1
+            elif kind in ("import_statement", "export_statement"):
+                source = _string(n.child_by_field_name("source"))
+                if source is not None:
+                    clause = [c for c in n.named_children if c.type == "import_clause"]
+                    self.out.imports.append(Import(source, n.start_point[0] + 1, _bound_names(clause[0]) if clause else []))
+            elif kind in ("call_expression", "new_expression"):
+                self.call(n)
+            elif kind in ("jsx_opening_element", "jsx_self_closing_element"):
+                self.out.called.add(_text(n.child_by_field_name("name")).split(".")[0])
+            if kind in ("identifier", "property_identifier", "type_identifier", "shorthand_property_identifier", "shorthand_property_identifier_pattern"):
+                self.out.identifiers.add(_text(n))
+            if inner_nested == nested and kind in _FUNCTIONS:
+                inner_nested = nested + 1
+            todo.extend((c, inner, inner_class, inner_nested) for c in reversed(n.children))
+
+    def required(self, target: Any, value: Any) -> None:
+        """const x = require('y'), also with `.z` or `await import('y')`."""
+        while value is not None and value.type in ("member_expression", "await_expression"):
+            value = value.child_by_field_name("object") if value.type == "member_expression" else next(iter(value.named_children), None)
+        if value is None or value.type != "call_expression" or target is None:
+            return
+        if _text(value.child_by_field_name("function")) not in ("require", "import"):
+            return
+        arguments = value.child_by_field_name("arguments")
+        source = _string(arguments.named_children[0]) if arguments is not None and arguments.named_children else None
+        if source is not None:
+            self.out.imports.append(Import(source, value.start_point[0] + 1, _bound_names(target)))
+
+    def call(self, node: Any) -> None:
+        function = node.child_by_field_name("function") or node.child_by_field_name("constructor")
+        if function is None:
+            return
+        name = _text(function)
+        arguments = node.child_by_field_name("arguments")
+        first = arguments.named_children[0] if arguments is not None and arguments.named_children else None
+        if name in ("require", "import") and first is not None and _string(first) is not None:
+            line = node.start_point[0] + 1
+            if not any(i.line == line and i.source == _string(first) for i in self.out.imports):
+                self.out.imports.append(Import(_string(first) or "", line))
+        while function.type == "member_expression":
+            function = function.child_by_field_name("object")
+        self.out.called.add(_text(function) if function.type == "identifier" else "")
+        if name.split(".")[0] in _TEST_CALLS and _string(first) is not None:
+            self.out.test_names.append(_string(first) or "")
+
+
+def read_source(path: str, text: str) -> Source:
+    dialect, code = _script_text(path, text)
+    tree = _parser(dialect).parse(code.encode("utf-8", "replace"))
+    reader = _Reader()
+    reader.visit(tree.root_node, None)
+    out = reader.out
+    out.definitions.sort(key=lambda d: (d.start, -d.end))
+    out.clean = not tree.root_node.has_error
+    return out
+
+
+def read_text(workspace_dir: str, rel_path: str) -> Optional[str]:
+    """A regular workspace file as text; None for links, directories, and files too large to be written by hand."""
+    full = os.path.join(workspace_dir, *rel_path.split("/"))
+    try:
+        if os.path.islink(full) or not os.path.isfile(full) or os.path.getsize(full) > MAX_FILE_BYTES:
+            return None
+        with open(full, "r", encoding="utf-8-sig", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def source_files(workspace_dir: str) -> Iterator[str]:
+    """Source files a person writes, in a fixed order: no dependencies, build output, minified code or type declarations."""
+    for root, dirs, files in os.walk(workspace_dir):
+        dirs[:] = [d for d in sorted(dirs) if d not in SKIP_DIRS and not d.startswith(".")]
+        for name in sorted(files):
+            full = os.path.join(root, name)
+            if name.endswith(SOURCE_EXTENSIONS) and not re.search(r"\.min\.[cm]?js$|\.d\.[cm]?ts$", name) and not os.path.islink(full):
+                yield os.path.relpath(full, workspace_dir).replace(os.sep, "/")
+
+
+def module_name(path: str) -> str:
+    """What people call a file: its name, or its directory's for an index file."""
+    parts = path.split("/")
+    stem = parts[-1].split(".")[0]
+    return parts[-2] if stem == "index" and len(parts) > 1 else stem
+
+
+class Resolver:
+    """Finds the repository file an import names. Packages from node_modules resolve to None."""
+
+    def __init__(self, workspace_dir: str, project_dir: str = ""):
+        self.workspace_dir = workspace_dir
+        self.project_dir = project_dir
+        self.package = self._json("package.json")
+        options = self._json("tsconfig.json").get("compilerOptions")
+        options = options if isinstance(options, dict) else {}
+        paths = options.get("paths")
+        self.base_url = options.get("baseUrl") if isinstance(options.get("baseUrl"), str) else None
+        self.aliases = {k: v for k, v in paths.items() if isinstance(v, list)} if isinstance(paths, dict) else {}
+        self.dependencies = {name for key in ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies")
+                             for name in (self.package.get(key) if isinstance(self.package.get(key), dict) else {})}
+
+    def _json(self, name: str) -> Dict[str, Any]:
+        text = read_text(self.workspace_dir, posixpath.join(self.project_dir, name)) or ""
+        for candidate in (text, re.sub(r",(\s*[}\]])", r"\1", re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', lambda m: m.group(1) or "", text, flags=re.DOTALL))):
+            try:  # tsconfig.json may have comments and trailing commas
+                data = json.loads(candidate)
+                return data if isinstance(data, dict) else {}
+            except (ValueError, RecursionError):
+                continue
+        return {}
+
+    def file(self, path: str) -> Optional[str]:
+        norm = posixpath.normpath(path)
+        if norm.startswith("..") or norm.startswith("/") or "node_modules" in norm.split("/"):
+            return None
+        stem = re.sub(r"\.([cm]?)jsx?$", "", norm)  # TypeScript writes './x.js' for x.ts
+        tries = [norm, *(norm + e for e in SOURCE_EXTENSIONS + (".json",)), *(f"{norm}/index{e}" for e in SOURCE_EXTENSIONS)]
+        tries += [stem + e for e in (".ts", ".tsx", ".mts", ".cts")] if stem != norm else []
+        for candidate in tries:
+            full = os.path.join(self.workspace_dir, *candidate.split("/"))
+            if os.path.isfile(full) and not os.path.islink(full):
+                return candidate
+        return None
+
+    def resolve(self, source: str, importer: str) -> Optional[str]:
+        if source.startswith("."):
+            return self.file(posixpath.join(posixpath.dirname(importer), source))
+        root = self.project_dir
+        for pattern, targets in self.aliases.items():
+            head, star, _ = pattern.partition("*")
+            if source == pattern or (star and source.startswith(head)):
+                for target in targets:
+                    found = self.file(posixpath.join(root, self.base_url or ".", str(target).replace("*", source[len(head):])))
+                    if found:
+                        return found
+        package = "/".join(source.split("/")[:2 if source.startswith("@") else 1])
+        if package == self.package.get("name"):
+            return self._entry(source[len(package):].lstrip("/"))
+        if package in self.dependencies:
+            return None
+        bare = re.sub(r"^[@~#]/", "", source)
+        for base in ([self.base_url] if self.base_url else []) + (["src", "."] if bare != source else ["."] if "/" in source else []):
+            found = self.file(posixpath.join(root, base, bare))
+            if found:
+                return found
+        return None
+
+    def _entry(self, subpath: str) -> Optional[str]:
+        """The project's own package imported by name. Its entry may be build output, which package.json still marks as local."""
+        tries = [subpath, f"src/{subpath}"] if subpath else [str(self.package.get(k)) for k in ("source", "module", "main") if self.package.get(k)] + ["src/index", "index"]
+        for candidate in tries:
+            found = self.file(posixpath.join(self.project_dir, candidate))
+            if found:
+                return found
+        return posixpath.join(self.project_dir, "package.json")

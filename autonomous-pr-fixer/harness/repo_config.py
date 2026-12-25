@@ -10,6 +10,7 @@ auto-detection supplies the setup and test commands.
 Example:
 
     version: 1
+    language: javascript                  # python or javascript; detected when absent
     setup:
       - python -m pip install -e ".[test]"
     test:
@@ -37,6 +38,7 @@ from typing import Any, Dict, List, Optional
 
 CONFIG_FILENAME = ".cerberus.yml"
 MAX_CONFIG_BYTES = 64 * 1024
+LANGUAGES = ("python", "javascript")
 
 
 class RepoConfigError(ValueError):
@@ -63,6 +65,7 @@ class BudgetConfig:
 @dataclass
 class RepoConfig:
     present: bool = False
+    language: Optional[str] = None
     setup: Optional[List[str]] = None
     test_command: Optional[str] = None
     test_report: Optional[str] = None
@@ -73,6 +76,7 @@ class RepoConfig:
     def to_dict(self) -> Dict[str, Any]:
         return {
             "present": self.present,
+            "language": self.language,
             "setup": self.setup,
             "test_command": self.test_command,
             "test_report": self.test_report,
@@ -82,7 +86,7 @@ class RepoConfig:
         }
 
 
-_TOP_KEYS = {"version", "setup", "test", "scope", "budgets"}
+_TOP_KEYS = {"version", "language", "setup", "test", "scope", "budgets"}
 _TEST_KEYS = {"command", "report", "exclude"}
 _SCOPE_KEYS = {"allowed_paths", "max_files", "max_lines", "allow_test_modifications", "allow_unneeded_changes"}
 _BUDGET_LIMITS = {
@@ -139,6 +143,8 @@ def parse_repo_config(text: str) -> RepoConfig:
     _reject_unknown(data, _TOP_KEYS, CONFIG_FILENAME)
     if data.get("version", 1) != 1:
         raise RepoConfigError(f"{CONFIG_FILENAME}: only version 1 is supported.")
+    if data.get("language") not in (None, *LANGUAGES):
+        raise RepoConfigError(f"language must be one of: {', '.join(LANGUAGES)}.")
 
     cfg = RepoConfig(present=True)
     if "setup" in data:

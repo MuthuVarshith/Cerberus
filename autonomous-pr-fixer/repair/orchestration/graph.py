@@ -34,7 +34,7 @@ from repair.orchestration.state import GraphRepairState, GraphState, NodeTransit
 from repair.risk import assess_risk
 from repair.state import FinalStatus, GateFeedback, GateStatus, LLMCallRecord, ToolCallRecord
 from repair.tools import SUBMIT_PATCH, Tool, ToolRegistry, default_tools
-from repair.tools.base import REPRO_TEST_PATH, ToolError, check_writable
+from repair.tools.base import ToolError, check_writable
 
 ANALYZE_TURNS, LOCALIZE_TURNS, DIAGNOSE_TURNS = 3, 6, 4
 CONTEXT_CHARS = 8000
@@ -118,7 +118,7 @@ class GraphRunner:
         retrieval = bool(self.cfg.retrieval)
         ro = {"search_code", "read_file", "find_symbol", "find_references", "find_dependencies", "read_test"}
         ro |= ({"retrieve_code"} if retrieval else set()) | ({"repair_history"} if self.cfg.repair_history else set())
-        tools = default_tools(retrieval, self.cfg.repair_history)
+        tools = default_tools(retrieval, self.cfg.repair_history, agent.sandbox)
         self.reg_analyze = ToolRegistry(tools + [RECORD_ANALYSIS], allowed={"read_test", "search_code", "record_analysis"})
         self.reg_localize = ToolRegistry(tools + [RECORD_LOCALIZATION], allowed=ro | {"record_localization"})
         self.reg_diagnose = ToolRegistry(tools + [RECORD_DIAGNOSIS], allowed=ro | {"run_test", "git_diff", "record_diagnosis"})
@@ -212,7 +212,7 @@ class GraphRunner:
     # ------------------------------------------------------------- nodes
 
     def analyze_issue(self, s: GraphState) -> Dict[str, Any]:
-        rec, text, end = self._record_loop("analyze_issue", P.analyze_prompt(s["task"], REPRO_TEST_PATH),
+        rec, text, end = self._record_loop("analyze_issue", P.analyze_prompt(s["task"], self.ctx.reproduction_test),
                                            self.reg_analyze, "record_analysis", ANALYZE_TURNS)
         if end:
             return end
@@ -225,7 +225,7 @@ class GraphRunner:
         if fb and fb.get("allowed_files"):
             allowed = list(fb["allowed_files"])
         rec, _text, end = self._record_loop(
-            "localize_bug", P.localize_prompt(s["task"], REPRO_TEST_PATH, s.get("analysis", ""), allowed, fb),
+            "localize_bug", P.localize_prompt(s["task"], self.ctx.reproduction_test, s.get("analysis", ""), allowed, fb),
             self.reg_localize, "record_localization", LOCALIZE_TURNS)
         if end:
             return end
@@ -281,7 +281,7 @@ class GraphRunner:
     def generate_patch(self, s: GraphState) -> Dict[str, Any]:
         cfg, st = self.cfg, self.state
         if self.patch_messages is None:
-            self.patch_messages = [Message("user", P.patch_prompt(dict(s), REPRO_TEST_PATH, cfg.max_attempts, cfg.max_tool_calls))]
+            self.patch_messages = [Message("user", P.patch_prompt(dict(s), self.ctx.reproduction_test, cfg.max_attempts, cfg.max_tool_calls))]
         else:
             self.patch_messages.append(Message("user", text=P.revision_guidance(dict(s)) or P.NUDGE, tool_results=self.pending))
         self.pending, self.submit_index = [], None

@@ -4,10 +4,12 @@ from __future__ import annotations
 import ast
 import posixpath
 from collections import defaultdict
-from typing import Any, Dict, List, Set, Tuple
+from typing import Any, Dict, List, Set, Tuple, Union
 
 from pydantic import BaseModel, Field
 
+from harness.languages import js_source
+from harness.languages.javascript import JavaScriptPack
 from harness.scope_gate import is_test_path
 from repair.tools.base import NOT_FOUND, Tool, ToolContext, ToolError, check_readable
 from repair.tools.files import read_lines
@@ -80,13 +82,30 @@ class ImportGraph:
         return found
 
 
-def build_import_graph(ctx: ToolContext) -> ImportGraph:
+class JavaScriptImportGraph:
+    """The same edges for JavaScript and TypeScript files."""
+
+    def __init__(self, sources: Dict[str, str], resolver: js_source.Resolver):
+        self.edges: Dict[str, Dict[str, int]] = {}
+        self.importers: Dict[str, Dict[str, int]] = defaultdict(dict)
+        for path, text in sources.items():
+            found = self.edges[path] = {}
+            for item in js_source.read_source(path, text).imports:
+                target = resolver.resolve(item.source, path)
+                if target and target != path:
+                    found.setdefault(target, item.line)
+                    self.importers[target].setdefault(path, item.line)
+
+
+def build_import_graph(ctx: ToolContext) -> Union[ImportGraph, JavaScriptImportGraph]:
     sources: Dict[str, str] = {}
     for path in ctx.index().file_indexes:
         try:
             sources[path] = "\n".join(read_lines(ctx, path))
         except ToolError:
             continue
+    if isinstance(ctx.language, JavaScriptPack):
+        return JavaScriptImportGraph(sources, ctx.language.resolver)
     return ImportGraph(sources)
 
 
@@ -106,7 +125,7 @@ class FindDependencies(Tool):
         path = check_readable(args.path)
         graph = ctx.import_graph()
         if path not in graph.edges:
-            raise ToolError(NOT_FOUND, f"{path} is not an indexed Python file.")
+            raise ToolError(NOT_FOUND, f"{path} is not an indexed {ctx.language.label} file.")
 
         def rows(items: Dict[str, int]) -> List[Dict[str, Any]]:
             return [{"file": f, "line": n} for f, n in sorted(items.items())][:MAX_LISTED]

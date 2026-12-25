@@ -1,15 +1,17 @@
 """The agent's tool set. `submit_patch` is declared here but handled by the agent loop."""
 from __future__ import annotations
 
-from typing import List, Optional, Set
+from typing import Any, List, Optional, Set
 
 from pydantic import BaseModel, Field
 
+from harness.languages import language_of, reproduction_test_path
 from repair.tools.base import Tool, ToolContext, ToolRegistry  # noqa: F401
 from repair.tools.dependencies import FindDependencies
 from repair.tools.files import ReadFile, ReadTest
 from repair.tools.git import GitDiff, GitStatus
 from repair.tools.history import RepairHistory
+from repair.tools.javascript import javascript_tools
 from repair.tools.patch import ApplyPatch, EditFile, ResetWorkspace
 from repair.tools.retrieve import RetrieveCode
 from repair.tools.search import FindReferences, FindSymbol, SearchCode
@@ -35,12 +37,17 @@ class SubmitPatch(Tool):
         raise RuntimeError("submit_patch is handled by the agent loop")
 
 
-def default_tools(retrieval: bool = False, history: bool = False) -> List[Tool]:
+def default_tools(retrieval: bool = False, history: bool = False, sandbox: Any = None) -> List[Tool]:
+    """The tools for the language of `sandbox`; Python without one."""
     extra: List[Tool] = [RetrieveCode()] if retrieval else []
     extra += [RepairHistory()] if history else []
-    return extra + [SearchCode(), ReadFile(), FindSymbol(), FindReferences(), FindDependencies(), ReadTest(), RunTest(),
+    tools = extra + [SearchCode(), ReadFile(), FindSymbol(), FindReferences(), FindDependencies(), ReadTest(), RunTest(),
             GitStatus(), GitDiff(), EditFile(), ApplyPatch(), ResetWorkspace(), SubmitPatch()]
+    if language_of(sandbox).name == "javascript":
+        return javascript_tools(tools, reproduction_test_path(sandbox))
+    return tools
 
 
-def build_registry(allowed: Optional[Set[str]] = None, retrieval: bool = False, history: bool = False) -> ToolRegistry:
-    return ToolRegistry(default_tools(retrieval, history), allowed=allowed)
+def build_registry(allowed: Optional[Set[str]] = None, retrieval: bool = False, history: bool = False,
+                   sandbox: Any = None) -> ToolRegistry:
+    return ToolRegistry(default_tools(retrieval, history, sandbox), allowed=allowed)

@@ -131,7 +131,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
             run_id = f"val-{iid}"
             try:
                 main.run_pipeline(prep.repo_dir, 1, issue_title(inst), inst["problem_statement"],
-                                  repro_test_code=prep.reproduction_test, run_id=run_id, base_ref=prep.head,
+                                  repro_test_code=prep.reproduction_test, repro_test_name="test_reproduce.py", run_id=run_id, base_ref=prep.head,
                                   patch_source=DiffPatchSource([inst["patch"]], name="swebench gold patch"))
             except Exception as exc:  # recorded in run.json as ERROR
                 row["exception"] = f"{type(exc).__name__}: {exc}"[:300]
@@ -208,7 +208,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         inst = insts[iid]
         prep = prepare(inst)
         task = RepairTask(repo_dir=prep.repo_dir, issue_id=iid, title=issue_title(inst),
-                          body=inst["problem_statement"], reproduction_test=prep.reproduction_test, base_ref=prep.head)
+                          body=inst["problem_statement"], reproduction_test=prep.reproduction_test, base_ref=prep.head,
+                          reproduction_name="test_reproduce.py")
         retry = sum(1 for r in interrupted if r["instance_id"] == iid)
         run_id = f"{args.experiment_id}-{iid}" + (f"-r{retry}" if retry else "")
         opts: Dict[str, Any] = {"run_id": run_id, "out_root": os.path.join(out, "runs"), "printer": print}

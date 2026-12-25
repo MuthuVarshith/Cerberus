@@ -1,7 +1,6 @@
 """read_file and read_test: bounded, repository-relative reads through the sandbox's symlink-safe I/O."""
 from __future__ import annotations
 
-import ast
 import io
 import os
 from typing import Any, Dict, List, Optional
@@ -50,24 +49,9 @@ class ReadFile(Tool):
         lines = read_lines(ctx, path)
         start = min(args.start_line, max(len(lines), 1))
         end = min(args.end_line or start + MAX_LINES_PER_READ - 1, start + MAX_LINES_PER_READ - 1, len(lines))
-        ctx.note(ctx.tests_seen if is_test_path(path) or path == REPRO_TEST_PATH else ctx.files_read, path)
+        ctx.note(ctx.tests_seen if is_test_path(path) or path == ctx.reproduction_test else ctx.files_read, path)
         body = numbered(lines[start - 1:end], start)
         return {"path": path, "start_line": start, "end_line": end, "total_lines": len(lines), "content": body}
-
-
-def _test_names(source: str) -> List[str]:
-    try:
-        tree = ast.parse(source)
-    except SyntaxError:
-        return []
-    names: List[str] = []
-    for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test"):
-            names.append(node.name)
-        elif isinstance(node, ast.ClassDef) and node.name.startswith("Test"):
-            names += [f"{node.name}::{n.name}" for n in node.body
-                      if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test")]
-    return names
 
 
 def list_test_files(ctx: ToolContext, limit: int = 200) -> List[str]:
@@ -77,7 +61,7 @@ def list_test_files(ctx: ToolContext, limit: int = 200) -> List[str]:
         dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("__pycache__", "venv", "env", "node_modules")]
         for f in files:
             full = os.path.join(dirpath, f)
-            if not f.endswith(".py") or os.path.islink(full):
+            if not f.endswith(ctx.language.extensions) or os.path.islink(full):
                 continue
             rel = os.path.relpath(full, root).replace("\\", "/")
             if is_test_path(rel):
@@ -100,16 +84,16 @@ class ReadTest(Tool):
 
     def run(self, ctx: ToolContext, args: ReadTestInput) -> Dict[str, Any]:
         if not args.path:
-            return {"reproduction_test": REPRO_TEST_PATH, "test_files": list_test_files(ctx)}
+            return {"reproduction_test": ctx.reproduction_test, "test_files": list_test_files(ctx)}
         path = check_readable(args.path)
-        if path != REPRO_TEST_PATH and not is_test_path(path):
+        if path != ctx.reproduction_test and not is_test_path(path):
             raise ToolError(INVALID_ARGUMENT, f"{path} is not a test file; use read_file.")
         lines = read_lines(ctx, path)
         ctx.note(ctx.tests_seen, path)
         shown = lines[:MAX_LINES_PER_READ]
         return {
             "path": path,
-            "tests": _test_names("\n".join(lines)),
+            "tests": ctx.language.test_names(path, "\n".join(lines)),
             "total_lines": len(lines),
             "content": numbered(shown, 1),
         }

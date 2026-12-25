@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import List, Optional, Tuple, Union
 
 
 @dataclass
@@ -30,7 +30,7 @@ class LexicalSearch:
         self,
         query: str,
         case_sensitive: bool = False,
-        file_extension: str = ".py",
+        file_extension: Union[str, Tuple[str, ...]] = ".py",
         max_matches: int = 50,
         whole_word: bool = False,
     ) -> List[SearchMatch]:

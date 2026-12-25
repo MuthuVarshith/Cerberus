@@ -153,7 +153,7 @@ def _not_passing(before: TestReport, after: TestReport) -> List[str]:
 
 def _check(consumer: Admitted, sources: Dict[str, Dict[str, bytes]], uses: List[str], isolation: Optional[str]) -> Dict[str, Any]:
     base, reproduction_test, base_tests = _gate_run(consumer)
-    with open_workspace(consumer.repo, reproduction_test, base, isolation) as sb:
+    with open_workspace(consumer.repo, reproduction_test, base, isolation, test_name="test_reproduce.py") as sb:
         if not sb.is_docker and os.name == "nt":
             raise CouldNotRun("the unsafe local sandbox has no POSIX shell on Windows")
         cfg = load_repo_config(sb.workspace_dir)

@@ -26,7 +26,7 @@ from repair.state import (
     AttemptRecord, FinalStatus, GateFeedback, GateStatus, LLMCallRecord, RepairState, ToolCallRecord,
 )
 from repair.tools import SUBMIT_PATCH, ToolContext, ToolRegistry, build_registry
-from repair.tools.base import REPRO_TEST_PATH, ToolError, check_writable
+from repair.tools.base import ToolError, check_writable
 from repair.verification.adapter import CerberusGate
 from repair.workspace import unused_new_files
 
@@ -61,7 +61,7 @@ class RepairAgent:
         self.sandbox = sandbox
         self.config = config
         self.tracer = tracer or NoopTracer()
-        self.registry = registry or build_registry(retrieval=bool(config.retrieval), history=config.repair_history)
+        self.registry = registry or build_registry(retrieval=bool(config.retrieval), history=config.repair_history, sandbox=sandbox)
         self.print = printer or (lambda _line: None)
         self.out_dir = out_dir
         self.ctx = ToolContext(sandbox=sandbox, timeout_seconds=config.tool_timeout_seconds,
@@ -88,7 +88,7 @@ class RepairAgent:
         attempt = state.current_iteration
         self.print(f"\nAttempt {attempt}/{state.max_iterations}: submitting patch to Cerberus")
         changes = DiffUtils.workspace_changes(self.sandbox)
-        left_out = unused_new_files(changes)
+        left_out = unused_new_files(changes, self.ctx.language.name)
         if left_out:
             for f in left_out:
                 self.sandbox.remove_file(f)
@@ -152,7 +152,7 @@ class RepairAgent:
         self.print(f"Run ID: {state.run_id}\nModel: {state.model}\nIssue: {state.issue_id} {state.issue_title}")
 
         messages: List[Message] = [Message("user", task_prompt(
-            state.issue_id, state.issue_title, state.issue_description, reproduction_test, REPRO_TEST_PATH,
+            state.issue_id, state.issue_title, state.issue_description, reproduction_test, self.ctx.reproduction_test,
             cfg.max_attempts, cfg.max_tool_calls))]
         specs = self.registry.specs()
         text_only_turns = 0

@@ -23,6 +23,7 @@ from repair.video.report import BugReport
 from repair.workspace import open_workspace
 
 PLACEHOLDER_TEST = "def test_placeholder():\n    pass\n"
+PLACEHOLDER_NAME = "test_reproduce.py"  # the tests written here are Python
 ORIGIN = "from a production log, and exception text can contain user input"
 MAX_LISTED_GROUPS = 10
 DESCRIBED_ORIGIN = "by a maintainer, who added the text of a monitoring alert"
@@ -152,7 +153,7 @@ def reproduce(repo_dir: str, base: str, report: IncidentReport, config: RepairCo
               model: Optional[ChatModel] = None, printer: Optional[Callable[[str], None]] = None) -> ReproOutcome:
     """A test for the reported problem, kept only if the RED gate accepts it."""
     sandbox = open_workspace(repo_dir, PLACEHOLDER_TEST, base_ref=base, isolation=config.isolation,
-                             timeout_sec=config.tool_timeout_seconds)
+                             timeout_sec=config.tool_timeout_seconds, test_name=PLACEHOLDER_NAME)
     try:
         return synthesize_reproduction(sandbox, report, config, note=note, model=model, printer=printer,
                                        origin=DESCRIBED_ORIGIN if report.expected else ORIGIN)
@@ -201,7 +202,7 @@ def handle_incident(repo_dir: str, log_path: str, config: RepairConfig, note: st
         return _finish(summary, report)
     say(f"[{run_id}] reproduced; starting the repair")
     task = RepairTask(repo_dir=repo_dir, issue_id=run_id, title=report.title, body=report.as_issue_body(note),
-                      reproduction_test=repro.test_code, base_ref=found["base_commit"])
+                      reproduction_test=repro.test_code, reproduction_name=PLACEHOLDER_NAME, base_ref=found["base_commit"])
     state = run_repair(task, config, model=model, run_id=f"{run_id}-repair", out_root=os.path.join(out_dir, "repair"),
                        printer=printer, **repair_options)
     status = state.final_status.value if state.final_status else "ERROR"

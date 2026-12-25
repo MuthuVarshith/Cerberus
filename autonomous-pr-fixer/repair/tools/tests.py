@@ -47,7 +47,7 @@ class RunTest(Tool):
                 raise ToolError(INVALID_ARGUMENT, "target must be a test directory, a .py test path or a node id "
                                                   "without spaces or shell characters")
             path = check_readable(target.split("::", 1)[0])
-            if path != REPRO_TEST_PATH and not is_test_path(path):
+            if path != ctx.reproduction_test and not is_test_path(path):
                 raise ToolError(INVALID_ARGUMENT, f"{path} is not a test file")
             try:
                 ctx.sandbox.read_bytes(path, max_bytes=1)
@@ -68,7 +68,7 @@ class RunTest(Tool):
         else:
             status = "ERROR"
         ctx.note(ctx.tests_seen, path)
-        if path == REPRO_TEST_PATH:
+        if path == ctx.reproduction_test:
             ctx.reproduction_runs.append(status == "PASSED")
         return {
             "command": f"python -m pytest {target}",
