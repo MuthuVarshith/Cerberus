@@ -1,0 +1,86 @@
+{
+ "v1-textkit-truncate-shortens-text-that-already-fits": {
+  "refused": 1,
+  "edits": 2,
+  "errors": [
+   [
+    "edit_file",
+    "NOT_FOUND",
+    "old_text occurs 0 times in textkit/wrap.py; it must occur exactly once (include more conte"
+   ]
+  ]
+ },
+ "v1-textkit-slugify-ignores-the-separator-argument": {
+  "refused": 0,
+  "edits": 1,
+  "errors": []
+ },
+ "v1-textkit-camel-to-snake-merges-leading-acronyms": {
+  "refused": 1,
+  "edits": 2,
+  "errors": [
+   [
+    "edit_file",
+    "NOT_FOUND",
+    "old_text occurs 0 times in textkit/case.py; it must occur exactly once (include more conte"
+   ]
+  ]
+ },
+ "v1-intervals-merge-shrinks-intervals-that-contain-lat": {
+  "refused": 0,
+  "edits": 1,
+  "errors": []
+ },
+ "v1-intervals-merge-returns-intervals-out-of-order": {
+  "refused": 0,
+  "edits": 1,
+  "errors": []
+ },
+ "v1-intervals-contains-excludes-the-end-point": {
+  "refused": 0,
+  "edits": 1,
+  "errors": []
+ },
+ "v1-money-split-loses-cents": {
+  "refused": 0,
+  "edits": 1,
+  "errors": []
+ },
+ "v1-money-parse-amount-rejects-thousands-separator": {
+  "refused": 0,
+  "edits": 1,
+  "errors": []
+ },
+ "v1-money-parse-amount-does-not-use-banker-s-round": {
+  "refused": 0,
+  "edits": 2,
+  "errors": []
+ },
+ "ext-sqlparse-332": {
+  "refused": 1,
+  "edits": 2,
+  "errors": [
+   [
+    "edit_file",
+    "NOT_FOUND",
+    "old_text occurs 0 times in sqlparse/sql.py; it must occur exactly once (include more conte"
+   ]
+  ]
+ },
+ "ext-boltons-backoff": {
+  "refused": 1,
+  "edits": 2,
+  "errors": [
+   [
+    "edit_file",
+    "NOT_FOUND",
+    "old_text occurs 0 times in boltons/iterutils.py; it must occur exactly once (include more "
+   ]
+  ]
+ },
+ "ext-moreitertools-last": {
+  "refused": 0,
+  "edits": 1,
+  "errors": []
+ }
+}

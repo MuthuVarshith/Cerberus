@@ -36,9 +36,9 @@ Whether `find_dependencies`, `repair_history`, retrieval or the graph raise the 
 `agent evaluate` runs with and without it, on the same tasks and model. `find_dependencies` is always offered, so
 experiments from before it was added used a different tool set and are not a like-for-like baseline.
 
-Whether locating edits by content saves model time. It was added because 38 of 50 `edit_file` and `apply_patch` calls
-were refused in [the evaluation with a local model](evaluation-local-model.md). Rerun with it, three of the four tasks
-behind those refusals took fewer tokens, one run each. That is a sign, not a measurement: the whole set has not been run.
+Whether the fix rate changes with any of this. Locating edits by content did what it was added for: 4 of 17 edits were
+refused instead of 38 of 50, over the same 12 tasks ([second run](evaluation-local-model.md)). The fix rate went from 11 to
+12 of 12, which is too small a difference to count.
 
 ## Next, once there is evidence
 

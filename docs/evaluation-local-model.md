@@ -1,5 +1,8 @@
 # Evaluation with a local open model
 
+**Latest: [12 of 12 tasks fixed in the second run](#second-run-all-12-tasks-with-the-new-edit-handling)**, after 11 of 12 in
+the first. The sections up to there describe the first run.
+
 The 12 tasks of [Phase 1](phase1-results.md), run again with `gpt-oss-20b` on one 4-core cloud machine without a GPU.
 No key, no paid model, $0. Numbers come from
 [`results/roadmap-gptoss20b-run1/`](../autonomous-pr-fixer/results/roadmap-gptoss20b-run1/report.md), Cerberus `e7c9165`.
@@ -64,17 +67,54 @@ attempt and pass the hidden tests.
 | intervals: merge shrinks intervals | 55 → 2.5 min | 347,920 → 14,787 | 17 of 18 → 0 of 1 |
 | ext boltons: backoff | 64 → 40 min | 407,236 (not fixed) → 221,123 (fixed) | 11 of 11 → 5 of 6 |
 
-**These do not change the 11 of 12 above.** The tasks were chosen because they had gone badly, so some improvement is
-expected from chance alone, and the first camel_to_snake run was slowed by tests on the same machine. A fair comparison
-needs all 12 tasks run again.
+The tasks were chosen because they had gone badly, so some improvement is expected from chance alone, and the first
+camel_to_snake run was slowed by tests on the same machine. That is why all 12 were run again, below.
 
 In the boltons rerun the refused `edit_file` calls had the right words with uneven indentation or tabs, which Cerberus
 does not guess at. The model sent one of them twice, because the error quoted the lines without saying that only the
-indentation differed. It says so now; no run has used that message yet.
+indentation differed. It says so now.
+
+## Second run: all 12 tasks with the new edit handling
+
+Same model, settings and limits, Cerberus `5f11a20`, 25 December 2026
+([`results/roadmap-gptoss20b-run2/`](../autonomous-pr-fixer/results/roadmap-gptoss20b-run2/report.md)). The tasks were split
+over three cloud machines of the same kind, four each, and every task ran once.
+
+| | First run | Second run |
+| --- | --- | --- |
+| Fixed | 11 of 12 | **12 of 12** (95% interval: 74% to 100%) |
+| Admitted patches that pass the hidden tests | 11 of 11 | 12 of 12 |
+| Edits refused | 38 of 50 | 4 of 17 |
+| Tokens, all tasks | 1,298,642 | 464,950 |
+| Task time added up | 242 min | 87 min |
+
+| Task | Time, first → second | Tokens, first → second | Edits refused, second |
+| --- | --- | --- | --- |
+| textkit: truncate shortens text that fits | 5.0 → 4.9 min | 18,605 → 27,711 | 1 of 2 |
+| textkit: slugify ignores separator | 7.3 → 3.7 min | 26,385 → 16,035 | 0 of 1 |
+| textkit: camel_to_snake merges acronyms | 22.7 → 8.5 min | 46,463 → 34,133 | 1 of 2 |
+| intervals: merge shrinks intervals | 54.6 → 3.4 min | 347,920 → 17,702 | 0 of 1 |
+| intervals: merge out of order | 3.0 → 1.5 min | 13,877 → 14,810 | 0 of 1 |
+| intervals: contains excludes end point | 3.8 → 1.3 min | 23,052 → 14,253 | 0 of 1 |
+| money: split loses cents | 6.7 → 3.1 min | 27,896 → 18,322 | 0 of 1 |
+| money: thousands separators | 5.3 → 3.7 min | 37,789 → 17,440 | 0 of 1 |
+| money: banker's rounding | 5.3 → 2.9 min | 32,907 → 22,565 | 0 of 2 |
+| ext sqlparse-332 | 31.7 → 36.8 min | 150,157 → 185,372 | 1 of 2 |
+| ext boltons: backoff with factor 1.0 | 63.6 min, not fixed → 12.2 min, fixed | 407,236 → 71,044 | 1 of 2 |
+| ext more-itertools: `last()` | 32.6 → 5.1 min | 166,355 → 25,563 | 0 of 1 |
+
+What this supports, and what it does not:
+
+- **Far fewer edits are refused**, which is what the change was for. No task ran into a limit.
+- **The saving comes from four tasks**, the ones with many refused edits before. Of the other eight, five used fewer tokens and
+  three used more.
+- **12 against 11 is one task**, well within chance. With one run per task it does not show a higher fix rate.
+- **No false admission was observed in 12 measured**; the 95% interval still reaches 26%.
+- Times are less certain than tokens: tests ran on the machine during parts of the first run and not in the second.
 
 ## Limits
 
 - The nine `v1` bugs are small, in one module, and were written by the author of Cerberus.
-- Tests ran on the same machine during some tasks, which made them slower, camel_to_snake most of all.
+- Tests ran on the same machine during some tasks of the first run, which made them slower, camel_to_snake most of all.
 - No admitted patch needed a second submission, so the retry after a gate refusal is still not measured with a real model.
 - The sandbox image was built from an existing Python 3.11 image because the package mirror was not reachable.
