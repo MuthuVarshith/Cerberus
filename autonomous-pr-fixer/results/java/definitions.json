@@ -1,0 +1,50 @@
+{
+  "projects": [
+    {
+      "project": "commons-cli",
+      "commit": "dd32fcc838cc5f7ad19e9848d0fc964a6013b345",
+      "source_files": 34,
+      "tree_sitter": 574,
+      "regex": 596,
+      "same": 494
+    },
+    {
+      "project": "commons-codec",
+      "commit": "5062e9e76815a6414a06a6b908808388676ca5fe",
+      "source_files": 83,
+      "tree_sitter": 1322,
+      "regex": 1374,
+      "same": 983
+    },
+    {
+      "project": "commons-csv",
+      "commit": "9b5eaf2acd645cd24d5a7cfa509cc3b87b76832b",
+      "source_files": 12,
+      "tree_sitter": 340,
+      "regex": 365,
+      "same": 267
+    },
+    {
+      "project": "gson",
+      "commit": "e44a74aa314719656369f5f6773fe0d358f8a8cd",
+      "source_files": 117,
+      "tree_sitter": 1390,
+      "regex": 1512,
+      "same": 744
+    },
+    {
+      "project": "jsoup",
+      "commit": "d90d57521d931db7bf7ee464a4c0a1a9293db088",
+      "source_files": 96,
+      "tree_sitter": 2661,
+      "regex": 2352,
+      "same": 1779
+    }
+  ],
+  "total": {
+    "source_files": 342,
+    "tree_sitter": 6287,
+    "regex": 6199,
+    "same": 4267
+  }
+}
