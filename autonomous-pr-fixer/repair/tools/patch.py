@@ -13,7 +13,9 @@ from harness.diff_utils import DiffUtils
 from repair.tools.base import (
     INVALID_ARGUMENT, NOT_FOUND, PATCH_APPLY_FAILED, Tool, ToolContext, ToolError, check_writable,
 )
-from repair.tools.edits import PatchFormatError, closest_lines, parse_loose_patch, replace_block
+from repair.tools.edits import (
+    PatchFormatError, closest_lines, parse_loose_patch, replace_block, replace_escaped, writes_newlines_as_text,
+)
 from repair.tools.files import MAX_FILE_BYTES
 
 
@@ -132,15 +134,20 @@ class EditFile(Tool):
         count = text.count(old)
         if count == 0:
             moved, count = replace_block(text, old, new)
+            how = "correcting its indentation, and new_text was moved the same way"
+            if moved is None and count == 0 and path.endswith(".py"):
+                moved = replace_escaped(text, args.old_text, args.new_text)
+                how = "reading the characters \\n as line breaks, in new_text too"
             if moved is not None:
                 sb.write_file(path, moved)
                 ctx.note(ctx.files_edited, path)
                 ctx.invalidate_index()
                 return {"path": path, "replaced": True,
-                        "note": "old_text matched after correcting its indentation, and new_text was moved the same way; "
-                                "check git_diff."}
+                        "note": f"old_text matched after {how}; check git_diff."}
         if count != 1:
             hint = "" if count else closest_lines(text, old)
+            if count == 0 and writes_newlines_as_text(args.old_text):
+                hint = f"It has the characters \\n where line breaks belong; send real line breaks. {hint}".rstrip()
             raise ToolError(INVALID_ARGUMENT if count else NOT_FOUND,
                             f"old_text occurs {count} times in {path}; it must occur exactly once (include more context)."
                             + (f" {hint}"[:3000] if hint else ""))

@@ -6,6 +6,7 @@ judges the resulting diff.
 """
 from __future__ import annotations
 
+import ast
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -96,6 +97,34 @@ def replace_block(text: str, old: str, new: str) -> Tuple[Optional[str], int]:
         if i + n == len(lines) and body and not lines[-1].endswith("\r"):
             body[-1] = body[-1][:-1]
     return "\n".join(lines[:i] + body + lines[i + n:]), 1
+
+
+def writes_newlines_as_text(text: str) -> bool:
+    """A one-line text with the two characters '\\n' in it, as models send when they escape a line break twice."""
+    return "\n" not in text and "\\n" in text
+
+
+def _parses(source: str) -> bool:
+    try:
+        ast.parse(source)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return False
+    return True
+
+
+def replace_escaped(text: str, old: str, new: str) -> Optional[str]:
+    """replace_block for Python source when `old` has its line breaks written as '\\n', or None.
+
+    In `new` such a '\\n' may also belong to a string literal. Turning that one into a line break makes the
+    file unparsable, so the result counts only if a file that parsed before still does."""
+    if not writes_newlines_as_text(old):
+        return None
+
+    def decode(s: str) -> str:
+        return s.replace("\\n", "\n").replace("\\t", "\t") if writes_newlines_as_text(s) else s
+
+    changed, _ = replace_block(text, decode(old), decode(new))
+    return changed if changed is not None and _parses(text) and _parses(changed) else None
 
 
 def _widths(lines: List[str]) -> str:

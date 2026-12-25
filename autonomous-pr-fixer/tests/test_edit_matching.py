@@ -9,7 +9,7 @@ import pytest
 from harness.docker_sandbox import ISOLATION_HOST_UNSAFE, Sandbox
 from repair.tools import build_registry
 from repair.tools.base import NOT_FOUND, PERMISSION_DENIED, ToolContext
-from repair.tools.edits import PatchFormatError, closest_lines, parse_loose_patch, replace_block
+from repair.tools.edits import PatchFormatError, closest_lines, parse_loose_patch, replace_block, replace_escaped
 from tests import repair_fixtures as fx
 
 SRC = '''def merge(intervals):
@@ -35,6 +35,19 @@ def test_a_shared_indentation_error_is_corrected(first, second):
 def test_uneven_indentation_and_different_text_do_not_match():
     assert replace_block(SRC, f"{IF}\n{OLD_LINE}", "x") == (None, 0)
     assert replace_block(SRC, f"    {IF}\n        result[-1] = (result[-1][0], finish)", "x") == (None, 0)
+
+
+def test_line_breaks_written_as_text_are_read_as_line_breaks():
+    old, new = (rf"        {IF}\n            {line}" for line in (OLD_LINE, NEW_LINE))  # as in roadmap-gptoss20b-run2
+    assert replace_escaped(SRC, old, new) == FIXED
+    assert replace_escaped(SRC, old, new.replace(r"\n", "\n")) == FIXED
+    assert replace_escaped(SRC, OLD_LINE, NEW_LINE) is None  # nothing to decode
+    assert replace_escaped("no python here\n" + SRC, old, new) is None  # no way to tell whether the result is right
+
+
+def test_a_backslash_n_inside_a_string_is_not_broken_up():
+    src = 'def show(a, b):\n    text = a\n    return text\n'
+    assert replace_escaped(src, r"    text = a\n    return text", r"    text = a + '\n' + b\n    return text") is None
 
 
 def test_an_ambiguous_block_is_refused_and_an_exact_one_wins():
@@ -147,3 +160,17 @@ def test_a_failed_edit_quotes_the_closest_lines_and_is_recorded(ctx):
         "path": "calc/rates.py", "old_text": fx.OLD + "    unrelated()\n", "new_text": "x"})
     assert out.error_code == NOT_FOUND and "\t" + fx.OLD.rstrip() in out.payload["message"]
     assert out.error_message.startswith("old_text occurs 0 times")
+
+
+def test_edit_file_reads_line_breaks_written_as_text(ctx):
+    before = ctx.sandbox.read_file("calc/rates.py")
+    line = next(x for x in before.splitlines() if x.startswith("def "))
+    follow = before.splitlines()[before.splitlines().index(line) + 1]
+    reg = build_registry()
+    out = reg.execute(ctx, "edit_file", {"path": "calc/rates.py", "old_text": rf"{line}\n    no_such_line()", "new_text": "x"})
+    assert out.error_code == NOT_FOUND and "send real line breaks" in out.payload["message"]
+    assert ctx.sandbox.read_file("calc/rates.py") == before
+    out = reg.execute(ctx, "edit_file", {"path": "calc/rates.py", "old_text": rf"{line}\n{follow}",
+                                         "new_text": rf"{line}\n    marker = 1\n{follow}"})
+    assert out.ok and "line breaks" in out.payload["note"]
+    assert ctx.sandbox.read_file("calc/rates.py") == before.replace(line + "\n", line + "\n    marker = 1\n", 1)
