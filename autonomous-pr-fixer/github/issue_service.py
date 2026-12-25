@@ -26,6 +26,7 @@ from github.issue_commands import (REPRO_FORMAT_HELP, extract_reproduction_test,
 from github.issue_report import admitted_diff, check_output, render_comment, render_pr_body
 from github.pr_publisher import PRPublisher, redact_secrets
 from harness.docker_sandbox import host_unsafe_environment
+from harness.languages import IMAGE_VARIABLES
 from integrations import slack
 
 if TYPE_CHECKING:
@@ -36,7 +37,7 @@ _BRANCH_RE = re.compile(r"^(?!-)(?!.*\.\.)[A-Za-z0-9._/-]{1,200}$")
 ERROR_STATUSES = {"ERROR", "LLM_FAILURE", "SETUP_FAILURE"}
 FORWARDED_ENV_PREFIXES = ("LLM_", "LANGFUSE_", "MAX_")
 FORWARDED_ENV = ("RETRIEVAL", "REPAIR_HISTORY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENROUTER_API_KEY",
-                 "OPENAI_API_KEY", "CERBERUS_SANDBOX", "CERBERUS_SANDBOX_IMAGE", "CERBERUS_SANDBOX_IMAGE_JAVASCRIPT", "HF_HOME")
+                 "OPENAI_API_KEY", "CERBERUS_SANDBOX", "CERBERUS_SANDBOX_IMAGE", *IMAGE_VARIABLES, "HF_HOME")
 
 
 def _read_json(path: Optional[str]) -> Optional[Dict[str, Any]]:

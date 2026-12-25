@@ -713,7 +713,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--dry-run", action="store_true", default=False, help="Do not push or open a PR")
     parser.add_argument("--repro-test", metavar="PATH", help="Reproduction test file to hold to the RED gate")
     parser.add_argument("--repro-path", metavar="PATH", default="",
-                        help="Where that test belongs in the repository, e.g. test/parse.test.ts (JavaScript; default: beside the existing tests)")
+                        help="Where that test belongs in the repository, e.g. test/parse.test.ts (not for Python; default: beside the existing tests)")
     parser.add_argument("--patch", metavar="PATH", help="Unified diff to verify as the candidate patch")
     parser.add_argument("--base", metavar="REF", help="Verify an existing change: base revision (use with --head)")
     parser.add_argument("--head", metavar="REF", help="Verify an existing change: head revision, e.g. a PR branch")

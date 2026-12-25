@@ -290,7 +290,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--jira-comment", action="store_true", help="With --jira: post the result as a comment on the issue")
     r.add_argument("--body", default="", help="Issue body")
     r.add_argument("--issue-number", type=int, default=1)
-    r.add_argument("--repro-path", default="", help="Where that test belongs in the repository (JavaScript; default: beside the existing tests)")
+    r.add_argument("--repro-path", default="", help="Where that test belongs in the repository (not for Python; default: beside the existing tests)")
     r.add_argument("--repro-test", help="Reproduction test file Cerberus holds the patch to (required unless the "
                                           "Jira issue contains one)")
     r.add_argument("--base", help="Base commit (default: HEAD)")

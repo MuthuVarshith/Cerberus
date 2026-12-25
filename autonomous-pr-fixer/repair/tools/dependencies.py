@@ -8,8 +8,7 @@ from typing import Any, Dict, List, Set, Tuple, Union
 
 from pydantic import BaseModel, Field
 
-from harness.languages import js_source
-from harness.languages.javascript import JavaScriptPack
+from harness.languages.source_pack import SourcePack
 from harness.scope_gate import is_test_path
 from repair.tools.base import NOT_FOUND, Tool, ToolContext, ToolError, check_readable
 from repair.tools.files import read_lines
@@ -82,30 +81,30 @@ class ImportGraph:
         return found
 
 
-class JavaScriptImportGraph:
-    """The same edges for JavaScript and TypeScript files."""
+class SourceImportGraph:
+    """The same edges for files of the other languages."""
 
-    def __init__(self, sources: Dict[str, str], resolver: js_source.Resolver):
+    def __init__(self, sources: Dict[str, str], language: SourcePack):
         self.edges: Dict[str, Dict[str, int]] = {}
         self.importers: Dict[str, Dict[str, int]] = defaultdict(dict)
         for path, text in sources.items():
             found = self.edges[path] = {}
-            for item in js_source.read_source(path, text).imports:
-                target = resolver.resolve(item.source, path)
-                if target and target != path:
-                    found.setdefault(target, item.line)
-                    self.importers[target].setdefault(path, item.line)
+            for item in language.read_source(path, text).imports:
+                for target in language.resolve(item.source, path):
+                    if target != path:
+                        found.setdefault(target, item.line)
+                        self.importers[target].setdefault(path, item.line)
 
 
-def build_import_graph(ctx: ToolContext) -> Union[ImportGraph, JavaScriptImportGraph]:
+def build_import_graph(ctx: ToolContext) -> Union[ImportGraph, SourceImportGraph]:
     sources: Dict[str, str] = {}
     for path in ctx.index().file_indexes:
         try:
             sources[path] = "\n".join(read_lines(ctx, path))
         except ToolError:
             continue
-    if isinstance(ctx.language, JavaScriptPack):
-        return JavaScriptImportGraph(sources, ctx.language.resolver)
+    if isinstance(ctx.language, SourcePack):
+        return SourceImportGraph(sources, ctx.language)
     return ImportGraph(sources)
 
 

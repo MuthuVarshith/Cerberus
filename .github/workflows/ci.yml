@@ -74,6 +74,41 @@ jobs:
           # A skipped test here would look like a pass, so it fails the job.
           ! grep -E '[0-9]+ skipped' docker-tests.log
 
+  languages:
+    name: Gate on ${{ matrix.language }} projects (real Docker)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { language: java, image: java21, dockerfile: java.Dockerfile }
+          - { language: csharp, image: dotnet10, dockerfile: dotnet.Dockerfile }
+          - { language: go, image: go1, dockerfile: go.Dockerfile }
+          - { language: php, image: php8, dockerfile: php.Dockerfile }
+          - { language: rust, image: rust1, dockerfile: rust.Dockerfile }
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: autonomous-pr-fixer/requirements.lock
+
+      - name: Install pinned dependencies
+        run: python -m pip install -r requirements.lock
+
+      - name: Build the sandbox images
+        run: |
+          docker build -t cerberus-sandbox:py3.11 sandbox/
+          docker build -t cerberus-sandbox:${{ matrix.image }} -f sandbox/${{ matrix.dockerfile }} sandbox/
+
+      - name: Tests that need Docker
+        run: |
+          python -m pytest -q --tb=short -rs tests/test_${{ matrix.language }}_docker.py | tee docker-tests.log
+          # A skipped test here would look like a pass, so it fails the job.
+          ! grep -E '[0-9]+ skipped' docker-tests.log
+
   secret-audit:
     name: Hard-coded secret audit
     runs-on: ubuntu-latest

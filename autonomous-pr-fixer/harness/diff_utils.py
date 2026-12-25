@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 from harness.docker_sandbox import HARNESS_DIR, Sandbox
-from harness.languages.js_source import REPRO_NAME
+from harness.languages.source_pack import is_reproduction_file
 from harness.repo_config import CONFIG_FILENAME
 
 
@@ -108,7 +108,7 @@ class DiffUtils:
     @staticmethod
     def forbidden_targets(diff_text: str) -> List[str]:
         """Paths a candidate patch may never touch: harness files, git internals, the
-        repository's verification policy (.cerberus.yml), the JavaScript reproduction test,
+        repository's verification policy (.cerberus.yml), the reproduction test,
         installed packages, and paths escaping the tree."""
         bad = []
         for line in diff_text.splitlines():
@@ -125,7 +125,7 @@ class DiffUtils:
                     or norm == HARNESS_DIR or norm.startswith(f"{HARNESS_DIR}/")
                     or norm == ".git" or norm.startswith(".git/")
                     or norm == CONFIG_FILENAME
-                    or REPRO_NAME in norm or "node_modules" in norm.split("/")
+                    or is_reproduction_file(norm) or "node_modules" in norm.split("/")
                 ):
                     if path not in bad:
                         bad.append(path)

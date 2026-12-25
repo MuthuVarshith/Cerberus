@@ -30,7 +30,8 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from harness.diff_utils import DiffUtils, WorkspaceChanges
 from harness.docker_sandbox import HARNESS_DIR, Sandbox
-from harness.languages import js_source, language_of
+from harness import languages
+from harness.languages import language_of
 
 @dataclass
 class ScopeReport:
@@ -99,13 +100,10 @@ def _zero_context_diff(sandbox: Sandbox) -> str:
     return res.stdout if res.exit_code == 0 else ""
 
 
-_MANIFESTS = frozenset({"package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"})
-
-
 def is_test_path(path: str) -> bool:
     """Whether a repository path is part of the test suite, by the conventions of its language."""
     norm = path.replace("\\", "/")
-    if js_source.is_test_path(norm):
+    if languages.is_test_path(norm):
         return True
     parts = norm.split("/")
     name = parts[-1]
@@ -118,8 +116,8 @@ def is_test_path(path: str) -> bool:
 
 
 def is_test_setup(path: str) -> bool:
-    """Files that alter how other tests run: conftest.py, or a JavaScript runner's configuration and setup files."""
-    return path.rsplit("/", 1)[-1] == "conftest.py" or js_source.is_test_setup(path)
+    """Files that alter how other tests run: conftest.py, or another runner's configuration and setup files."""
+    return path.rsplit("/", 1)[-1] == "conftest.py" or languages.is_test_setup(path)
 
 
 def split_test_changes(changes: WorkspaceChanges) -> Tuple[List[str], List[str]]:
@@ -238,7 +236,7 @@ def analyze_scope(
 
     def in_scope(path: str) -> bool:
         return _is_allowed(path, allowed, patterns) or (
-            not is_test_path(path) and path.rsplit("/", 1)[-1] not in _MANIFESTS and _is_allowed(path, (), default_patterns))
+            not is_test_path(path) and not languages.is_build_file(path) and _is_allowed(path, (), default_patterns))
 
     modified_tests, extended_tests = split_test_changes(changes)
     report = ScopeReport(

@@ -17,7 +17,8 @@ from typing import Any, Dict, Iterable, Iterator, List, Optional, Set, Tuple
 from harness.junit import TestReport
 from harness.languages import js_runner, js_source
 from harness.languages.js_source import REPRO_NAME
-from harness.languages.base import LanguagePack, RepoSetupPlan, code_identifiers
+from harness.languages.base import RepoSetupPlan, code_identifiers
+from harness.languages.source_pack import SourcePack
 
 _PROJECT_DEPTH = 2
 _AFFIX = re.compile(r"^(?P<prefix>test[-_])?(?P<stem>.+?)(?P<suffix>[._-](?:test|tests|spec))?\.(?P<ext>[cm]?[jt]sx?)$")
@@ -31,7 +32,7 @@ def _extension(given: Optional[str], usual: str) -> str:
     return usual if given in (None, "js") else given
 
 
-class JavaScriptPack(LanguagePack):
+class JavaScriptPack(SourcePack):
     name = "javascript"
     label = "JavaScript/TypeScript"
     extensions = js_source.SOURCE_EXTENSIONS
@@ -39,14 +40,38 @@ class JavaScriptPack(LanguagePack):
     dockerfile = "node.Dockerfile"
     fence = "typescript"
     report_suffix = ".json"
+    manifests = ("package.json",)
+    build_files = ("package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock")
+    snippets = {"javascript": "reproduce.test.js", "typescript": "reproduce.test.ts",
+                **{e: f"reproduce.test.{e}" for e in ("js", "ts", "cjs", "mjs", "cts", "mts", "jsx", "tsx")}}
+    snippet_test = re.compile(r"^[ \t]*(?:it|test)(?:\.\w+)*[ \t]*\(", re.MULTILINE)
+    snippet_help = ("For a JavaScript or TypeScript project, use a ```` ```js ```` or ```` ```ts ```` block with an `it(...)` or `test(...)` call "
+                    "instead. It runs with the project's own test runner, beside its existing tests, so import files as those tests do.")
+    example_source = "src/parser.ts"
+    example_test = "test/parser.test.ts"
+    scratch_suffixes = (".js", ".mjs", ".cjs", ".ts")
     forbidden_failures = frozenset({"ModuleNotFoundError"})
     # Testing Library and Sinon raise their own types for an expectation that does not hold.
     assertion_failures = frozenset({"AssertionError", "TestingLibraryElementError", "ExpectationError", "AssertError"})
 
     def __init__(self, workspace_dir: str, test_command: Optional[str] = None):
-        self.workspace_dir = workspace_dir
+        super().__init__(workspace_dir, test_command)
         self.directory, self.runner = self._project(test_command)
         self.resolver = js_source.Resolver(workspace_dir, self.directory)
+
+    is_test_path = staticmethod(js_source.is_test_path)
+    is_test_setup = staticmethod(js_source.is_test_setup)
+    is_generated = staticmethod(js_source.is_generated)
+    read_source = staticmethod(js_source.read_source)
+    module_name = staticmethod(js_source.module_name)
+
+    @classmethod
+    def is_project(cls, workspace_dir: str) -> bool:
+        return os.path.isfile(os.path.join(workspace_dir, "package.json"))
+
+    def resolve(self, source: str, importer: str) -> List[str]:
+        found = self.resolver.resolve(source, importer)
+        return [found] if found else []
 
     # The project
 
@@ -193,19 +218,6 @@ class JavaScriptPack(LanguagePack):
         relative = [i.source for i in js_source.read_source(candidates[0], test_code).imports if i.source.startswith(".")]
         return next((c for c in candidates if all(self.resolver.resolve(s, c) for s in relative)), candidates[0])
 
-    def syntax_error(self, test_code: str, test_path: str) -> Optional[str]:
-        return None  # the runner says so: Tree-sitter can lag behind new syntax
-
-    def repository_symbols(self, workspace_dir: str) -> Set[str]:
-        names: Set[str] = set()
-        for path in js_source.source_files(workspace_dir):
-            if js_source.is_test_path(path):
-                continue
-            names.add(js_source.module_name(path))
-            names.update(d.name for d in js_source.read_source(path, js_source.read_text(workspace_dir, path) or "").definitions
-                         if d.parent is None or d.kind == "method")
-        return names
-
     def check_test_relevance(self, test_code: str, workspace_dir: str, issue_text: str,
                              repo_symbols: Optional[Set[str]], test_path: str) -> Optional[str]:
         source = js_source.read_source(test_path, test_code)
@@ -241,14 +253,8 @@ class JavaScriptPack(LanguagePack):
 
     # Source code
 
-    def looks_like_test(self, path: str) -> bool:
-        return js_source.is_test_path(path)
-
     def is_tooling(self, path: str) -> bool:
         return bool(re.search(r"(^|/)(\.[^/]+|[^/]+\.config|gulpfile|gruntfile)\.[cm]?[jt]s$", path, re.IGNORECASE))
-
-    def test_names(self, path: str, source: str) -> List[str]:
-        return js_source.read_source(path, source).test_names
 
     def definition_pattern(self, name: str) -> str:
         return rf"^\s*(export\s+)?(default\s+)?(declare\s+)?(abstract\s+)?(async\s+)?(function\s*\*?|class|const|let|var|interface|type|enum)\s+{re.escape(name)}\b"
@@ -271,22 +277,3 @@ class JavaScriptPack(LanguagePack):
 
     def package_manager(self, workspace_dir: str) -> str:
         return self._install()[1]
-
-    def changed_symbols(self, sandbox: Any, ranges: Dict[str, Dict[str, List[Tuple[int, int]]]]) -> Dict[str, Dict[str, object]]:
-        base = getattr(sandbox, "base_commit", None) or "HEAD"
-        result: Dict[str, Dict[str, object]] = {}
-        for path, sides in ranges.items():
-            texts = []
-            if sides.get("old"):
-                blob = sandbox.exec(f"git cat-file blob {shlex.quote(f'{base}:{path}')}")
-                texts.append((blob.stdout if blob.exit_code == 0 else None, sides["old"]))
-            if sides.get("new"):
-                texts.append((js_source.read_text(sandbox.workspace_dir, path), sides["new"]))
-            symbols: Set[str] = set()
-            for text, changed in texts:
-                definitions = js_source.read_source(path, text).definitions if text is not None else []
-                for line in (n for first, last in changed for n in range(first, last + 1)):
-                    around = [d for d in definitions if d.start <= line <= d.end]
-                    symbols.add(min(around, key=lambda d: d.end - d.start).qualified_name if around else "<module>")
-            result[path] = {"symbols": sorted(symbols), "parsed": all(t is not None for t, _ in texts)}
-        return result

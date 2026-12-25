@@ -49,7 +49,7 @@ from github.issue_commands import (FIX_LABEL, ISSUE_COMMANDS, TRUSTED_ASSOCIATIO
 from github.pr_publisher import _auth_env, redact_secrets
 from github.run_store import RunStore
 from harness.docker_sandbox import ISOLATION_DOCKER, host_unsafe_environment, resolve_isolation
-from harness.languages.js_source import SCRIPT_EXTENSIONS
+from harness.languages import IMAGE_VARIABLES, PACKS
 from harness.scope_gate import is_test_path, is_test_setup
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -484,7 +484,7 @@ class CerberusApp:
         added_tests = [
             line.split("\t", 1)[1] for line in res.stdout.splitlines()
             if line.startswith("A\t") and is_test_path(line.split("\t", 1)[1])
-            and line.endswith((".py", *SCRIPT_EXTENSIONS)) and not is_test_setup(line.split("\t", 1)[1])
+            and line.endswith((".py", *(e for pack in PACKS.values() for e in pack.extensions))) and not is_test_setup(line.split("\t", 1)[1])
         ]
         if len(added_tests) != 1:
             return None, (
@@ -522,7 +522,7 @@ class CerberusApp:
         if os.environ.get("CERBERUS_SANDBOX"):
             env["CERBERUS_SANDBOX"] = os.environ["CERBERUS_SANDBOX"]
         for key in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "CERBERUS_MODEL", "CERBERUS_SANDBOX_IMAGE",
-                    "CERBERUS_SANDBOX_IMAGE_JAVASCRIPT"):
+                    *IMAGE_VARIABLES):
             if os.environ.get(key):
                 env[key] = os.environ[key]
         if token:

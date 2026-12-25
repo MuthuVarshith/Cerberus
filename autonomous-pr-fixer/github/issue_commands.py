@@ -19,6 +19,8 @@ import re
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
+from harness.languages import PACKS
+
 FIX_LABEL = "cerberus-fix"
 TRUSTED_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 ISSUE_COMMANDS = frozenset({"fix", "suggest", "approve", "reject"})
@@ -26,8 +28,7 @@ MAX_REPRO_TEST_CHARS = 50_000
 
 _COMMAND_RE = re.compile(r"^/cerberus\s+([a-z]+)\b[ \t]*(.*)$", re.IGNORECASE)
 _PY_BLOCK_RE = re.compile(r"^```[ \t]*(?:python3?|py)[ \t]*\n(.*?)^```[ \t]*$", re.DOTALL | re.MULTILINE | re.IGNORECASE)
-_JS_BLOCK_RE = re.compile(r"^```[ \t]*(javascript|typescript|[cm]?[jt]s|[jt]sx)[ \t]*\n(.*?)^```[ \t]*$", re.DOTALL | re.MULTILINE | re.IGNORECASE)
-_JS_TEST_RE = re.compile(r"^[ \t]*(?:it|test)(?:\.\w+)*[ \t]*\(", re.MULTILINE)
+_BLOCK_RE = re.compile(r"^```[ \t]*([\w+#-]+)[ \t]*\n(.*?)^```[ \t]*$", re.DOTALL | re.MULTILINE)
 _TEST_FUNC_RE = re.compile(r"^[ \t]*(?:async[ \t]+)?def[ \t]+test_\w*[ \t]*\(", re.MULTILINE)
 _RUN_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,64}$")
 
@@ -51,11 +52,11 @@ Rules:
 - The block must start with ```` ```python ```` (or ```` ```py ````) on its own line and end with ```` ``` ````.
 - It must contain at least one function whose name starts with `test_`; it runs under pytest from the repository root.
 - Import the code under test the way the repository's own tests do.
-- For a JavaScript or TypeScript project, use a ```` ```js ```` or ```` ```ts ```` block with an `it(...)` or `test(...)` call instead. \
-It runs with the project's own test runner, beside its existing tests, so import files as those tests do.
+{other_languages}
 - If there are several Python blocks, Cerberus uses the first one that contains a `def test_` function.
 
-Then comment `/cerberus fix` (or re-apply the `cerberus-fix` label)."""
+Then comment `/cerberus fix` (or re-apply the `cerberus-fix` label).""".replace(
+    "{other_languages}", "\n".join(f"- {pack.snippet_help}" for pack in PACKS.values()))
 
 
 @dataclass
@@ -83,7 +84,7 @@ def parse_command(body: str) -> Optional[IssueCommand]:
 
 
 def extract_reproduction_test(body: str) -> Optional[str]:
-    """The first ```python block with a `def test_` function, else the first JavaScript or TypeScript one with a test, or None."""
+    """The first ```python block with a `def test_` function, else the first block of another language with a test, or None."""
     return _reproduction_test(body)[0]
 
 
@@ -98,11 +99,11 @@ def _reproduction_test(body: str) -> Tuple[Optional[str], str]:
         code = match.group(1)
         if _TEST_FUNC_RE.search(code):
             return code if code.endswith("\n") else code + "\n", "test_reproduce.py"
-    for match in _JS_BLOCK_RE.finditer(text):
+    for match in _BLOCK_RE.finditer(text):
         language, code = match.group(1).lower(), match.group(2)
-        if _JS_TEST_RE.search(code):
-            extension = {"javascript": "js", "typescript": "ts"}.get(language, language)
-            return code if code.endswith("\n") else code + "\n", f"reproduce.test.{extension}"
+        for pack in PACKS.values():
+            if language in pack.snippets and pack.snippet_test.search(code):
+                return code if code.endswith("\n") else code + "\n", pack.snippets[language]
     return None, "test_reproduce.py"
 
 
@@ -124,7 +125,7 @@ def reproduction_test_problem(body: str) -> Optional[str]:
     """Why the issue body does not satisfy the input contract, or None if it does."""
     code = extract_reproduction_test(body)
     if code is None:
-        return "The issue body has no fenced ```python block with a `def test_` function, and no ```js or ```ts block with an `it(...)` or `test(...)` call."
+        return "The issue body has no fenced ```python block with a `def test_` function, and no block with a test in another supported language."
     if len(code) > MAX_REPRO_TEST_CHARS:
         return f"The reproduction test is longer than {MAX_REPRO_TEST_CHARS} characters."
     return None

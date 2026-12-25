@@ -6,12 +6,13 @@ from typing import Any, List, Optional, Set
 from pydantic import BaseModel, Field
 
 from harness.languages import language_of, reproduction_test_path
+from harness.languages.source_pack import SourcePack
 from repair.tools.base import Tool, ToolContext, ToolRegistry  # noqa: F401
 from repair.tools.dependencies import FindDependencies
 from repair.tools.files import ReadFile, ReadTest
 from repair.tools.git import GitDiff, GitStatus
 from repair.tools.history import RepairHistory
-from repair.tools.javascript import javascript_tools
+from repair.tools.languages import adapted_tools
 from repair.tools.patch import ApplyPatch, EditFile, ResetWorkspace
 from repair.tools.retrieve import RetrieveCode
 from repair.tools.search import FindReferences, FindSymbol, SearchCode
@@ -43,9 +44,8 @@ def default_tools(retrieval: bool = False, history: bool = False, sandbox: Any =
     extra += [RepairHistory()] if history else []
     tools = extra + [SearchCode(), ReadFile(), FindSymbol(), FindReferences(), FindDependencies(), ReadTest(), RunTest(),
             GitStatus(), GitDiff(), EditFile(), ApplyPatch(), ResetWorkspace(), SubmitPatch()]
-    if language_of(sandbox).name == "javascript":
-        return javascript_tools(tools, reproduction_test_path(sandbox))
-    return tools
+    language = language_of(sandbox)
+    return adapted_tools(tools, language, reproduction_test_path(sandbox)) if isinstance(language, SourcePack) else tools
 
 
 def build_registry(allowed: Optional[Set[str]] = None, retrieval: bool = False, history: bool = False,

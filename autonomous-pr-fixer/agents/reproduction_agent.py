@@ -22,7 +22,7 @@ no failures, errors or skips, and every test that failed at RED now passes.
 Harness files live under `.cerberus/`, which is excluded from git in the
 workspace, so the reproduction test never appears in a diff or a commit. What
 depends on the language (where the test goes, how it runs, which failures mean a
-broken test) comes from the workspace's language pack; a JavaScript test goes
+broken test) comes from the workspace's language pack; in other languages the test goes
 beside the project's own tests and is excluded from git there.
 """
 from __future__ import annotations

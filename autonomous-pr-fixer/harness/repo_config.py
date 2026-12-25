@@ -10,7 +10,7 @@ auto-detection supplies the setup and test commands.
 Example:
 
     version: 1
-    language: javascript                  # python or javascript; detected when absent
+    language: javascript                  # python, javascript, java, csharp, go, php or rust; detected when absent
     setup:
       - python -m pip install -e ".[test]"
     test:
@@ -36,9 +36,10 @@ import os
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from harness.languages import LANGUAGES
+
 CONFIG_FILENAME = ".cerberus.yml"
 MAX_CONFIG_BYTES = 64 * 1024
-LANGUAGES = ("python", "javascript")
 
 
 class RepoConfigError(ValueError):

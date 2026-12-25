@@ -55,7 +55,7 @@ def junit_test_command(test_command: str, report_rel_path: str, configured_repor
 
 @contextlib.contextmanager
 def _without_reproduction_test(sandbox: Sandbox) -> Iterator[None]:
-    """A JavaScript reproduction test sits among the project's tests. It has its own gate, and one file that hangs or
+    """Outside Python the reproduction test sits among the project's tests. It has its own gate, and one file that hangs or
     does not load can stop a whole suite, so it is away while the suite runs."""
     path = sandbox.reproduction_test_path
     code = sandbox.read_file(path) if path and not path.startswith(f"{HARNESS_DIR}/") else None

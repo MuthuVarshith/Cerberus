@@ -5,18 +5,16 @@ import json
 import os
 import posixpath
 import re
-from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
+
+from harness.languages.source import SKIP_DIRS, Definition, Import, Source, node_text as _text, read_text, walk_files
 
 REPRO_NAME = "cerberus-reproduce"  # in the file name of every reproduction test Cerberus places
 SCRIPT_EXTENSIONS = (".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts")
 #: Single-file components: the code is in their <script> blocks.
 COMPONENT_EXTENSIONS = (".vue", ".svelte")
 SOURCE_EXTENSIONS = SCRIPT_EXTENSIONS + COMPONENT_EXTENSIONS
-
-SKIP_DIRS = frozenset({"node_modules", "dist", "build", "coverage", "out", "vendor", "bower_components", "__pycache__", "venv", "env"})
-MAX_FILE_BYTES = 1024 * 1024
 
 _TEST_DIRS = frozenset({"test", "tests", "testing", "__tests__", "__test__", "spec", "specs", "e2e", "cypress", "__mocks__", "__snapshots__", "__fixtures__"})
 _TEST_NAME = re.compile(r"(^|[._-])(test|tests|spec)\.([cm]?[jt]sx?)$|^test[-_].+\.[cm]?[jt]sx?$")
@@ -37,37 +35,6 @@ def is_test_path(path: str) -> bool:
     if not (path.endswith(SOURCE_EXTENSIONS + (".snap",)) or is_test_setup(path)):
         return False
     return any(p in _TEST_DIRS for p in parts[:-1]) or bool(_TEST_NAME.search(parts[-1])) or is_test_setup(path)
-
-
-@dataclass
-class Definition:
-    name: str
-    kind: str  # function, class, method, type or value
-    start: int
-    end: int
-    parent: Optional[str] = None
-    parameters: List[str] = field(default_factory=list)
-
-    @property
-    def qualified_name(self) -> str:
-        return f"{self.parent}.{self.name}" if self.parent else self.name
-
-
-@dataclass
-class Import:
-    source: str
-    line: int
-    names: List[str] = field(default_factory=list)  # local names it binds
-
-
-@dataclass
-class Source:
-    definitions: List[Definition] = field(default_factory=list)
-    imports: List[Import] = field(default_factory=list)
-    identifiers: Set[str] = field(default_factory=set)
-    called: Set[str] = field(default_factory=set)  # names called, constructed, rendered as JSX, or the object a method is called on
-    test_names: List[str] = field(default_factory=list)
-    clean: bool = True  # False: the parser met something it does not understand
 
 
 @lru_cache(maxsize=None)
@@ -100,10 +67,6 @@ _DECLARATIONS = {"function_declaration": "function", "generator_function_declara
                  "class_declaration": "class", "abstract_class_declaration": "class", "interface_declaration": "type",
                  "type_alias_declaration": "type", "enum_declaration": "type"}
 _TEST_CALLS = {"it", "test"}
-
-
-def _text(node: Any) -> str:
-    return node.text.decode("utf-8", "replace") if node is not None else ""
 
 
 def _string(node: Any) -> Optional[str]:
@@ -263,26 +226,13 @@ def read_source(path: str, text: str) -> Source:
     return out
 
 
-def read_text(workspace_dir: str, rel_path: str) -> Optional[str]:
-    """A regular workspace file as text; None for links, directories, and files too large to be written by hand."""
-    full = os.path.join(workspace_dir, *rel_path.split("/"))
-    try:
-        if os.path.islink(full) or not os.path.isfile(full) or os.path.getsize(full) > MAX_FILE_BYTES:
-            return None
-        with open(full, "r", encoding="utf-8-sig", errors="replace") as f:
-            return f.read()
-    except OSError:
-        return None
+def is_generated(path: str) -> bool:
+    return bool(re.search(r"\.min\.[cm]?js$|\.d\.[cm]?ts$", path))
 
 
 def source_files(workspace_dir: str) -> Iterator[str]:
     """Source files a person writes, in a fixed order: no dependencies, build output, minified code or type declarations."""
-    for root, dirs, files in os.walk(workspace_dir):
-        dirs[:] = [d for d in sorted(dirs) if d not in SKIP_DIRS and not d.startswith(".")]
-        for name in sorted(files):
-            full = os.path.join(root, name)
-            if name.endswith(SOURCE_EXTENSIONS) and not re.search(r"\.min\.[cm]?js$|\.d\.[cm]?ts$", name) and not os.path.islink(full):
-                yield os.path.relpath(full, workspace_dir).replace(os.sep, "/")
+    return (path for path in walk_files(workspace_dir, SOURCE_EXTENSIONS) if not is_generated(path))
 
 
 def module_name(path: str) -> str:

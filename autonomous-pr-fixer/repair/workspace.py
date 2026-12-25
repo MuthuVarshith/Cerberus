@@ -12,12 +12,11 @@ from typing import List, Optional
 from agents.repo_setup_agent import RepoSetupAgent
 from harness.diff_utils import WorkspaceChanges
 from harness.docker_sandbox import Sandbox
-from harness.languages import place_reproduction_test, select_language
+from harness.languages import PACKS, place_reproduction_test, select_language
 from harness.repo_config import RepoConfigError, load_repo_config
 
 
 SCRATCH_SUFFIXES = (".py", ".sh", ".txt", ".log", ".out", ".patch", ".diff", ".orig", ".rej", ".bak")
-JS_SCRATCH_SUFFIXES = SCRATCH_SUFFIXES + (".js", ".mjs", ".cjs", ".ts")
 
 
 class WorkspaceError(RuntimeError):
@@ -36,7 +35,7 @@ def unused_new_files(changes: WorkspaceChanges, language: str = "python") -> Lis
         if header:
             body = section[header.end():]
             added[header.group(1)] = "\n".join(line[1:] for line in body.splitlines() if line.startswith("+"))
-    unused = [f for f in changes.new_files if f.endswith(JS_SCRATCH_SUFFIXES if language == "javascript" else SCRATCH_SUFFIXES)]
+    unused = [f for f in changes.new_files if f.endswith(SCRATCH_SUFFIXES + (PACKS[language].scratch_suffixes if language in PACKS else ()))]
     kept = [f for f in added if f not in unused]
     for path in kept:  # grows below: a file that a kept file names is kept too
         for f in list(unused):

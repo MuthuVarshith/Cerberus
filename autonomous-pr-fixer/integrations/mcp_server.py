@@ -31,8 +31,8 @@ class VerifyPatchInput(BaseModel):
     issue_title: str = Field(min_length=1, max_length=300)
     issue_body: str = Field("", max_length=60_000, description="Bug description; Cerberus localizes the allowed file from it")
     reproduction_test: str = Field(min_length=1, max_length=60_000,
-                                   description="Test file that fails on the base commit because of the bug (pytest, or the project's own "
-                                               "JavaScript/TypeScript test runner)")
+                                   description="Test file that fails on the base commit because of the bug (pytest, or the test "
+                                               "framework of the project's own language)")
     reproduction_path: str = Field("", max_length=300, pattern=r"^[\w@.()\[\]/-]*$",
                                    description="File name or repository path of that test, e.g. test/parse.test.ts; its extension says the language")
     diff: str = Field(min_length=1, max_length=1_000_000, description="Unified diff against the base commit")

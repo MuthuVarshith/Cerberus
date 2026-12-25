@@ -1,6 +1,6 @@
-"""Does the gate admit real fixes of JavaScript projects? Its false refusals, measured on their history.
+"""Does the gate admit real fixes of projects in one language? Its false refusals, measured on their history.
 
-    python evaluation/js_history.py --clones DIR --output results/javascript/history [--per-project 4]
+    python evaluation/language_history.py --language javascript --clones DIR --output results/javascript/history [--per-project 4]
 
 For each clone in DIR, the newest commits are taken whose title starts with "fix" and which change one or two source
 files and exactly one test file. The gate gets the commit before the fix, the project's own test file as it is after
@@ -21,7 +21,7 @@ from typing import Any, Dict, Iterator, Tuple
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from harness.languages.js_source import SCRIPT_EXTENSIONS, SOURCE_EXTENSIONS, is_test_path, is_test_setup
+from harness.languages import PACKS
 
 MAX_COMMITS, MAX_FILES = 400, 6
 
@@ -30,7 +30,8 @@ def git(repo: str, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True).stdout
 
 
-def cases(clones: str, per_project: int) -> Iterator[Dict[str, Any]]:
+def cases(clones: str, per_project: int, language: str) -> Iterator[Dict[str, Any]]:
+    pack = PACKS[language]
     for name in sorted(os.listdir(clones)):
         repo, taken = os.path.join(clones, name), 0
         for line in git(repo, "log", "--no-merges", "--format=%H %s", f"-{MAX_COMMITS}").splitlines():
@@ -40,8 +41,8 @@ def cases(clones: str, per_project: int) -> Iterator[Dict[str, Any]]:
             if not title.lower().startswith("fix"):
                 continue
             files = [row.split("\t", 1) for row in git(repo, "diff-tree", "-r", "--no-renames", "--no-commit-id", "--name-status", commit).splitlines()]
-            source = [f for _, f in files if f.endswith(SOURCE_EXTENSIONS) and not is_test_path(f) and not f.endswith(".d.ts")]
-            tests = [(status, f) for status, f in files if f.endswith(SCRIPT_EXTENSIONS) and is_test_path(f) and not is_test_setup(f)]
+            source = [f for _, f in files if f.endswith(pack.extensions) and not pack.is_test_path(f) and not pack.is_generated(f)]
+            tests = [(status, f) for status, f in files if f.endswith(pack.extensions) and pack.is_test_path(f) and not pack.is_test_setup(f)]
             if 1 <= len(source) <= 2 and len(tests) == 1 and tests[0][0] != "D" and len(files) <= MAX_FILES:
                 taken += 1
                 yield {"project": name, "commit": commit, "title": title, "source": source, "test": tests[0][1]}
@@ -77,6 +78,7 @@ def run(job: Tuple[str, str, Dict[str, Any]]) -> Dict[str, Any]:
 
 def main_cli() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--language", required=True, choices=sorted(PACKS))
     parser.add_argument("--clones", required=True, help="Directory of Git clones with enough history")
     parser.add_argument("--output", required=True)
     parser.add_argument("--per-project", type=int, default=4)
@@ -84,14 +86,15 @@ def main_cli() -> int:
     args = parser.parse_args()
     clones, out = os.path.abspath(args.clones), os.path.abspath(args.output)
     os.makedirs(out, exist_ok=True)
-    jobs = [(clones, out, case) for case in cases(clones, args.per_project)]
+    jobs = [(clones, out, case) for case in cases(clones, args.per_project, args.language)]
+    code = git(os.path.dirname(os.path.abspath(__file__)), "describe", "--always", "--dirty", "--abbrev=12").strip()
     rows = []
     with ProcessPoolExecutor(args.workers) as pool:
         for future in as_completed([pool.submit(run, job) for job in jobs]):
             rows.append(future.result())
             print(len(rows), "of", len(jobs), rows[-1]["project"], rows[-1]["commit"][:8], rows[-1]["decision"], rows[-1]["refusal_code"], rows[-1]["message"][:160], flush=True)
             with open(os.path.join(out, "results.json"), "w", encoding="utf-8") as f:
-                json.dump({"admitted": sum(r["decision"] == "ADMITTED" for r in rows), "total": len(rows),
+                json.dump({"language": args.language, "code": code, "admitted": sum(r["decision"] == "ADMITTED" for r in rows), "total": len(rows),
                            "cases": sorted(rows, key=lambda r: (r["project"], r["commit"]))}, f, indent=2)
                 f.write("\n")
     return 0

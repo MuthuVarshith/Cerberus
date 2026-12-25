@@ -2,7 +2,7 @@
 AST and Structural Indexing Engine.
 Extracts functions, classes, methods, parameters, line spans, imports,
 module relationships, and test-to-source links using Tree-sitter with Python AST fallback.
-JavaScript and TypeScript files are read by harness/languages/js_source.py.
+Files of other languages are read by their pack in harness/languages/.
 Represents symbols with stable identifiers: file_path::Parent.name
 """
 from __future__ import annotations
@@ -56,7 +56,7 @@ class FileIndex:
 
 
 class ASTIndexer:
-    """Builds and queries structural AST indexes for Python or JavaScript repositories.
+    """Builds and queries structural AST indexes for a repository in one of the supported languages.
 
     By default only plain top-level functions, classes and their direct methods are indexed. Symbol
     matches choose the one file a patch may change (main.py, LOCALIZATION), so indexing more would
@@ -77,8 +77,8 @@ class ASTIndexer:
         self.file_indexes.clear()
         self.symbol_lookup.clear()
         self.test_to_source_map.clear()
-        if self.language == "javascript":
-            self._index_javascript()
+        if self.language != "python":
+            self._index_sources()
             return self.file_indexes
 
         for root, dirs, files in os.walk(self.workspace_dir):
@@ -156,23 +156,24 @@ class ASTIndexer:
             self.symbol_lookup.setdefault(sym.qualified_name.lower(), []).append(sym)
         self.symbol_lookup.setdefault(sym.stable_id.lower(), []).append(sym)
 
-    def _index_javascript(self) -> None:
-        from harness.languages import js_source
-        for path in js_source.source_files(self.workspace_dir):
-            text = js_source.read_text(self.workspace_dir, path)
+    def _index_sources(self) -> None:
+        from harness.languages import PACKS
+        from harness.languages.source import read_text
+        pack = PACKS[self.language](self.workspace_dir)
+        for path in pack.source_files(self.workspace_dir):
+            text = read_text(self.workspace_dir, path)
             if text is None:
                 continue
-            source = js_source.read_source(path, text)
+            source = pack.read_source(path, text)
             symbols = [SymbolNode(d.name, d.kind, path, d.start, d.end, d.parent, d.parameters) for d in source.definitions
                        if self.complete or d.parent is None or d.kind == "method"]
-            self.file_indexes[path] = FileIndex(path, js_source.is_test_path(path), [i.source for i in source.imports], symbols)
+            self.file_indexes[path] = FileIndex(path, pack.is_test_path(path), [i.source for i in source.imports], symbols)
             for sym in symbols:
                 self._add_to_lookup(sym)
-        resolver = js_source.Resolver(self.workspace_dir)
         for path, index in self.file_indexes.items():
             if index.is_test:
-                found = [resolver.resolve(i, path) for i in index.imports]
-                index.tested_modules = [f for f in dict.fromkeys(found) if f and f in self.file_indexes and not self.file_indexes[f].is_test]
+                found = [f for i in index.imports for f in pack.resolve(i, path)]
+                index.tested_modules = [f for f in dict.fromkeys(found) if f in self.file_indexes and not self.file_indexes[f].is_test]
                 self.test_to_source_map[path] = index.tested_modules
 
     def _definitions(self, tree: ast.Module) -> List[Tuple[Any, Optional[str], str]]:
