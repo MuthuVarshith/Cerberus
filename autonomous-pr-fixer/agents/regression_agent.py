@@ -20,10 +20,11 @@ produces no evidence, and no evidence is never a pass.
 """
 from __future__ import annotations
 
+import contextlib
 import fnmatch
 import time
 from dataclasses import dataclass, field
-from typing import Any, List, Optional, Sequence, Tuple
+from typing import Any, Iterator, List, Optional, Sequence, Tuple
 
 from harness.diff_utils import DiffUtils
 from harness.docker_sandbox import HARNESS_DIR, ExecResult, Sandbox
@@ -50,6 +51,21 @@ def junit_test_command(test_command: str, report_rel_path: str, configured_repor
     if configured_report:
         return test_command, configured_report
     return language.suite_command(sandbox, test_command, report_rel_path)
+
+
+@contextlib.contextmanager
+def _without_reproduction_test(sandbox: Sandbox) -> Iterator[None]:
+    """A JavaScript reproduction test sits among the project's tests. It has its own gate, and one file that hangs or
+    does not load can stop a whole suite, so it is away while the suite runs."""
+    path = sandbox.reproduction_test_path
+    code = sandbox.read_file(path) if path and not path.startswith(f"{HARNESS_DIR}/") else None
+    if code is not None:
+        sandbox.remove_file(path)
+    try:
+        yield
+    finally:
+        if code is not None:
+            sandbox.write_file(path, code)
 
 
 def _without_excluded(report: TestReport, patterns: Sequence[str]) -> TestReport:
@@ -141,14 +157,13 @@ class RegressionAgent:
             )
         cmd, report_rel = planned
         self.sandbox.remove_file(report_rel)
-        res = self.sandbox.exec(cmd, timeout=self.timeout)
+        with _without_reproduction_test(self.sandbox):
+            res = self.sandbox.exec(cmd, timeout=self.timeout)
         if res.timed_out:
             return TestRun(None, res, f"test suite timed out after {self.timeout}s")
         try:
             report = _without_excluded(
                 self.language.parse_report(self.sandbox, read_workspace_report(self.sandbox, report_rel), res.exit_code), self.exclude)
-            # A JavaScript reproduction test sits among the project's tests; it has its own gate.
-            report = TestReport([c for c in report.cases if c.file is None or c.file != self.sandbox.reproduction_test_path])
         except JUnitReportError as exc:
             return TestRun(None, res, str(exc))
         if report.total == 0:

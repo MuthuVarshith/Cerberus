@@ -19,5 +19,6 @@ ENV npm_config_cache=/opt/cache/npm \
     COREPACK_HOME=/opt/cache/corepack \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
     npm_config_update_notifier=false \
+    npm_config_manage_package_manager_versions=false \
     HUSKY=0
 RUN npm install -g --no-audit --no-fund pnpm@10 yarn@1.22.22 && rm -rf /opt/cache && mkdir -p /opt/cache

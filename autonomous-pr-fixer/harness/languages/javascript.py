@@ -100,7 +100,9 @@ class JavaScriptPack(LanguagePack):
         package = js_source.Resolver(self.workspace_dir, where).package
         pinned = str(package.get("packageManager") or "")
         if has(where, "pnpm-lock.yaml"):
-            manager, command = "pnpm", "CI=true pnpm install --frozen-lockfile"
+            version = re.match(r"pnpm@(\d+\.[\w.-]+)", pinned)
+            pnpm = f"npx --yes pnpm@{version.group(1)}" if version else "pnpm"  # lock files differ between versions
+            manager, command = "pnpm", f"CI=true {pnpm} install --frozen-lockfile"
         elif has(where, "yarn.lock"):
             modern = has(where, ".yarnrc.yml") or re.match(r"yarn@([2-9]|\d\d)", pinned)
             manager, command = "yarn", ("corepack yarn install --immutable" if modern else "yarn install --frozen-lockfile --non-interactive")
