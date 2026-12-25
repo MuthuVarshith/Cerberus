@@ -37,6 +37,8 @@ python main.py agent run --repo ../shop --issue "..." --repro-test bug.test.ts
 - Other runners (Ava, Tap, Tape, Jasmine, Karma, Playwright, Cypress, Bun, Deno) are refused with a message.
 - Node 22 only. One package per run: a monorepo works if its root script tests all of it with one runner.
 - Tests that need a browser, a database or the network fail, as they do for Python. How a page looks is not checked.
+- Every test in the reproduction file must pass after the fix, so a file with a skipped test in it is refused. Pass
+  only the tests that show the bug. The rule is the same for Python.
 - Yarn Plug'n'Play, and packages that must be compiled during install, are untested.
 - Video bugs, incidents, joint testing (`uses`), code retrieval, model-written reproduction tests (`--use-llm-repro`) and
   Jira issues still need Python tests.

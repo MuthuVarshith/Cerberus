@@ -144,6 +144,7 @@ def test_changed_lines_map_to_functions(tmp_path):
 @pytest.mark.parametrize("path, test, setup", [
     ("src/a.test.ts", True, False), ("src/__tests__/a.jsx", True, False), ("test/helpers.js", True, False),
     ("src/a.ts", False, False), ("jest.config.js", True, True), ("src/contest.js", False, False),
+    ("__mocks__/axios.js", True, True),
 ])
 def test_test_files_and_runner_configuration(path, test, setup):
     assert (is_test_path(path), is_test_setup(path)) == (test, setup)

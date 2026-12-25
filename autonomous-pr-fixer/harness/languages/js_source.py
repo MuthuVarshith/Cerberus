@@ -27,7 +27,8 @@ _SCRIPT_BLOCK = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.DOTALL | re
 
 def is_test_setup(path: str) -> bool:
     """Files that change how other tests run, as conftest.py does for pytest."""
-    return bool(_TEST_SETUP.match(path.rsplit("/", 1)[-1]))
+    parts = path.split("/")  # Jest and Vitest put files of __mocks__/ in place of real modules, without a test asking
+    return bool(_TEST_SETUP.match(parts[-1])) or "__mocks__" in parts[:-1]
 
 
 def is_test_path(path: str) -> bool:
