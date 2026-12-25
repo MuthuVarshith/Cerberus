@@ -45,7 +45,7 @@ python main.py agent run --repo ../shop --issue "..." --repro-test bug.test.ts
 
 ## Measured
 
-**Real fixes from project history** (`results/javascript/history.json`, made by `evaluation/js_history.py` with the code at
+**Real fixes from project history** (`results/javascript/history.json`, made by `evaluation/language_history.py` with the code at
 `38c2897`). The newest commits titled "fix" of eight projects, 29 in all. The gate got the code before the fix, the
 project's own changed test file, and the real fix:
 
