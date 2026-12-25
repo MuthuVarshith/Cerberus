@@ -1,10 +1,14 @@
-# Cerberus sandbox image for Java projects: the Python image plus JDK 21, Maven and Gradle.
+# Cerberus sandbox image for Java projects: the Python image plus a JDK, Maven and Gradle.
 # Python stays because PID 1 of every container is a small Python program.
 # Build from autonomous-pr-fixer/, after the Python image:
 #   docker build -t cerberus-sandbox:java21 -f sandbox/java.Dockerfile sandbox/
+# Java 21 is the default because Java 25 needs Gradle 9.1 or newer, and a project's own wrapper is often older. For Java 25:
+#   docker build -t cerberus-sandbox:java25 --build-arg JDK=25 --build-arg GRADLE=9 -f sandbox/java.Dockerfile sandbox/
 ARG BASE=cerberus-sandbox:py3.11
-FROM maven:3.9-eclipse-temurin-21 AS maven
-FROM gradle:8.14-jdk21-alpine AS gradle
+ARG JDK=21
+ARG GRADLE=8.14
+FROM maven:3.9-eclipse-temurin-${JDK} AS maven
+FROM gradle:${GRADLE}-jdk${JDK}-alpine AS gradle
 
 FROM ${BASE}
 COPY --from=maven /opt/java/openjdk /opt/java/openjdk

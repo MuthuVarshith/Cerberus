@@ -347,6 +347,8 @@ python -m pip install -r requirements.lock      # exact versions; or: pip instal
 docker build -t cerberus-sandbox:py3.11 sandbox/
 docker build -t cerberus-sandbox:node22 -f sandbox/node.Dockerfile sandbox/   # only for JavaScript/TypeScript projects
 docker build -t cerberus-sandbox:node22-browser -f sandbox/browser.Dockerfile sandbox/   # only for front-end tests in a real browser
+docker build -t cerberus-sandbox:java21 -f sandbox/java.Dockerfile sandbox/      # only for Java projects
+docker build -t cerberus-sandbox:dotnet10 -f sandbox/dotnet.Dockerfile sandbox/  # only for C# projects
 cp .env.example .env                            # agent keys; free tiers: Gemini (AI Studio), OpenRouter :free
 python main.py --demo
 ```
@@ -452,7 +454,7 @@ it is refused; unknown keys or invalid values end the run in `ERROR`.
 
 ```yaml
 version: 1
-language: python                        # or javascript; detected when absent
+language: python                        # or javascript, java, csharp; detected when absent
 setup:                                  # replaces the detected install commands (networked setup phase)
   - python -m pip install -e ".[test]"
 test:
@@ -474,8 +476,9 @@ budgets:
   command_timeout_seconds: 600          # 10–7200
 ```
 
-The regression gate accepts any test runner that writes JUnit XML; RED and GREEN require pytest, or for JavaScript and
-TypeScript Jest, Vitest, Mocha or `node --test`.
+For Python the regression gate accepts any test runner that writes JUnit XML; RED and GREEN require pytest. The other
+languages use the test runners named in their guides: [JavaScript](docs/javascript.md), [Java](docs/java.md),
+[C#](docs/csharp.md).
 
 </details>
 
@@ -490,6 +493,7 @@ and issue-triggered repairs) also loads `autonomous-pr-fixer/.env`, without over
 | --- | --- |
 | `CERBERUS_SANDBOX`, `CERBERUS_SANDBOX_IMAGE` | `docker` (default) or `host-unsafe`; sandbox image name |
 | `CERBERUS_SANDBOX_IMAGE_JAVASCRIPT` | Image for JavaScript/TypeScript projects (default `cerberus-sandbox:node22`, or `cerberus-sandbox:node22-browser` for tests that need a browser) |
+| `CERBERUS_SANDBOX_IMAGE_JAVA`, `CERBERUS_SANDBOX_IMAGE_CSHARP` | Images for Java and C# projects (default `cerberus-sandbox:java21` and `cerberus-sandbox:dotnet10`) |
 | `CERBERUS_SANDBOX_MAX_LIFETIME_SECONDS` | Container self-removal deadline (default 14400) |
 | `SANDBOX_TIMEOUT_SECONDS` | Default per-command timeout (default 60) |
 | `PATCH_MAX_ATTEMPTS`, `PATCH_MAX_LINES_CHANGED` | Patch-loop budget (defaults 5 and 200) |
@@ -509,8 +513,8 @@ and issue-triggered repairs) also loads `autonomous-pr-fixer/.env`, without over
 
 Cerberus runs as a GitHub App that you register under your own account and run on your own machine or server.
 
-**Repository requirements.** Python code with a pytest suite (or a JavaScript/TypeScript project, see
-[`docs/javascript.md`](docs/javascript.md)) that passes on the base branch and runs offline (no
+**Repository requirements.** Python code with a pytest suite (or a [JavaScript/TypeScript](docs/javascript.md),
+[Java](docs/java.md) or [C#](docs/csharp.md) project) that passes on the base branch and runs offline (no
 database, network or API keys during tests); dependencies installable with pip (`requirements.txt`, `pyproject.toml`
 or `setup.py`, or a `.cerberus.yml` `setup:` list); and a pull request that adds **exactly one new test file** that fails
 before the fix and passes after it. The pull request description (or a linked `Fixes #N` issue) should name the
@@ -617,6 +621,7 @@ Built with Python, pytest, JUnit XML, Docker, Git, FastAPI, SQLite and the GitHu
 | [`docs/phase1-results.md`](docs/phase1-results.md) | Phase 1 status and results |
 | [`docs/phase-2-notes.md`](docs/phase-2-notes.md), [Phase 2 report](autonomous-pr-fixer/evaluation/phase2_report.md) | Code retrieval and the localization benchmark |
 | [`docs/javascript.md`](docs/javascript.md) | JavaScript, TypeScript, HTML and CSS (React, Vue, Angular): what works, what does not, what was measured |
+| [`docs/java.md`](docs/java.md), [`docs/csharp.md`](docs/csharp.md) | Java and C#: what works, what does not, what was measured |
 | [`docs/security.md`](docs/security.md) | Threat model, sandbox, tool policy, secrets, GitHub App controls |
 | [`docs/how-to-run-live.md`](docs/how-to-run-live.md), [`docs/how-to-run-swebench.md`](docs/how-to-run-swebench.md) | Live runs and SWE-bench end to end |
 | [`docs/phase-4-github.md`](docs/phase-4-github.md) | Issue-triggered repair and human approval |
@@ -626,8 +631,8 @@ Built with Python, pytest, JUnit XML, Docker, Git, FastAPI, SQLite and the GitHu
 ## Limitations
 
 - Cerberus is research and engineering software for Python projects tested with pytest and, since December 2026, for
-  JavaScript, TypeScript, HTML, CSS and Angular projects ([limits](docs/javascript.md#limits)). Other languages are not
-  supported.
+  JavaScript, TypeScript, HTML, CSS and Angular ([limits](docs/javascript.md#limits)), Java
+  ([limits](docs/java.md#limits)) and C# ([limits](docs/csharp.md#limits)). Other languages are not supported.
 - Passing visible tests does not prove semantic correctness. The frozen benchmark still contains four false admissions:
   plausible-but-wrong patches that pass every visible test.
 - Benchmark and evaluation results are specific to the tested cases — 24 seeded instances and three external bugs chosen

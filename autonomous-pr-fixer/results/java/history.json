@@ -1,0 +1,140 @@
+{
+  "language": "java",
+  "code": "c23cda016b33",
+  "admitted": 3,
+  "total": 10,
+  "cases": [
+    {
+      "project": "commons-cli",
+      "commit": "5fa27caa82890f508d60af8860290df53b5a34bb",
+      "title": "Fix broken Javadoc links, replace deprecated methods in usage examples, and add a missing method to HelpFormatter (#424)",
+      "source": [
+        "src/main/java/org/apache/commons/cli/help/AbstractHelpFormatter.java"
+      ],
+      "test": "src/test/java/org/apache/commons/cli/help/HelpFormatterTest.java",
+      "decision": "REFUSED",
+      "refusal_code": "RED_UNVERIFIABLE",
+      "message": "RED gate could not be verified: JUnit report was not written: .cerberus/red-1.json",
+      "seconds": 61
+    },
+    {
+      "project": "commons-cli",
+      "commit": "dc69e8423b163da5fca292e2bf9d6482ec6202f0",
+      "title": "Fix integer overflow in TextHelpAppendable.indexOfWrap (#437)",
+      "source": [
+        "src/main/java/org/apache/commons/cli/help/TextHelpAppendable.java"
+      ],
+      "test": "src/test/java/org/apache/commons/cli/help/TextHelpAppendableTest.java",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 157
+    },
+    {
+      "project": "commons-cli",
+      "commit": "e04b9bc29d1a2c3c203b7cd81235fcac9c4ec516",
+      "title": "Fix DefaultParser keeping property values across parses (#450)",
+      "source": [
+        "src/main/java/org/apache/commons/cli/DefaultParser.java"
+      ],
+      "test": "src/test/java/org/apache/commons/cli/DefaultParserTest.java",
+      "decision": "REFUSED",
+      "refusal_code": "GREEN_NOT_REACHED",
+      "message": "No candidate patch made the reproduction test pass after 1 attempt(s). Last attempt: FAIL: AssertionError.",
+      "seconds": 97
+    },
+    {
+      "project": "commons-codec",
+      "commit": "8c0303cece155da873ee15a4133dca00ddd1dd52",
+      "title": "Fix Base58 encoded-length calculation and line-length validation",
+      "source": [
+        "src/main/java/org/apache/commons/codec/binary/Base58.java"
+      ],
+      "test": "src/test/java/org/apache/commons/codec/binary/Base58Test.java",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 346
+    },
+    {
+      "project": "commons-codec",
+      "commit": "9400525894adeb9a7edd5bd5ec4fe5eeb774d83b",
+      "title": "Fix Base64.toIntegerBytes(BigInteger) for zero edge case. (#441)",
+      "source": [
+        "src/main/java/org/apache/commons/codec/binary/Base64.java"
+      ],
+      "test": "src/test/java/org/apache/commons/codec/binary/Base64ToIntegerBytesTest.java",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 210
+    },
+    {
+      "project": "commons-codec",
+      "commit": "eec585d1e8215c36b48951b901772837adac4183",
+      "title": "Fix Blake3 KDF example and clarify finalization semantics",
+      "source": [
+        "src/main/java/org/apache/commons/codec/digest/Blake3.java"
+      ],
+      "test": "src/test/java/org/apache/commons/codec/digest/Blake3Test.java",
+      "decision": "REFUSED",
+      "refusal_code": "RED_NOT_FAILING",
+      "message": "RED gate not satisfied: the reproduction test passed on the unpatched code, so it does not reproduce the bug.",
+      "seconds": 68
+    },
+    {
+      "project": "gson",
+      "commit": "33f760fa9e8de65ea0baebd017bb16074025f9b5",
+      "title": "Fix unsigned protobuf presence mask for bit 31 (#3204)",
+      "source": [
+        "proto/src/main/java/com/google/gson/protobuf/LegacyProtoTypeAdapterFactory.java"
+      ],
+      "test": "proto/src/test/java/com/google/gson/protobuf/functional/LegacyProtoTypeAdapterFactoryTest.java",
+      "decision": "ERROR",
+      "refusal_code": null,
+      "message": "Dependency installation failed: /opened/ReflectionTest.java:[43,5] cannot find symbol\n[ERROR]   symbol:   class Gson\n[ERROR]   location: class com.google.gson.jpms_test.opened.ReflectionTest\n[ERROR] /workspace/test-jpms/src/test/java/com/google/gson/jpms_test/opened/ReflectionTest.java:[43,21] cannot find symbol\n[ERROR]   symbol:   class Gson\n[ERROR]   location: class com.google.gson.jpms_test.opened.ReflectionTest\n[ERROR] -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug loggin",
+      "seconds": 68
+    },
+    {
+      "project": "gson",
+      "commit": "8a3638f228b948c78a49f7a55bf5f024e4c24e62",
+      "title": "Fix `ISO8601Utils#parse` time zone validation (#3131)",
+      "source": [
+        "gson/src/main/java/com/google/gson/internal/bind/DefaultDateTypeAdapter.java",
+        "gson/src/main/java/com/google/gson/internal/bind/util/ISO8601Utils.java"
+      ],
+      "test": "gson/src/test/java/com/google/gson/internal/bind/util/ISO8601UtilsTest.java",
+      "decision": "ERROR",
+      "refusal_code": null,
+      "message": "Dependency installation failed: /opened/ReflectionTest.java:[43,5] cannot find symbol\n[ERROR]   symbol:   class Gson\n[ERROR]   location: class com.google.gson.jpms_test.opened.ReflectionTest\n[ERROR] /workspace/test-jpms/src/test/java/com/google/gson/jpms_test/opened/ReflectionTest.java:[43,21] cannot find symbol\n[ERROR]   symbol:   class Gson\n[ERROR]   location: class com.google.gson.jpms_test.opened.ReflectionTest\n[ERROR] -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug loggin",
+      "seconds": 70
+    },
+    {
+      "project": "gson",
+      "commit": "fdb93ae603b2f0fe47a3e510e2e3ede6e159a2ab",
+      "title": "fix: JsonTreeWriter accepts finite BigDecimal/BigInteger like JsonWriter (#3035)",
+      "source": [
+        "gson/src/main/java/com/google/gson/internal/bind/JsonTreeWriter.java"
+      ],
+      "test": "gson/src/test/java/com/google/gson/internal/bind/JsonTreeWriterTest.java",
+      "decision": "ERROR",
+      "refusal_code": null,
+      "message": "Dependency installation failed: /opened/ReflectionTest.java:[43,5] cannot find symbol\n[ERROR]   symbol:   class Gson\n[ERROR]   location: class com.google.gson.jpms_test.opened.ReflectionTest\n[ERROR] /workspace/test-jpms/src/test/java/com/google/gson/jpms_test/opened/ReflectionTest.java:[43,21] cannot find symbol\n[ERROR]   symbol:   class Gson\n[ERROR]   location: class com.google.gson.jpms_test.opened.ReflectionTest\n[ERROR] -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug loggin",
+      "seconds": 67
+    },
+    {
+      "project": "jsoup",
+      "commit": "1eb02ea3948ea7bc2aaac4019f615736f266828f",
+      "title": "Fix template parse for EOF and forms (#2615)",
+      "source": [
+        "src/main/java/org/jsoup/parser/HtmlTreeBuilder.java",
+        "src/main/java/org/jsoup/parser/HtmlTreeBuilderState.java"
+      ],
+      "test": "src/test/java/org/jsoup/parser/HtmlParserTest.java",
+      "decision": "REFUSED",
+      "refusal_code": "RED_UNRELATED_TEST",
+      "message": "Reproduction test rejected: the test does not reference any repository symbol named in the issue (forms).",
+      "seconds": 45
+    }
+  ]
+}

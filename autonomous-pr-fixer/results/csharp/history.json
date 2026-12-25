@@ -1,0 +1,164 @@
+{
+  "language": "csharp",
+  "code": "ac5fea6a66b3",
+  "admitted": 6,
+  "total": 12,
+  "cases": [
+    {
+      "project": "CsvHelper",
+      "commit": "9a7f0934633687f8ec58b58b5d81cb69633c541c",
+      "title": "Fixed issue with `TypeConverter<T>` where `T` is `Nullable` did not work.",
+      "source": [
+        "src/CsvHelper/TypeConversion/TypeConverter.cs"
+      ],
+      "test": "tests/CsvHelper.Tests/TypeConversion/TypeConverter`1Tests.cs",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 161
+    },
+    {
+      "project": "CsvHelper",
+      "commit": "a676f56b00cb290365f9b63c24dffcefe5175fed",
+      "title": "Fixed issue with TypeConverter being assigned to a member that has a Convert expression assigned to it.",
+      "source": [
+        "src/CsvHelper/Configuration/ClassMapCollection.cs"
+      ],
+      "test": "tests/CsvHelper.Tests/Configuration/CsvClassMapCollectionTests.cs",
+      "decision": "ERROR",
+      "refusal_code": null,
+      "message": "Dependency installation failed: 10.0.405 [/usr/share/dotnet/sdk]\n\nThe command could not be loaded, possibly because:\n  * You intended to execute a .NET application:\n      The application '--version' does not exist or is not a managed .dll or .exe.\n  * You intended to execute a .NET SDK command:\n      A compatible .NET SDK was not found.\n\nRequested SDK version: 6.0.100\nglobal.json file: /workspace/global.json\n\nInstalled SDKs:\n\nInstall the [6.0.100] .NET SDK or update [/workspace/global.json] to match an installed SDK.\n\nLearn about SDK resolution:\nhttps://aka.ms/dotnet/sdk-not-found",
+      "seconds": 4
+    },
+    {
+      "project": "CsvHelper",
+      "commit": "ce6c8e6b2692433653e3e00f103dd4567f042d20",
+      "title": "Fixed issue with writing where an IEnumerable was getting projected twice.",
+      "source": [
+        "src/CsvHelper/CsvWriter.cs"
+      ],
+      "test": "tests/CsvHelper.Tests/Writing/EnumerableTests.cs",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 169
+    },
+    {
+      "project": "FluentValidation",
+      "commit": "a8ca6ac3e7f35da9448a28e0ab84ae914cca4fb1",
+      "title": "Fix OverflowException in IsInEnum for ulong flags enums",
+      "source": [
+        "src/FluentValidation/Validators/EnumValidator.cs"
+      ],
+      "test": "src/FluentValidation.Tests/EnumValidatorTests.cs",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 152
+    },
+    {
+      "project": "FluentValidation",
+      "commit": "bae8916523805170e5dee6ee3e23c2937d2e2ec3",
+      "title": "Fix ArgumentNullException in TestValidationResult when a failure has a null PropertyName",
+      "source": [
+        "src/FluentValidation/TestHelper/TestValidationResult.cs"
+      ],
+      "test": "src/FluentValidation.Tests/ValidatorTesterTester.cs",
+      "decision": "REFUSED",
+      "refusal_code": "RED_UNRELATED_TEST",
+      "message": "Reproduction test rejected: the test does not reference any repository symbol named in the issue (PropertyName, TestValidationResult).",
+      "seconds": 32
+    },
+    {
+      "project": "FluentValidation",
+      "commit": "ef4933f197829f8b6689e83ac82159400cd88901",
+      "title": "Fix PropertyChain.IsChildChainOf for sibling chains that share a name prefix",
+      "source": [
+        "src/FluentValidation/Internal/PropertyChain.cs"
+      ],
+      "test": "src/FluentValidation.Tests/PropertyChainTests.cs",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 157
+    },
+    {
+      "project": "YamlDotNet",
+      "commit": "00500082a13cbe9a00a2411fc93157b7d32c9348",
+      "title": "fix(SourceGenerator): SymbolExtensions to preserve nested type names in generated context",
+      "source": [
+        "YamlDotNet.Analyzers.StaticGenerator/SymbolExtensions.cs"
+      ],
+      "test": "YamlDotNet.Test/Analyzers/StaticGenerator/ObjectTests.cs",
+      "decision": "REFUSED",
+      "refusal_code": "RED_UNRELATED_TEST",
+      "message": "Reproduction test rejected: the test does not reference any repository symbol named in the issue (SymbolExtensions).",
+      "seconds": 60
+    },
+    {
+      "project": "YamlDotNet",
+      "commit": "61321668f115915f020cd8ec6d13b436f6ce091c",
+      "title": "Fix block scalar chomping for CRLF and newline-only values",
+      "source": [
+        "YamlDotNet/Core/Emitter.cs"
+      ],
+      "test": "YamlDotNet.Test/Serialization/TrailingLineBreakTests.cs",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 190
+    },
+    {
+      "project": "YamlDotNet",
+      "commit": "f43b596c1878e2073a86ca2db4f7a6f502c52bcf",
+      "title": "Fix inference of untagged numbers with underscores",
+      "source": [
+        "YamlDotNet/Serialization/NodeDeserializers/ScalarNodeDeserializer.cs"
+      ],
+      "test": "YamlDotNet.Test/Serialization/DeserializerTest.cs",
+      "decision": "ADMITTED",
+      "refusal_code": null,
+      "message": "",
+      "seconds": 201
+    },
+    {
+      "project": "scriban",
+      "commit": "b916a431461ec8a6dcd1d6819e304726308242d3",
+      "title": "Fix array.sort failing on numbers of different types (#689)",
+      "source": [
+        "src/Scriban/Functions/ArrayFunctions.cs"
+      ],
+      "test": "src/Scriban.Tests/TestFunctions.cs",
+      "decision": "REFUSED",
+      "refusal_code": "RED_UNVERIFIABLE",
+      "message": "RED gate could not be verified: JUnit report was not written: .cerberus/red-1.json",
+      "seconds": 47
+    },
+    {
+      "project": "scriban",
+      "commit": "bfb65cd83eb08b811f78ff94bf573a6481a8651d",
+      "title": "Fix string.slice with a negative length or a start before the string (#705)",
+      "source": [
+        "src/Scriban/Functions/StringFunctions.cs"
+      ],
+      "test": "src/Scriban.Tests/TestFunctions.cs",
+      "decision": "REFUSED",
+      "refusal_code": "GREEN_NOT_REACHED",
+      "message": "No candidate patch made the reproduction test pass after 1 attempt(s). Last attempt: FAIL: AssertionError.",
+      "seconds": 92
+    },
+    {
+      "project": "scriban",
+      "commit": "cf09047a407451f6a9dbfa0a824c9a7379d711c4",
+      "title": "Fix date.parse with %x and %X combined with other specifiers (#690)",
+      "source": [
+        "src/Scriban/Functions/DateTimeFunctions.cs"
+      ],
+      "test": "src/Scriban.Tests/TestDateParseCulturePatterns.cs",
+      "decision": "REFUSED",
+      "refusal_code": "RED_UNRELATED_TEST",
+      "message": "Reproduction test rejected: the test does not use any code from the repository.",
+      "seconds": 32
+    }
+  ]
+}

@@ -82,6 +82,8 @@ jobs:
       matrix:
         include:
           - { language: frontend, image: node22, dockerfile: node.Dockerfile, browser: true }
+          - { language: java, image: java21, dockerfile: java.Dockerfile }
+          - { language: csharp, image: dotnet10, dockerfile: dotnet.Dockerfile }
     steps:
       - uses: actions/checkout@v5
 

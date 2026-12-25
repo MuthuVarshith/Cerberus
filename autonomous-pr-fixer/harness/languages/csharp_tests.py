@@ -242,6 +242,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     sub.add_argument("--settings", default="")
     sub.add_argument("--targets", default="", help="an MSBuild file that every project of the build imports")
     args = parser.parse_args(argv)
+    # Also for what the project's own tests start: a restore without the network would record a failed audit, which fails the next build.
+    os.environ["NuGetAudit"] = "false"
     if args.command == "run":
         return run(args)
     if args.command == "setup":
