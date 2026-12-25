@@ -52,10 +52,11 @@ class SearchCode(Tool):
     def run(self, ctx: ToolContext, args: SearchCodeInput) -> Dict[str, Any]:
         extension = "." + args.file_extension.strip().lower().lstrip("*.")  # "py" and "*.py" mean ".py"
         allowed = SEARCHABLE_EXTENSIONS + tuple(e for e in ctx.language.extensions if e not in SEARCHABLE_EXTENSIONS)
-        if extension not in allowed and args.file_extension:
+        everything = not args.file_extension and ctx.language.name != "python"  # the JavaScript tool's default
+        if extension not in allowed and not everything:
             raise ToolError(INVALID_ARGUMENT, f"file_extension must be one of {allowed}")
         matches = LexicalSearch(ctx.sandbox.workspace_dir).search(
-            args.query, file_extension=extension if args.file_extension else ctx.language.extensions, max_matches=args.max_results + 1,
+            args.query, file_extension=ctx.language.extensions if everything else extension, max_matches=args.max_results + 1,
         )
         return {
             "query": args.query,
