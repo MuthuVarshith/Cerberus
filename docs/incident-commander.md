@@ -132,9 +132,14 @@ it, and Cerberus posts one sentence for you to check, with the reason. On the co
 
 - **The draft starts nothing.** A repair starts only when a maintainer posts the sentence, or a corrected one, as
   `/cerberus fix ...`. An alert can contain text from outside your team, so read the sentence before you post it.
-- It has to name code the model was shown. Otherwise, or when the alert is about load or another service, you get no draft.
+- First the model decides from the alert alone whether it reports a wrong result. For slowness, load, disks or networks you
+  get no draft. The sentence also has to name code the model was shown.
 - With `auto_repair` on, the draft is made when the issue opens. If there is none, nothing is posted.
 - The alert's text and up to 12 functions or classes go to your model provider.
+
+Tried with `gpt-oss-20b` ([results](../autonomous-pr-fixer/results/incident-gptoss20b-suggest/README.md)): it named the
+right function for one of two bugs and its caller for the other, and the first was repaired from the drafted sentence. The
+first step was right for 15 of 16 made-up alerts; it took an HTTP 500 rate for a wrong result. Too few to be a rate.
 
 Tried once with a real model: `gpt-oss-20b` wrote the test from such a sentence and repaired the small shop example made
 for the trial, and the gate admitted the patch

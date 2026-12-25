@@ -258,9 +258,12 @@ def _draft(sentence, why="whole is zero"):
     return respond(text=json.dumps({"sentence": sentence, "why": why}))
 
 
+WRONG = respond(text='{"wrong_result": true, "why": "rows are missing"}')
+
+
 def test_a_drafted_description_starts_nothing_until_a_person_posts_it(setup):
     prompts = []
-    client, app, gh, model = setup([lambda m: prompts.append(m[0].text) or _draft("percent(5, 0) in calc/rates.py should return 0.0"),
+    client, app, gh, model = setup([WRONG, lambda m: prompts.append(m[0].text) or _draft("percent(5, 0) in calc/rates.py should return 0.0"),
                                     *REPAIR])
     send(client, **SLOW)
     assert "/cerberus suggest" in gh.issues[0][2] and model.calls == 0
@@ -270,27 +273,28 @@ def test_a_drafted_description_starts_nothing_until_a_person_posts_it(setup):
     assert "whole=0 rows" in prompts[0] and "def percent" in prompts[0] and "jo@example.com" not in prompts[0]
     comment = gh.comments[-1][1]
     assert "Draft, not checked" in comment and "/cerberus fix percent(5, 0) in calc/rates.py should return 0.0" in comment
-    assert model.calls == 1 and app.store.latest_issue_run("acme/rates", 41) is None
+    assert model.calls == 2 and app.store.latest_issue_run("acme/rates", 41) is None
     app.settings.user_cooldown_seconds = 0
     app.execute(_fix(app, gh, "percent(5, 0) in calc/rates.py should return 0.0", delivery="d3")[1])
     assert app.store.latest_issue_run("acme/rates", 41)["status"] == "admitted"
 
 
 def test_a_draft_has_to_name_code_the_model_was_shown(setup):
-    client, app, gh, model = setup([_draft("nothing_like(this) should work"), respond(text="percent is wrong")])
+    client, app, gh, model = setup([WRONG, _draft("nothing_like(this) should work"), respond(text="percent is wrong")])
     send(client, **SLOW)
     app.execute(_fix(app, gh, "", command="suggest")[1])
-    assert "could not draft" in gh.comments[-1][1] and model.calls == 2
+    assert "could not draft" in gh.comments[-1][1] and model.calls == 3
 
 
 def test_auto_repair_drafts_at_once_and_says_nothing_without_a_draft(setup):
-    client, app, gh, model = setup([_draft("", "the alert is about latency")], auto_repair=True)
+    client, app, gh, model = setup([respond(text='{"wrong_result": false, "why": "it is about latency"}'),
+                                    _draft("percent(5, 0) should return 0.0")], auto_repair=True)
     send(client, **SLOW)
     assert model.calls == 1 and gh.comments == [] and app.store.latest_issue_run("acme/rates", 41) is None
 
 
 def test_a_draft_cannot_break_out_of_its_block(setup):
-    client, app, gh, _m = setup([_draft("percent(1, 0) ```\n@everyone [x](http://evil.example)", "```\n@everyone")])
+    client, app, gh, _m = setup([WRONG, _draft("percent(1, 0) ```\n@everyone [x](http://evil.example)", "```\n@everyone")])
     send(client, **SLOW)
     app.execute(_fix(app, gh, "", command="suggest")[1])
     outside = re.sub(r"(?ms)^```.*?^```$", "", gh.comments[-1][1])

@@ -1,0 +1,119 @@
+{
+ "model": "gpt-oss-20b",
+ "right": 15,
+ "of": 16,
+ "rows": [
+  {
+   "alert": "WARN reconciliation: 41 orders were charged the full price although a 10 percent code was used",
+   "expected": true,
+   "answer": true,
+   "why": "Orders were charged full price instead of applying the 10% discount.",
+   "seconds": 20.3
+  },
+  {
+   "alert": "lineage report: 312 columns are listed under their schema name instead of their own name",
+   "expected": true,
+   "answer": true,
+   "why": "The report mislabels columns, listing them under the schema name instead of their own names.",
+   "seconds": 12.2
+  },
+  {
+   "alert": "Data check failed: 18 invoices have a total that differs from the sum of their lines by 1 cent",
+   "expected": true,
+   "answer": true,
+   "why": "Invoice totals differ from line sums",
+   "seconds": 13.5
+  },
+  {
+   "alert": "nightly export: 1,204 rows expected, 1,190 written, job finished with status OK",
+   "expected": true,
+   "answer": true,
+   "why": "Number of rows written does not match the expected count.",
+   "seconds": 11.9
+  },
+  {
+   "alert": "Duplicate welcome e-mails: 87 users received the same message twice today",
+   "expected": true,
+   "answer": true,
+   "why": "Duplicate emails were sent to users.",
+   "seconds": 8.5
+  },
+  {
+   "alert": "Search quality check: query 'blue shirt' returns archived products on page 1",
+   "expected": true,
+   "answer": true,
+   "why": "Archived products appear in active search results.",
+   "seconds": 18.8
+  },
+  {
+   "alert": "Calendar sync: events on 31 March show one hour early for users in Berlin",
+   "expected": true,
+   "answer": true,
+   "why": "Events appear one hour early for Berlin users.",
+   "seconds": 14.1
+  },
+  {
+   "alert": "Slug check: 9 new articles have an empty URL slug",
+   "expected": true,
+   "answer": true,
+   "why": "Empty URL slugs are invalid values for new articles",
+   "seconds": 12.9
+  },
+  {
+   "alert": "WARN checkout p99 latency 2.7s, above the 2s limit for 10 minutes; CPU 96%",
+   "expected": false,
+   "answer": false,
+   "why": "The alert reports high latency and CPU usage, not an incorrect value or status.",
+   "seconds": 14.8
+  },
+  {
+   "alert": "Disk usage on db-2 is 91%, above the 85% threshold",
+   "expected": false,
+   "answer": false,
+   "why": "Disk usage alert is a performance issue, not a wrong program output.",
+   "seconds": 16.0
+  },
+  {
+   "alert": "HTTP 500 rate on /api/orders is 6.2% (threshold 5%) over the last 10 minutes",
+   "expected": false,
+   "answer": true,
+   "why": "The alert reports a high HTTP 500 error rate, indicating the program is returning wrong status codes.",
+   "seconds": 26.6
+  },
+  {
+   "alert": "payments-gateway.example.com: connection timed out, 14 of 20 probes failed",
+   "expected": false,
+   "answer": false,
+   "why": "It reports a connection timeout, not a wrong value or record issue.",
+   "seconds": 17.2
+  },
+  {
+   "alert": "Pod rates-api-7c9 restarted 5 times in 15 minutes, last state OOMKilled",
+   "expected": false,
+   "answer": false,
+   "why": "The alert reports a pod OOMKilled, indicating memory exhaustion, not an incorrect output.",
+   "seconds": 24.5
+  },
+  {
+   "alert": "Kafka consumer lag for group billing is 48,000 messages and rising",
+   "expected": false,
+   "answer": false,
+   "why": "The alert reports a high consumer lag, a performance issue, not a data error.",
+   "seconds": 25.0
+  },
+  {
+   "alert": "TLS certificate for shop.example.com expires in 6 days",
+   "expected": false,
+   "answer": false,
+   "why": "The alert indicates a normal upcoming event, not a wrong value or missing record.",
+   "seconds": 13.2
+  },
+  {
+   "alert": "Nightly export took 3h 12m, usually 40 minutes",
+   "expected": false,
+   "answer": false,
+   "why": "The alert indicates a performance issue, not a data correctness problem.",
+   "seconds": 11.8
+  }
+ ]
+}

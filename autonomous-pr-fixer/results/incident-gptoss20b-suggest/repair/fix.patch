@@ -1,0 +1,12 @@
+diff --git a/shop/cart.py b/shop/cart.py
+index ca7ee66..6258c94 100644
+--- a/shop/cart.py
++++ b/shop/cart.py
+@@ -6,6 +6,6 @@ def subtotal(items):
+ def total(items, discount_percent=0):
+     """Subtotal after the discount, in whole cents."""
+     amount = subtotal(items)
+-    if discount_percent > 10:
++    if discount_percent > 0:
+         amount -= amount * discount_percent // 100
+     return amount

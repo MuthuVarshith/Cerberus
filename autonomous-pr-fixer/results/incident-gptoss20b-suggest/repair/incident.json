@@ -1,0 +1,22 @@
+{
+  "run_id": "trial-drafted",
+  "out_dir": "artifacts/incident/trial-drafted",
+  "status": "ADMITTED",
+  "admitted": true,
+  "message": "Cerberus admitted the patch.",
+  "triage": {
+    "log": "discount.log",
+    "log_truncated": false,
+    "base_commit": "6142c5b175c05a24d1f727ecaba631338ded4630",
+    "crashes": 0,
+    "groups": [],
+    "groups_total": 0
+  },
+  "title": "total([{'price':1000,'quantity':1}], 10) in shop/cart.py should return 900",
+  "changed_files": [
+    "shop/cart.py"
+  ],
+  "attempts": 1,
+  "estimated_cost": 0.0,
+  "gate_run_json": "artifacts/incident/trial-drafted/repair/trial-drafted-repair/gate/trial-drafted-repair-g1/run.json"
+}
