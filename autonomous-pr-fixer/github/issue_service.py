@@ -217,6 +217,31 @@ class IssueRepairService:
         status = "admitted" if admitted else ("error" if result.get("final_status") in ERROR_STATUSES else "refused")
         self._finish(client, job, status, result, agent_run, gate_run, "")
 
+    def run_suggest(self, job: "Job") -> None:
+        """Post a draft of what the code should do, for an incident without a crash. It starts no repair."""
+        app, s = self.app, self.app.settings
+        token, client = self._client(job)
+        self.store.update_run(job.run_id, status="running", started_at=time.time())
+        path, _branch, sha = self.default_head(client, job.owner, job.repo, token, job.extra.get("default_branch") or "")
+        self.store.update_run(job.run_id, head_sha=sha)
+        run_dir = app._run_dir(job.run_id)
+        spec_path, result_path = os.path.join(run_dir, "suggest_spec.json"), os.path.join(run_dir, "suggest_result.json")
+        with open(spec_path, "w", encoding="utf-8") as f:
+            json.dump({"run_id": job.run_id, "repo_dir": path, "base_sha": sha, "issue_number": job.number, "suggest": True,
+                       "incident_log_path": app.incidents.log_for_issue(job.slug, job.number, "suggest"),
+                       "tmp_dir": os.path.join(s.data_dir, "tmp")}, f)
+        argv = [sys.executable, "-m", "github.repair_job", "--spec", spec_path, "--result", result_path]
+        _, timed_out = app.runner(argv, self._env(), s.run_timeout_seconds, os.path.join(run_dir, "suggest.log"))
+        result = _read_json(result_path) or {"final_status": "ERROR", "message": "it timed out" if timed_out else "it gave no result"}
+        status = result.get("final_status")
+        self.store.update_run(job.run_id, status="finished", finished_at=time.time(), final_state=status)
+        incident = self.store.incident_for_issue(job.slug, job.number)
+        if incident:
+            self.store.add_incident_event(incident["incident_id"], "A model drafted what the code should do; a person has to confirm it"
+                                          if status == "SUGGESTED" else "No draft of what the code should do could be made")
+        if status == "SUGGESTED" or not job.requested_by.startswith("alert:"):   # nobody asked, so nothing to answer
+            self._comment(client, job, render_suggestion(result))
+
     def _finish(self, client: GitHubClient, job: "Job", status: str, result: Optional[Dict[str, Any]],
                 agent_run: Optional[Dict[str, Any]], gate_run: Optional[Dict[str, Any]], note: str) -> None:
         final = (result or {}).get("final_status") or ("ERROR" if status == "error" else None)
@@ -242,13 +267,15 @@ class IssueRepairService:
                 pass
 
     def on_crash(self, job: "Job", message: str) -> None:
-        if job.kind != "issue_fix":
+        if job.kind not in ("issue_fix", "issue_suggest"):
             return
-        self.store.update_issue_run(job.run_id, status="error", error=message)
+        if job.kind == "issue_fix":
+            self.store.update_issue_run(job.run_id, status="error", error=message)
         self.store.update_run(job.run_id, status="finished", final_state="ERROR", error=message, finished_at=time.time())
         try:
             _, client = self._client(job)
-            self._comment(client, job, f"Cerberus repair run `{job.run_id}` failed with an internal error.")
+            what = "repair run" if job.kind == "issue_fix" else "suggestion"
+            self._comment(client, job, f"Cerberus {what} `{job.run_id}` failed with an internal error.")
         except Exception:
             pass
 
@@ -328,3 +355,20 @@ def void(_: Any) -> None:
 
 def missing_repro_comment(problem: str) -> str:
     return f"Cerberus did not start a repair run. {problem}\n\n{REPRO_FORMAT_HELP}"
+
+
+def render_suggestion(result: Dict[str, Any]) -> str:
+    def quoted(text: str) -> str:   # model text, written from an alert: no links, mentions or code blocks of its own
+        return fence(text.replace("```", "'''"), limit=1000)
+
+    why = str(result.get("why") or result.get("message") or "")
+    if result.get("final_status") != "SUGGESTED":
+        failed = result.get("final_status") != "NO_SUGGESTION"
+        return ("Cerberus could not draft a description" + (" because of an error." if failed else " from this alert.")
+                + (f"\n\n{quoted(why)}" if why else "")
+                + "\n\nA person can still say what the code should do with `/cerberus fix`, naming the function or file.")
+    return ("**Draft, not checked.** A model wrote this from the alert and the code. It can be wrong, and nothing has started."
+            "\n\nIf it is what the code should do, post it as a comment. Correct it first if it is not:\n\n"
+            + quoted(f"/cerberus fix {result['sentence']}")
+            + (f"\n\nWhy the model thinks so:\n\n{quoted(why)}" if why else "")
+            + "\n\nCerberus then writes a test from your comment, which has to fail on the current code before a repair starts.")

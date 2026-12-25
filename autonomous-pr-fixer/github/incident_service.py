@@ -31,7 +31,9 @@ SAY_WHAT_IS_WRONG = """If you do, comment `/cerberus fix` followed by what the c
 
 Cerberus then writes a test from your sentence. The test has to fail on the current code before a repair starts, and you \
 see it with the result. You can also add a test of your own to this issue, in a fenced python block. If the cause is not in \
-the code, there is nothing to repair here."""
+the code, there is nothing to repair here.
+
+`/cerberus suggest` has a model draft that sentence from the alert and the code. The draft starts nothing."""
 MAX_NEW_PER_HOUR = 10   # per service: a noisy monitor must not flood a repository with issues
 
 
@@ -158,8 +160,8 @@ class IncidentService:
             self._post_report(incident_id)
             return None
         self.store.update_incident(incident_id, status="open")
-        job = self._repair_job(incident_id, hit) if report and service.auto_repair else None
-        self._notify(incident_id, "opened" + ("; a repair is starting" if job else "; needs a person" if not report else ""))
+        job = self._job(incident_id, hit, "issue_fix" if report else "issue_suggest") if service.auto_repair else None
+        self._notify(incident_id, "opened" + ("; needs a person" if not report else "; a repair is starting" if job else ""))
         return job
 
     def _look(self, slug: str, installation_id: Optional[int], row: Dict[str, Any]) -> Dict[str, Any]:
@@ -187,20 +189,22 @@ class IncidentService:
         return {"slug": slug, "client": client, "installation": installation, "branch": branch, "found": found, "note": note,
                 "commits": commits, "private": info.get("private") is True}
 
-    def _repair_job(self, incident_id: str, hit: Dict[str, Any]) -> Optional[Any]:
+    def _job(self, incident_id: str, hit: Dict[str, Any], kind: str) -> Optional[Any]:
         from github.app_service import Job
 
         row = self.store.get_incident(incident_id) or {}
         owner, repo = hit["slug"].split("/", 1)
-        job = Job(self.app._new_run_id(), "issue_fix", owner, repo, int(row["issue_number"]), int(hit["installation"]),
+        job = Job(self.app._new_run_id(), kind, owner, repo, int(row["issue_number"]), int(hit["installation"]),
                   f"alert:{row['service']}", extra={"issue_body": "", "issue_title": row["title"], "default_branch": hit["branch"]})
         limited = self.app._rate_limit(job)
         if limited:
-            self.store.add_incident_event(incident_id, f"Repair not started ({limited}); comment /cerberus fix on the issue")
+            what, command = ("Repair", "fix") if kind == "issue_fix" else ("Draft", "suggest")
+            self.store.add_incident_event(incident_id, f"{what} not started ({limited}); comment /cerberus {command} on the issue")
             return None
         self.store.create_run(job.run_id, incident_id, job.slug, job.kind, job.number, None, job.requested_by)
-        self.store.create_issue_run(job.run_id, job.slug, job.number, installation_id=job.installation_id,
-                                    requested_by=job.requested_by, source="alert")
+        if kind == "issue_fix":
+            self.store.create_issue_run(job.run_id, job.slug, job.number, installation_id=job.installation_id,
+                                        requested_by=job.requested_by, source="alert")
         return job
 
     # ----------------------------------------------------------- reports

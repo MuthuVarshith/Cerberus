@@ -87,7 +87,7 @@ Implemented:
 - Every webhook is verified with HMAC-SHA256 (`X-Hub-Signature-256`, constant-time compare); a
   missing secret fails closed.
 - Short-lived installation tokens from an RS256 App JWT; the private key is read from env or a file.
-- Commands (`/cerberus verify`, `/cerberus repair`, `/cerberus fix|approve|reject`), the `cerberus`
+- Commands (`/cerberus verify`, `/cerberus repair`, `/cerberus fix|suggest|approve|reject`), the `cerberus`
   and `cerberus-fix` labels, and pushes to a PR that carries the `cerberus` label all require the actor
   (for a push: the pusher) to have write, maintain or admin permission; bot senders are ignored;
   duplicate deliveries are dropped. Pushes to fork PRs never start a run.

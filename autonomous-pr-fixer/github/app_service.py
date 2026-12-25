@@ -8,7 +8,7 @@ Triggers
   - PR comment starting with `/cerberus verify`, by a user with write access
   - issue comment starting with `/cerberus repair`, by a user with write access,
     only when the server has a patch source configured
-  - issue labelled `cerberus-fix`, or issue comment `/cerberus fix|approve|reject`
+  - issue labelled `cerberus-fix`, or issue comment `/cerberus fix|suggest|approve|reject`
     (see github/issue_service.py and docs/phase-4-github.md); write access is
     checked through the API on every command
   - POST /alerts, for services the operator lists with auto_repair (see github/incident_service.py)
@@ -54,7 +54,7 @@ from harness.scope_gate import is_test_path
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TRIGGER_LABEL = "cerberus"
 WRITE_PERMISSIONS = {"admin", "maintain", "write"}
-ISSUE_KINDS = ("issue_fix", "issue_approve", "issue_reject")
+ISSUE_KINDS = ("issue_fix", "issue_suggest", "issue_approve", "issue_reject")
 _LINKED_ISSUE_RE = re.compile(r"\b(?:fix(?:es|ed)?|close[sd]?|resolve[sd]?)\s+#(\d+)\b", re.IGNORECASE)
 _REPRO_BLOCK_RE = re.compile(r"```python\s*\n(.*?)```", re.DOTALL)
 _SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
@@ -249,8 +249,8 @@ class CerberusApp:
             if parsed and parsed.name in ISSUE_COMMANDS:
                 if issue.get("pull_request"):
                     return {"status": "ignored", "reason": f"/cerberus {parsed.name} is an issue command"}, None
-                kind = {"fix": "issue_fix", "approve": "issue_approve", "reject": "issue_reject"}[parsed.name]
-                run_id = self._new_run_id() if kind == "issue_fix" else f"review_{uuid.uuid4().hex[:12]}"
+                kind = f"issue_{parsed.name}"
+                run_id = self._new_run_id() if kind in ("issue_fix", "issue_suggest") else f"review_{uuid.uuid4().hex[:12]}"
                 job = Job(run_id, kind, owner, repo, int(issue["number"]), int(installation), actor,
                           comment_body=parsed.note,
                           extra={"target_run_id": parsed.run_id, "issue_body": issue.get("body") or "",
@@ -304,7 +304,7 @@ class CerberusApp:
 
     def _route_issue(self, client: GitHubClient, delivery_id: str, job: Job,
                      association: Optional[str]) -> Tuple[Dict[str, Any], Optional[Job]]:
-        """Authorize and queue /cerberus fix|approve|reject (or the cerberus-fix label)."""
+        """Authorize and queue /cerberus fix|suggest|approve|reject (or the cerberus-fix label)."""
         def refuse(reason: str, text: str) -> Tuple[Dict[str, Any], None]:
             client.create_issue_comment(job.owner, job.repo, job.number, text)
             return {"status": "ignored", "reason": reason}, None
@@ -316,6 +316,16 @@ class CerberusApp:
             return refuse(f"{job.requested_by} is not an owner, member or collaborator", polite)
         if client.collaborator_permission(job.owner, job.repo, job.requested_by) not in WRITE_PERMISSIONS:
             return refuse(f"{job.requested_by} does not have write access", polite)
+        if job.kind == "issue_suggest":
+            known = self.store.incident_for_issue(job.slug, job.number)
+            if not known or known["exception"] or not self.incidents.log_for_issue(job.slug, job.number, "suggest"):
+                return refuse("nothing to describe", "`/cerberus suggest` works on an incident whose alert has no crash. "
+                              + ("This one has a crash: comment `/cerberus fix`." if known and known["exception"] else ""))
+            limited = self._rate_limit(job)
+            if limited:
+                return refuse("rate limited", f"Cerberus is rate limited: {limited}. Try again later.")
+            self.store.create_run(job.run_id, delivery_id, job.slug, job.kind, job.number, None, job.requested_by)
+            return {"status": "queued", "run_id": job.run_id, "kind": job.kind}, job
         if job.kind != "issue_fix":
             return {"status": "queued", "kind": job.kind}, job
         problem = reproduction_test_problem(job.extra.get("issue_body", ""))
@@ -354,6 +364,8 @@ class CerberusApp:
             try:
                 if job.kind == "issue_fix":
                     self.issues.run_fix(job)
+                elif job.kind == "issue_suggest":
+                    self.issues.run_suggest(job)
                 elif job.kind == "issue_approve":
                     self.issues.approve(job)
                 elif job.kind == "issue_reject":

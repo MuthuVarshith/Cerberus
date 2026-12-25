@@ -156,6 +156,14 @@ def _cmd_incident(args: argparse.Namespace) -> int:
     from repair.workspace import WorkspaceError
 
     try:
+        if args.suggest:
+            from repair.incident.describe import suggest
+            draft = suggest(args.repo, args.log, _config(args), base_ref=args.base)
+            if draft.sentence:
+                print(f"Draft, not checked: {draft.sentence}\nWhy: {draft.why}\n\nIf that is right, run again with it as --note; correct it first if not.")
+            else:
+                print(f"{draft.status}: {draft.why}")
+            return 0 if draft.sentence else 1
         s = handle_incident(args.repo, args.log, _config(args), note=args.note, base_ref=args.base, run_id=args.run_id,
                             triage_only=args.triage_only, printer=print)
     except (IncidentError, WorkspaceError) as exc:
@@ -316,6 +324,8 @@ def build_parser() -> argparse.ArgumentParser:
     i.add_argument("--base", help="The deployed commit (default: HEAD)")
     i.add_argument("--note", default="", help="Context for the model. When the log has no crash: what the code should "
                    "do, naming the function or file")
+    i.add_argument("--suggest", action="store_true", help="When the log has no crash: have the model draft a --note from the "
+                   "log and the code, print it and stop")
     i.add_argument("--triage-only", action="store_true", help="Group the crashes and stop: no model call, no sandbox")
     i.add_argument("--run-id")
     common(i)

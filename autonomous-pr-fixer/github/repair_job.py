@@ -52,6 +52,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     failure = {"run_id": spec["run_id"], "admitted": False, "repository": spec["repo_dir"],
                "issue_id": f"#{spec['issue_number']}"}
     try:
+        if spec.get("suggest"):
+            from repair.incident.describe import suggest
+            draft = suggest(spec["repo_dir"], spec["incident_log_path"], RepairConfig.from_env(), base_ref=spec["base_sha"])
+            _write(args.result, {"run_id": spec["run_id"], "final_status": draft.status, "sentence": redact_secrets(draft.sentence),
+                                 "why": redact_secrets(draft.why), "files": draft.files})
+            return 0
         with open(spec["repro_test_path"], encoding="utf-8") as f:
             repro = f.read()
         written = not repro.strip()

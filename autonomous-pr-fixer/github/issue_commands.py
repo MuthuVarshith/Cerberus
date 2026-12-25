@@ -3,6 +3,7 @@ Issue commands and the reproduction-test input contract (pure functions, no I/O)
 
 Commands (first line of an issue comment, case-insensitive):
   /cerberus fix                      start a repair run for this issue
+  /cerberus suggest                  draft what the code should do, for an incident without a crash
   /cerberus approve [RUN_ID]         open a draft PR for an ADMITTED run (latest run if omitted)
   /cerberus reject  [RUN_ID] [why]   record a human rejection of an ADMITTED run
 
@@ -20,7 +21,7 @@ from typing import List, Optional
 
 FIX_LABEL = "cerberus-fix"
 TRUSTED_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
-ISSUE_COMMANDS = frozenset({"fix", "approve", "reject"})
+ISSUE_COMMANDS = frozenset({"fix", "suggest", "approve", "reject"})
 MAX_REPRO_TEST_CHARS = 50_000
 
 _COMMAND_RE = re.compile(r"^/cerberus\s+([a-z]+)\b[ \t]*(.*)$", re.IGNORECASE)
@@ -55,7 +56,7 @@ Then comment `/cerberus fix` (or re-apply the `cerberus-fix` label)."""
 
 @dataclass
 class IssueCommand:
-    name: str                 # fix | approve | reject | verify | repair | <other>
+    name: str                 # fix | suggest | approve | reject | verify | repair | <other>
     run_id: Optional[str] = None
     note: str = ""
 

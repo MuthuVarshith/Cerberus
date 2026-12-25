@@ -9,7 +9,7 @@ Sentry 23.7.1; the PagerDuty format comes from search summaries of its documenta
 
 ```text
 alert -> incident -> triage -> GitHub issue -> reproduce (RED gate) -> repair -> gate -> /cerberus approve -> draft PR
-                       \-> no crash in your code: a person says what the code should do, or handles it
+                       \-> no crash in your code: a person says what the code should do (a model can draft it), or handles it
 ```
 
 It never deploys, rolls back, restarts, closes an issue, approves a patch or merges.
@@ -28,7 +28,7 @@ It never deploys, rolls back, restarts, closes an issue, approves a patch or mer
    | --- | --- |
    | `repos` | up to 10. The first whose code is in the crash gets the issue; an alert without a crash goes to the first |
    | `installation_id` | the number at the end of the App installation's URL. Optional once the App has run in that repository |
-   | `auto_repair` | `true` starts a repair at once. The default waits for `/cerberus fix` on the issue |
+   | `auto_repair` | `true` starts a repair at once, or drafts a description when there is no crash. The default waits for a command on the issue |
    | `allow_public_issue` | `true` allows issues in a public repository. The default does not, because a traceback would be public |
 
 2. Set `CERBERUS_SERVICES_FILE` to its path and the secret of each sender you use, then restart the App. An address
@@ -123,6 +123,18 @@ Such an issue is marked "Needs a person". If the cause is in the code, a maintai
 - Slowness, a full disk or an outage elsewhere usually cannot be put into such a test. Those stay with a person.
 
 `agent incident --log app.log --note "..."` does the same on the command line.
+
+### A draft from a model
+
+If you do not know what to write, comment `/cerberus suggest`. A model reads the alert and the functions whose words match
+it, and Cerberus posts one sentence for you to check, with the reason. On the command line it is
+`agent incident --log app.log --suggest`.
+
+- **The draft starts nothing.** A repair starts only when a maintainer posts the sentence, or a corrected one, as
+  `/cerberus fix ...`. An alert can contain text from outside your team, so read the sentence before you post it.
+- It has to name code the model was shown. Otherwise, or when the alert is about load or another service, you get no draft.
+- With `auto_repair` on, the draft is made when the issue opens. If there is none, nothing is posted.
+- The alert's text and up to 12 functions or classes go to your model provider.
 
 Tried once with a real model: `gpt-oss-20b` wrote the test from such a sentence and repaired the small shop example made
 for the trial, and the gate admitted the patch

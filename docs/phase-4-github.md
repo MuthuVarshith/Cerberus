@@ -29,6 +29,7 @@ flowchart TD
 | --- | --- | --- |
 | label `cerberus-fix` | issue | start a repair run |
 | `/cerberus fix` | issue comment | start a repair run |
+| `/cerberus suggest` | comment on an incident issue without a crash | a model drafts what the code should do; [starts nothing](incident-commander.md#incidents-without-a-crash) |
 | `/cerberus approve [RUN_ID]` | issue comment | open a draft PR for an ADMITTED run (latest run if no id) |
 | `/cerberus reject [RUN_ID] [reason]` | issue comment | mark the run rejected |
 
