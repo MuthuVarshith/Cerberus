@@ -78,6 +78,7 @@ class AttemptRecord(BaseModel):
     attempt: int
     diff: str
     changed_files: List[str]
+    left_out_files: List[str] = Field(default_factory=list)  # new files nothing in the patch used
     lines_added: int
     lines_deleted: int
     reasoning: str = ""

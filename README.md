@@ -459,10 +459,11 @@ test:
   exclude:                              # JUnit test IDs (fnmatch) ignored by baseline and regression
     - "tests.test_network::*"
 scope:
-  allowed_paths: ["src/*"]              # fnmatch globs; default is the localized file
+  allowed_paths: ["src/*"]              # fnmatch globs; default is the package of the localized file
   max_files: 3
   max_lines: 200
   allow_test_modifications: false
+  allow_unneeded_changes: false         # refuse changed files the fix works without
 budgets:
   patch_attempts: 5                     # 1–20
   red_runs: 3                           # 1–10

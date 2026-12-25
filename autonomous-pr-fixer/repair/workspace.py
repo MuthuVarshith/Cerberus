@@ -6,16 +6,46 @@ afterwards executes offline in the repair container.
 """
 from __future__ import annotations
 
-from typing import Optional
+import re
+from typing import List, Optional
 
 from agents.repo_setup_agent import RepoSetupAgent
+from harness.diff_utils import WorkspaceChanges
 from harness.docker_sandbox import Sandbox
 from harness.repo_config import RepoConfigError, load_repo_config
 from repair.tools.base import REPRO_TEST_PATH
 
 
+SCRATCH_SUFFIXES = (".py", ".sh", ".txt", ".log", ".out", ".patch", ".diff", ".orig", ".rej", ".bak")
+
+
 class WorkspaceError(RuntimeError):
     pass
+
+
+def unused_new_files(changes: WorkspaceChanges) -> List[str]:
+    """New files that no line added to another file of the patch names, such as the agent's debug scripts.
+
+    Only file types agents write as scratch count. A module that is found some other way (a plugin
+    directory) would be left out wrongly; the gate then refuses the patch, and the agent is told why.
+    """
+    added = {}
+    for section in re.split(r"(?m)^(?=diff --git )", changes.diff_text):
+        header = re.search(r"(?m)^\+\+\+ b/(.+?)\t?$", section)
+        if header:
+            body = section[header.end():]
+            added[header.group(1)] = "\n".join(line[1:] for line in body.splitlines() if line.startswith("+"))
+    unused = [f for f in changes.new_files if f.endswith(SCRATCH_SUFFIXES)]
+    kept = [f for f in added if f not in unused]
+    for path in kept:  # grows below: a file that a kept file names is kept too
+        for f in list(unused):
+            name = f.rsplit("/", 1)[-1].split(".")[0]
+            if name == "__init__":
+                name = f.split("/")[-2] if "/" in f else name
+            if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", added[path]):
+                unused.remove(f)
+                kept.append(f)
+    return unused
 
 
 def open_workspace(repo_dir: str, reproduction_test: str, base_ref: Optional[str] = None,

@@ -14,6 +14,10 @@ from harness.docker_sandbox import Sandbox
 from retrieval.retriever import CodeAwareRetriever
 
 
+# Top-level directories that hold no code a user of the project runs.
+SUPPORT_DIRS = frozenset({"docs", "doc", "examples", "example", "benchmarks", "benchmark", "scripts", "bin", "tools"})
+
+
 @dataclass
 class CandidateLocation:
     file: str
@@ -116,8 +120,11 @@ class LocalizationAgent:
                     )
                 )
 
-        # Sort candidates descending by score
-        candidates.sort(key=lambda c: c.score, reverse=True)
+        # Highest score first, but examples, docs and tooling after the project's own code unless the issue names them.
+        def is_support(path: str) -> bool:
+            return path.split("/")[0] in SUPPORT_DIRS and not any(rf in path for rf in referenced_files or [])
+
+        candidates.sort(key=lambda c: (is_support(c.file), -c.score))
         shortlist = candidates[:max_candidates]
 
         top_files = list(dict.fromkeys([c.file for c in shortlist]))

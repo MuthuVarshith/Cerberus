@@ -24,6 +24,7 @@ import time
 from dataclasses import dataclass, field
 from typing import List, Optional, Sequence, Tuple
 
+from harness.diff_utils import DiffUtils
 from harness.docker_sandbox import HARNESS_DIR, ExecResult, Sandbox
 from harness.junit import ERROR, FAILED, PASSED, JUnitReportError, TestReport, read_workspace_junit_report
 
@@ -167,17 +168,13 @@ class RegressionAgent:
         return newly_failing, missing, preexisting
 
     def _recheck_on_base(self, test_command: str) -> Optional[TestReport]:
-        """Run the suite with the patch stashed, then restore it. None if that is not possible."""
-        stash = self.sandbox.exec(f"git stash push --include-untracked -q -m cerberus-recheck -- \":(exclude){HARNESS_DIR}\"")
-        if stash.exit_code != 0:
-            return None
+        """Run the suite with the patch set aside, then put it back."""
+        stashed = DiffUtils.set_aside(self.sandbox)
         try:
-            run = self.run_suite(test_command, "baseline-recheck.xml")
+            return self.run_suite(test_command, "baseline-recheck.xml").report
         finally:
-            pop = self.sandbox.exec("git stash pop -q")
-            if pop.exit_code != 0:
-                raise RuntimeError(f"Could not restore the candidate patch after the baseline re-check: {pop.output}")
-        return run.report
+            if stashed:
+                DiffUtils.put_back(self.sandbox)
 
     def run_regression_suite(
         self, test_command: str, baseline: TestReport, base_test_files: Sequence[str] = ()

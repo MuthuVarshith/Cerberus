@@ -267,8 +267,12 @@ attempts, tool calls, tokens and cost. Artifacts: `artifacts/repair/<run_id>/age
 - A reproduction test is required input; the agent does not write one (the gate's `--use-llm-repro` path is
   separate and unchanged).
 - Each submission re-runs the full gate (setup, RED ×3, baseline): about 15–45 s per attempt on these repositories.
-- The gate's default scope is the single file it localizes from the issue text; a correct fix in another file is
-  refused as `SCOPE_VIOLATION` unless `.cerberus.yml` widens scope. The agent learns this only from feedback.
+- The gate's default scope is the package of the file it localizes from the issue text, without its tests; a correct fix
+  elsewhere is refused as `SCOPE_VIOLATION` unless `.cerberus.yml` widens scope. The agent learns this only from feedback.
+- The gate refuses a changed file when the fix works without it, but it does not look inside a file: an unrelated edit in
+  a file the fix needs is not found.
+- New files that nothing in the patch names are deleted before submission. A module that the project finds by scanning a
+  directory would be dropped too; the agent is told which files were left out.
 - Host-side reads and the model loop run on the host; only repository code execution is sandboxed.
 - Python/pytest repositories only, as for the gate. Validated on Windows with Docker Desktop.
 - Adapters exist for Anthropic and for OpenAI-compatible endpoints (used for Gemini and OpenRouter); others need a small `ChatModel`.

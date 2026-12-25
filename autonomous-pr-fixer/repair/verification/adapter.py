@@ -25,7 +25,7 @@ NEXT_ACTION = {
     "REPRODUCTION_TEST_TAMPERED": "The reproduction test was changed. Leave it untouched and fix the source code.",
     "REGRESSION": "Your patch breaks tests that passed before. Read the failing tests listed and keep their behaviour while fixing the bug.",
     "REGRESSION_UNVERIFIABLE": "The test suite produced no readable results with your patch (import error or crash?). Run the suite's tests and fix the error.",
-    "SCOPE_VIOLATION": "Your patch changes files or lines outside the allowed scope. Restrict the change to the allowed files and keep it minimal.",
+    "SCOPE_VIOLATION": "Your patch changes more than it may: files or lines outside the allowed scope, or files the fix works without. Undo those changes and keep the patch minimal.",
     "EMPTY_PATCH": "The submitted diff makes no substantive change. Edit the source before submitting.",
     "PATCH_APPLY_FAILED": "The diff did not apply to the base commit. Use reset_workspace and edit_file, then check git_diff before submitting.",
 }
@@ -65,7 +65,7 @@ def feedback_from_run_json(artifact: Dict[str, Any], attempt: int) -> GateFeedba
                     suggested_next_action=NEXT_ACTION["PATCH_APPLY_FAILED"],
                 )
     elif code == "SCOPE_VIOLATION":
-        detail = json.dumps({k: scope.get(k) for k in ("unauthorized_files", "modified_test_files", "lines_added", "lines_deleted")
+        detail = json.dumps({k: scope.get(k) for k in ("unauthorized_files", "unneeded_files", "modified_test_files", "lines_added", "lines_deleted")
                              if scope.get(k) not in (None, [], "")})
     elif code == "REGRESSION_UNVERIFIABLE":
         detail = _excerpt(regression.get("error_message") or "")

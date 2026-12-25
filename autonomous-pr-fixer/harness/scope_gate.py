@@ -15,14 +15,20 @@ lines to an existing test file (a new test next to the old ones, as most real
 fixes do); the regression gate then runs that file in its base form, so the
 added lines cannot change how the existing tests judge the patch. Symbols are
 recorded as evidence; they are not part of the policy.
+
+`find_unneeded_files` then asks whether each changed file is part of the fix: a
+file is unneeded when the reproduction test still passes and no test regresses
+without its change. It sees whole files, so an unrelated edit inside a file the
+fix needs is not found.
 """
 from __future__ import annotations
 
 import fnmatch
+import glob
 import json
 import os
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from harness.diff_utils import DiffUtils, WorkspaceChanges
 from harness.docker_sandbox import HARNESS_DIR, Sandbox
@@ -97,6 +103,7 @@ class ScopeReport:
     unauthorized_files: List[str] = field(default_factory=list)
     modified_test_files: List[str] = field(default_factory=list)
     extended_test_files: List[str] = field(default_factory=list)
+    unneeded_files: Optional[List[str]] = None  # None: not checked
     lines_added: int = 0
     lines_deleted: int = 0
     changed_symbols: List[str] = field(default_factory=list)
@@ -118,6 +125,7 @@ class ScopeReport:
             "unauthorized_files": self.unauthorized_files,
             "modified_test_files": self.modified_test_files,
             "extended_test_files": self.extended_test_files,
+            "unneeded_files": self.unneeded_files,
             "lines_added": self.lines_added,
             "lines_deleted": self.lines_deleted,
             "changed_symbols": self.changed_symbols,
@@ -203,6 +211,71 @@ def split_test_changes(changes: WorkspaceChanges) -> Tuple[List[str], List[str]]
     return modified, extended
 
 
+def default_scope_patterns(localized_file: str) -> List[str]:
+    """The package around the localized file: the scope of a repository that configures none.
+
+    One localized file is often the wrong one, so its package is allowed too. That is only safe
+    together with `find_unneeded_files`. A file at the repository root has no package.
+    """
+    parts = localized_file.replace("\\", "/").split("/")
+    depth = 2 if parts[0] == "src" and len(parts) > 2 else 1
+    return [glob.escape("/".join(parts[:depth])) + "/*"] if len(parts) > 1 else []
+
+
+def necessity_candidates(changes: WorkspaceChanges, localized_file: Optional[str] = None) -> List[str]:
+    """Changed files that must be part of the fix, in the order to try leaving them out.
+
+    Tests and prose are not expected to be: they cannot fix a bug, and a good patch adds them.
+    A conftest.py changes how tests run, so it is not exempt. The localized file comes last,
+    so that of two changes that each fix the bug alone the other one is reported.
+    """
+    files = [f for f in changes.files
+             if (not is_test_path(f) or f.rsplit("/", 1)[-1] == "conftest.py") and not f.lower().endswith((".md", ".rst"))]
+    return sorted(files, key=lambda f: (f == localized_file, f not in changes.new_files, f))
+
+
+def find_unneeded_files(
+    sandbox: Sandbox,
+    changes: WorkspaceChanges,
+    candidates: Sequence[str],
+    reproduction_passes: Callable[[], bool],
+    suite_is_clean: Callable[[], bool],
+) -> List[str]:
+    """Candidates whose change can be left out: still fixed, and still no regression.
+
+    Files found unneeded stay out while the next one is tried, so the rest is a patch that works
+    without all of them. The suite runs only when the reproduction test passes without the file.
+    The workspace is put back at the end and compared with what the gates verified.
+    """
+    if len(candidates) < 2:
+        return []  # RED without the patch and GREEN with it already show that a single file is needed
+    unneeded: List[str] = []
+    try:
+        for path in candidates:
+            if not DiffUtils.set_aside(sandbox, path):
+                raise RuntimeError(f"Could not leave {path} out of the patch.")
+            unneeded.append(path)
+            if not (reproduction_passes() and suite_is_clean()):
+                unneeded.pop()
+                DiffUtils.put_back(sandbox)
+    finally:
+        for _ in unneeded:
+            DiffUtils.put_back(sandbox)
+    if DiffUtils.workspace_changes(sandbox).diff_text != changes.diff_text:
+        raise RuntimeError("The workspace differs from the verified patch after the check for unneeded files.")
+    return unneeded
+
+
+def refuse_unneeded(report: ScopeReport) -> None:
+    """Turn unneeded files into a scope violation."""
+    if report.is_acceptable and report.unneeded_files:
+        report.is_acceptable = False
+        report.violation_reason = (
+            f"The bug is fixed without the changes in: {', '.join(report.unneeded_files)}. Leave them out "
+            "(set scope.allow_unneeded_changes in .cerberus.yml to permit this)"
+        )
+
+
 def _is_allowed(path: str, allowed_files: Sequence[str], allowed_patterns: Sequence[str]) -> bool:
     return path in allowed_files or any(fnmatch.fnmatchcase(path, pattern) for pattern in allowed_patterns)
 
@@ -215,12 +288,13 @@ def analyze_scope(
     changes: Optional[WorkspaceChanges] = None,
     allowed_patterns: Sequence[str] = (),
     allow_test_modifications: bool = False,
+    default_patterns: Sequence[str] = (),
 ) -> ScopeReport:
     """Measure the change and apply the scope policy.
 
     A file is in scope when it is one of `allowed_files` or matches a glob in
-    `allowed_patterns` (fnmatch semantics: `*` also matches `/`). Independently of
-    scope, modifying or deleting lines of an *existing* test file is refused unless
+    `allowed_patterns` (fnmatch semantics: `*` also matches `/`). `default_patterns`
+    work the same but do not cover test files. Independently of scope, modifying or deleting lines of an *existing* test file is refused unless
     `allow_test_modifications` is set: a patch that edits the tests it is judged
     by can make the regression gate pass without fixing anything. New test files
     and lines added to existing ones are not affected by that rule (see
@@ -229,13 +303,17 @@ def analyze_scope(
     changes = changes or DiffUtils.workspace_changes(sandbox)
     allowed = sorted({f.replace("\\", "/") for f in allowed_files})
     patterns = [p.replace("\\", "/") for p in allowed_patterns]
+
+    def in_scope(path: str) -> bool:
+        return _is_allowed(path, allowed, patterns) or (not is_test_path(path) and _is_allowed(path, (), default_patterns))
+
     modified_tests, extended_tests = split_test_changes(changes)
     report = ScopeReport(
-        allowed_files=allowed + [f"pattern:{p}" for p in patterns],
+        allowed_files=allowed + [f"pattern:{p}" for p in [*patterns, *default_patterns]],
         changed_files=list(changes.files),
         new_files=list(changes.new_files),
         deleted_files=list(changes.deleted_files),
-        unauthorized_files=[f for f in changes.files if not _is_allowed(f, allowed, patterns)],
+        unauthorized_files=[f for f in changes.files if not in_scope(f)],
         modified_test_files=modified_tests,
         extended_test_files=extended_tests,
         lines_added=changes.lines_added,

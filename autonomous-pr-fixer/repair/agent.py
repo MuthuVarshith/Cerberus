@@ -28,6 +28,7 @@ from repair.state import (
 from repair.tools import SUBMIT_PATCH, ToolContext, ToolRegistry, build_registry
 from repair.tools.base import REPRO_TEST_PATH, ToolError, check_writable
 from repair.verification.adapter import CerberusGate
+from repair.workspace import unused_new_files
 
 logger = logging.getLogger("cerberus.repair")
 
@@ -87,6 +88,12 @@ class RepairAgent:
         attempt = state.current_iteration
         self.print(f"\nAttempt {attempt}/{state.max_iterations}: submitting patch to Cerberus")
         changes = DiffUtils.workspace_changes(self.sandbox)
+        left_out = unused_new_files(changes)
+        if left_out:
+            for f in left_out:
+                self.sandbox.remove_file(f)
+            changes = DiffUtils.workspace_changes(self.sandbox)
+            self.print(f"  Left out, nothing in the patch uses them: {', '.join(left_out)}")
         problem = ""
         if changes.is_empty:
             problem = "The workspace has no changes; edit the source before submitting."
@@ -104,9 +111,11 @@ class RepairAgent:
             self.print(f"  Patch: {', '.join(changes.files)} (+{changes.lines_added}/-{changes.lines_deleted})")
             self.print("  Cerberus verification: running gate (RED, BASELINE, GREEN, REGRESSION, SCOPE, ADMISSION)...")
             fb = self.gate.verify(changes.diff_text, attempt, run_id=f"{state.run_id}-g{attempt}")
+        if left_out:
+            fb.message = f"{fb.message} Removed before submitting, because nothing in the patch uses them: {', '.join(left_out)}.".strip()
         agent_tested = self.ctx.reproduction_runs[-1] if self.ctx.reproduction_runs else None
         state.attempts.append(AttemptRecord(
-            attempt=attempt, diff=changes.diff_text, changed_files=changes.files,
+            attempt=attempt, diff=changes.diff_text, changed_files=changes.files, left_out_files=left_out,
             lines_added=changes.lines_added, lines_deleted=changes.lines_deleted,
             reasoning=reasoning[:2000], agent_tested_reproduction=agent_tested, feedback=fb,
         ))

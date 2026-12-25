@@ -170,6 +170,34 @@ class DiffUtils:
         sandbox.exec(f"git clean -fdq -e /{HARNESS_DIR}/")
 
     @staticmethod
+    def set_aside(sandbox: Sandbox, path: Optional[str] = None) -> bool:
+        """Stash every change, or only the change to `path`. False if there was nothing to stash.
+
+        `.cerberus/` stays, because the clone ignores it. It must not be excluded by pathspec as
+        well: git then stops after writing the stash entry and before cleaning the workspace.
+        """
+        def top() -> str:
+            return sandbox.exec("git rev-parse -q --verify refs/stash").stdout.strip()
+
+        before = top()
+        only = ""
+        if path is not None:
+            pathspec = f"{HARNESS_DIR}/set-aside.pathspec"
+            sandbox.write_file(pathspec, f":(top,literal){path}\0")
+            only = f" --pathspec-from-file={pathspec} --pathspec-file-nul"
+        res = sandbox.exec(f"git stash push --include-untracked -q -m cerberus{only}")
+        if res.exit_code != 0:
+            raise RuntimeError(f"Could not set the candidate patch aside: {res.output}")
+        return top() != before
+
+    @staticmethod
+    def put_back(sandbox: Sandbox) -> None:
+        """Undo the latest `set_aside` that returned True."""
+        res = sandbox.exec("git stash pop -q")
+        if res.exit_code != 0:
+            raise RuntimeError(f"Could not restore the candidate patch: {res.output}")
+
+    @staticmethod
     def _untracked_files(sandbox: Sandbox) -> List[str]:
         res = sandbox.exec(f"git ls-files --others --exclude-standard -x /{HARNESS_DIR}/ -z")
         return [p for p in res.stdout.split("\0") if p]

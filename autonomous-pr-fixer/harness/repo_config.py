@@ -18,10 +18,11 @@ Example:
       exclude:                            # JUnit test IDs (fnmatch patterns) ignored by the regression gate
         - "tests.test_network::*"
     scope:
-      allowed_paths: ["src/**"]           # glob patterns; default is the localized file
+      allowed_paths: ["src/**"]           # glob patterns; default is the package of the localized file
       max_files: 3
       max_lines: 200
       allow_test_modifications: false     # changing existing test files is refused by default
+      allow_unneeded_changes: false       # changed files the fix works without are refused by default
     budgets:
       patch_attempts: 5
       red_runs: 3
@@ -48,6 +49,7 @@ class ScopeConfig:
     max_files: int = 3
     max_lines: int = 200
     allow_test_modifications: bool = False
+    allow_unneeded_changes: bool = False
 
 
 @dataclass
@@ -82,7 +84,7 @@ class RepoConfig:
 
 _TOP_KEYS = {"version", "setup", "test", "scope", "budgets"}
 _TEST_KEYS = {"command", "report", "exclude"}
-_SCOPE_KEYS = {"allowed_paths", "max_files", "max_lines", "allow_test_modifications"}
+_SCOPE_KEYS = {"allowed_paths", "max_files", "max_lines", "allow_test_modifications", "allow_unneeded_changes"}
 _BUDGET_LIMITS = {
     "patch_attempts": (1, 20),
     "red_runs": (1, 10),
@@ -161,10 +163,11 @@ def parse_repo_config(text: str) -> RepoConfig:
         cfg.scope.max_files = _int_in_range(scope["max_files"], "scope.max_files", 1, 100)
     if "max_lines" in scope:
         cfg.scope.max_lines = _int_in_range(scope["max_lines"], "scope.max_lines", 1, 10000)
-    if "allow_test_modifications" in scope:
-        if not isinstance(scope["allow_test_modifications"], bool):
-            raise RepoConfigError("scope.allow_test_modifications must be true or false.")
-        cfg.scope.allow_test_modifications = scope["allow_test_modifications"]
+    for key in ("allow_test_modifications", "allow_unneeded_changes"):
+        if key in scope:
+            if not isinstance(scope[key], bool):
+                raise RepoConfigError(f"scope.{key} must be true or false.")
+            setattr(cfg.scope, key, scope[key])
 
     budgets = _require_mapping(data.get("budgets"), "budgets")
     _reject_unknown(budgets, set(_BUDGET_LIMITS), "budgets")

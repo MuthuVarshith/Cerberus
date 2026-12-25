@@ -13,6 +13,7 @@ SQLite (thread id = run id) so a failed or interrupted run resumes with `resume=
 """
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import sqlite3
@@ -235,7 +236,9 @@ class GraphRunner:
             except ToolError:
                 continue
         if allowed:
-            files = [f for f in files if f in allowed] or allowed
+            patterns = [a[len("pattern:"):] for a in allowed if a.startswith("pattern:")]
+            files = [f for f in files if f in allowed or any(fnmatch.fnmatchcase(f, p) for p in patterns)] or [
+                a for a in allowed if not a.startswith("pattern:")]
         files = list(dict.fromkeys(files))[:5]
         self.state.suspect_files = files
         return {"route": "retrieve_context", "suspect_files": files, "allowed_files": allowed}

@@ -32,7 +32,9 @@ from harness.config import load_config
 from harness.logger import log_event
 from harness.repo_config import RepoConfig, RepoConfigError, load_repo_config
 from harness.run_artifact import write_run_artifact
-from harness.scope_gate import ScopeReport, analyze_scope, split_test_changes
+from harness.scope_gate import (
+    ScopeReport, analyze_scope, default_scope_patterns, find_unneeded_files, necessity_candidates, refuse_unneeded, split_test_changes,
+)
 from agents.triage_agent import TriageAgent
 from agents.reproduction_agent import ReproductionAgent, ReproductionResult
 from agents.localization_agent import LocalizationAgent
@@ -83,6 +85,10 @@ def _llm_repro_enabled(explicit: Optional[bool] = None) -> bool:
     if explicit is not None:
         return explicit
     return os.environ.get("CERBERUS_USE_LLM_REPRO", "").lower() in ("1", "true", "yes")
+
+
+# Above this many files, a person's change is not checked for files its fix does not need (each may cost a suite run).
+MAX_REPORTED_CANDIDATES = 5
 
 
 class _RunRecorder:
@@ -427,7 +433,8 @@ def _run_in_sandbox(
     if not allowed_files and not allowed_patterns:
         return rec.refuse(RefusalCode.NOT_LOCALIZED, "LOCALIZATION", "Could not localize a repair target file.")
     sm.transition(PipelineState.LOCALIZED)
-    print(f"  [OK] Allowed scope: {', '.join(allowed_files + [f'pattern {p}' for p in allowed_patterns])}")
+    default_patterns = default_scope_patterns(top_file) if allowed_files and not allowed_patterns else []
+    print(f"  [OK] Allowed scope: {', '.join(allowed_files + [f'pattern {p}' for p in allowed_patterns + default_patterns])}")
 
     # PATCH LOOP + GREEN
     print("\n[6/9] PATCH LOOP / GREEN GATE")
@@ -436,7 +443,7 @@ def _run_in_sandbox(
     llm_generator: Optional[LLMPatchGenerator] = None
     request = PatchRequest(
         attempt=1, feedback="", issue_number=issue_number, issue_title=issue_title, issue_body=issue_body,
-        allowed_files=allowed_files, allowed_patterns=allowed_patterns,
+        allowed_files=allowed_files, allowed_patterns=allowed_patterns + default_patterns,
         reproduction_test_code=rec.repro_res.test_code, source_repo_dir=repo_dir, base_commit=rec.base_commit_sha,
     )
     if generator is not None:
@@ -542,9 +549,23 @@ def _run_in_sandbox(
         max_files=repo_cfg.scope.max_files,
         max_lines=repo_cfg.scope.max_lines,
         allow_test_modifications=repo_cfg.scope.allow_test_modifications,
+        default_patterns=default_patterns,
         changes=changes,
     )
     s = rec.scope_res
+    candidates = necessity_candidates(changes, top_file)
+    # A person's change may hold more than the fix, so there the result is only reported.
+    if s.is_acceptable and not (verify_change and len(candidates) > MAX_REPORTED_CANDIDATES):
+        s.unneeded_files = find_unneeded_files(
+            sb, changes, candidates,
+            reproduction_passes=lambda: repro_agent.check_green(rec.repro_res).passed,
+            suite_is_clean=lambda: regr_agent.run_regression_suite(
+                test_command, baseline.report, base_test_files=base_test_files).regression_free,
+        )
+        if s.unneeded_files:
+            print(f"  -> the bug is fixed without: {', '.join(s.unneeded_files)}")
+        if not (verify_change or repo_cfg.scope.allow_unneeded_changes):
+            refuse_unneeded(s)
     print(f"  -> files {s.changed_files} (+{s.lines_added}/-{s.lines_deleted}); symbols {s.changed_symbols or 'none identified'}")
     if not s.is_acceptable:
         return rec.refuse(RefusalCode.SCOPE_VIOLATION, "SCOPE", s.violation_reason or "Scope violation")
