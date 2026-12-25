@@ -1,0 +1,736 @@
+{
+ "description": "Upstream fixes made in 2026 in open-source Python libraries. Selection rule, fixed before any model run: per library the newest commit on the default branch that says it fixes something and changes 1 to 3 source files by at most 60 lines, exactly one test file, and nothing else but docs, changelog or metadata; the first of the three newest that validates (see evaluation/real_bugs.py). boltons, more-itertools and sqlparse were left out because Cerberus was built with them.",
+ "cases": [
+  {
+   "id": "anyio-f94ec6b",
+   "url": "https://github.com/agronholm/anyio",
+   "date": "2026-12-02",
+   "title": "Fixed to_thread.run_sync() on asyncio leaving a reference cycle when the function raises",
+   "base_commit": "5e317947a367ddfedb774b40f4a0069b64b309f7",
+   "fix_commit": "f94ec6b176929a5b3e4e5cc85cc394e62ba5d700",
+   "source_files": [
+    "src/anyio/_backends/_asyncio.py"
+   ],
+   "test_path": "tests/test_to_thread.py",
+   "changed_lines": 3,
+   "default_setup": false,
+   "fail_to_pass": [
+    "tests/test_to_thread.py::test_run_sync_worker_exception_cyclic_references[asyncio+uvloop]",
+    "tests/test_to_thread.py::test_run_sync_worker_exception_cyclic_references[asyncio]"
+   ],
+   "default_scope": false
+  },
+  {
+   "id": "babel-06f227c",
+   "url": "https://github.com/python-babel/babel",
+   "date": "2026-11-24",
+   "title": "Fix comparisons between messages and other types",
+   "base_commit": "aeca9fa259ad50e790b51a8475bfa415888932ee",
+   "fix_commit": "06f227c2d50489b5b81eedbf26a1e3e1b67cddbf",
+   "source_files": [
+    "babel/messages/catalog.py"
+   ],
+   "test_path": "tests/messages/test_catalog.py",
+   "changed_lines": 12,
+   "default_setup": true,
+   "fail_to_pass": [
+    "tests/messages/test_catalog.py::test_message_equality_uses_reflected_comparison",
+    "tests/messages/test_catalog.py::test_message_equality_with_other_types[1]",
+    "tests/messages/test_catalog.py::test_message_equality_with_other_types[None]",
+    "tests/messages/test_catalog.py::test_message_equality_with_other_types[foo]",
+    "tests/messages/test_catalog.py::test_message_equality_with_other_types[other3]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[ge-1]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[ge-None]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[ge-foo]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[ge-other3]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[gt-1]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[gt-None]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[gt-foo]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[gt-other3]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[le-1]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[le-None]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[le-foo]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[le-other3]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[lt-1]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[lt-None]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[lt-foo]",
+    "tests/messages/test_catalog.py::test_message_ordering_with_other_types[lt-other3]"
+   ],
+   "default_scope": false
+  },
+  {
+   "id": "click-fc5c7f4",
+   "url": "https://github.com/pallets/click",
+   "date": "2026-08-16",
+   "title": "Fix error reporting on Windows when an error is raised in the pager",
+   "base_commit": "150d1071d69c5cdad7de78590013ffe56cf9e3bb",
+   "fix_commit": "fc5c7f45da0a4443f60ba2d322fe4bf829977739",
+   "source_files": [
+    "src/click/_termui_impl.py"
+   ],
+   "test_path": "tests/test_termui.py",
+   "changed_lines": 5,
+   "default_setup": true,
+   "fail_to_pass": [
+    "tests/test_termui.py::test_tempfile_pager_closes_file_before_unlink"
+   ],
+   "default_scope": false
+  },
+  {
+   "id": "deepdiff-ffa7029",
+   "url": "https://github.com/seperman/deepdiff",
+   "date": "2026-03-25",
+   "title": "Fix: Colored view displays empty list [] when all items are removed",
+   "base_commit": "edded17926eb774ff7360a6a29bc6712de812836",
+   "fix_commit": "ffa7029423ebd718748bd3bf8831fa5b379c5b5d",
+   "source_files": [
+    "deepdiff/colored_view.py"
+   ],
+   "test_path": "tests/test_colored_view.py",
+   "changed_lines": 5,
+   "default_setup": true,
+   "fail_to_pass": [
+    "tests/test_colored_view.py::test_colored_compact_view_list_all_items_removed",
+    "tests/test_colored_view.py::test_colored_view_list_all_items_removed"
+   ],
+   "default_scope": false
+  },
+  {
+   "id": "humanize-318888d",
+   "url": "https://github.com/python-humanize/humanize",
+   "date": "2026-11-12",
+   "title": "Fix `OverflowError` in `naturaltime`/`precisedelta` for far-future dates",
+   "base_commit": "d16e6352c9785c5ab86de0133222bd22e89b0db2",
+   "fix_commit": "318888db38ac12e5aaf3144546a11b8ebe60555d",
+   "source_files": [
+    "src/humanize/time.py"
+   ],
+   "test_path": "tests/test_time.py",
+   "changed_lines": 5,
+   "default_setup": true,
+   "fail_to_pass": [
+    "tests/test_time.py::test_naturaltime[test_input29-7,995 years from now]",
+    "tests/test_time.py::test_naturaltime[test_input30-2,192 years from now]",
+    "tests/test_time.py::test_precisedelta_multiple_units[val13-seconds-2,191 years, 9 months and 10 days]"
+   ],
+   "default_scope": true
+  },
+  {
+   "id": "markdown-it-py-44b9eac",
+   "url": "https://github.com/executablebooks/markdown-it-py",
+   "date": "2026-12-16",
+   "title": "🐛 FIX: Bind callable render rules that are not descriptors",
+   "base_commit": "a006f10591d77acd1577c2b99b7a995fa464d511",
+   "fix_commit": "44b9eacc3fe096b8355c3e43b0d504cb1c22ffce",
+   "source_files": [
+    "markdown_it/main.py"
+   ],
+   "test_path": "tests/test_api/test_plugin_creation.py",
+   "changed_lines": 16,
+   "default_setup": true,
+   "fail_to_pass": [
+    "tests/test_api/test_plugin_creation.py::test_add_render_rule_callable_object",
+    "tests/test_api/test_plugin_creation.py::test_add_render_rule_partial"
+   ],
+   "default_scope": true
+  },
+  {
+   "id": "mistune-bc7bb78",
+   "url": "https://github.com/lepture/mistune",
+   "date": "2026-10-19",
+   "title": "Preserve meaningful edge spaces when rendering code spans",
+   "base_commit": "5569f20ae7f16690377ff6d1d5c1a667643f850a",
+   "fix_commit": "bc7bb78b6c7b59f984cb5ab5f4a614a0dbe94bea",
+   "source_files": [
+    "src/mistune/renderers/markdown.py"
+   ],
+   "test_path": "tests/test_renderers.py",
+   "changed_lines": 11,
+   "default_setup": true,
+   "fail_to_pass": [
+    "tests/test_renderers.py::TestMarkdownRendererRoundTrip::test_codespan_edge_spaces"
+   ],
+   "default_scope": false
+  },
+  {
+   "id": "packaging-1751710",
+   "url": "https://github.com/pypa/packaging",
+   "date": "2026-12-07",
+   "title": "fix: recognize iPadOS in platform_tags()",
+   "base_commit": "1eb66ee0a5259a2f6ffb23735bf9a6757abc1e7b",
+   "fix_commit": "17517100c95af0ffb8ad304c1cca77258c35c29b",
+   "source_files": [
+    "src/packaging/tags.py"
+   ],
+   "test_path": "tests/test_tags.py",
+   "changed_lines": 2,
+   "default_setup": false,
+   "fail_to_pass": [
+    "tests/test_tags.py::test_platform_tags[iPadOS-ios_platforms]"
+   ],
+   "default_scope": false
+  },
+  {
+   "id": "parsel-c8976aa",
+   "url": "https://github.com/scrapy/parsel",
+   "date": "2026-09-28",
+   "title": "Fix memory leak from cached XPath evaluators with EXSLT namespaces",
+   "base_commit": "9f353b99d81778b1dc97e99c1e5f0afab48340a4",
+   "fix_commit": "c8976aa2bfc61580ecd9bc6103462b12bf8999b6",
+   "source_files": [
+    "parsel/selector.py"
+   ],
+   "test_path": "tests/test_selector.py",
+   "changed_lines": 28,
+   "default_setup": true,
+   "fail_to_pass": [
+    "tests/test_selector.py::test_repeated_queries_do_not_leak_memory"
+   ],
+   "default_scope": true
+  },
+  {
+   "id": "python-tabulate-e6a24aa",
+   "url": "https://github.com/astanin/python-tabulate",
+   "date": "2026-03-05",
+   "title": "fix #241 - escape pipe character in github and pipe formats",
+   "base_commit": "46c9fe38d36e1f185271884ace2e80415389216c",
+   "fix_commit": "e6a24aa6e00ca8ce9a1987f28c11ca08c6f19383",
+   "source_files": [
+    "tabulate/__init__.py"
+   ],
+   "test_path": "test/test_regression.py",
+   "changed_lines": 18,
+   "default_setup": true,
+   "fail_to_pass": [
+    "test/test_regression.py::test_github_escape_pipe_character"
+   ],
+   "default_scope": true
+  },
+  {
+   "id": "sqlglot-3bd9a80",
+   "url": "https://github.com/tobymao/sqlglot",
+   "date": "2026-12-21",
+   "title": "fix(snowflake): parse OBJECT_CONSTRUCT_KEEP_NULL arguments as expressions",
+   "base_commit": "fdcff8fa4227a8ed6c4fd8316b266be7704873dd",
+   "fix_commit": "3bd9a80224112233e860cca881e0ee0a396c1e00",
+   "source_files": [
+    "sqlglot/parsers/snowflake.py"
+   ],
+   "test_path": "tests/dialects/test_snowflake.py",
+   "changed_lines": 18,
+   "default_setup": true,
+   "fail_to_pass": [
+    "tests/dialects/test_snowflake.py::TestSnowflake::test_snowflake"
+   ],
+   "default_scope": false
+  },
+  {
+   "id": "sqlite-utils-9c4d8f5",
+   "url": "https://github.com/simonw/sqlite-utils",
+   "date": "2026-12-14",
+   "title": "migrate: pre-validate --stop-before targets across all sets before applying",
+   "base_commit": "40556ad6921f831cc3a757695d49d2b61d912b07",
+   "fix_commit": "9c4d8f5d9a864dae37dcdae3f3476a39185e21bd",
+   "source_files": [
+    "sqlite_utils/cli_migrations.py"
+   ],
+   "test_path": "tests/test_cli_migrate.py",
+   "changed_lines": 24,
+   "default_setup": true,
+   "fail_to_pass": [
+    "tests/test_cli_migrate.py::test_stop_before_applied_migration_multiple_sets_does_not_apply_earlier"
+   ],
+   "default_scope": true
+  },
+  {
+   "id": "structlog-c6e7cad",
+   "url": "https://github.com/hynek/structlog",
+   "date": "2026-05-10",
+   "title": "Correctly unpickle WriteLogger",
+   "base_commit": "de5dcd4127b8c9652ebadf0b6411c4bb9c10f3b7",
+   "fix_commit": "c6e7cad18ffe91febf2b97dac03a465134b1a5d1",
+   "source_files": [
+    "src/structlog/_output.py"
+   ],
+   "test_path": "tests/test_output.py",
+   "changed_lines": 2,
+   "default_setup": false,
+   "fail_to_pass": [
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-0-None]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-0-file1]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-0-file2]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-1-None]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-1-file1]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-1-file2]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-2-None]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-2-file1]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-2-file2]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-3-None]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-3-file1]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-3-file2]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-4-None]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-4-file1]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-4-file2]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-5-None]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-5-file1]",
+    "tests/test_output.py::TestLoggers::test_pickle[WriteLogger-5-file2]"
+   ],
+   "default_scope": true
+  },
+  {
+   "id": "tomlkit-759ca3f",
+   "url": "https://github.com/python-poetry/tomlkit",
+   "date": "2026-12-21",
+   "title": "fix(parser): reject non-TOML whitespace after numbers",
+   "base_commit": "cb65540be3e66635ed3b400cb49d9a866e49222e",
+   "fix_commit": "759ca3f2ba252ae28fc4e653054e1921ac4cac83",
+   "source_files": [
+    "tomlkit/parser.py"
+   ],
+   "test_path": "tests/test_parser.py",
+   "changed_lines": 6,
+   "default_setup": true,
+   "fail_to_pass": [
+    "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=+1\\x0b\\n]",
+    "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=-1.5\\x0c\\n]",
+    "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=0b1\\x0b\\n]",
+    "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=0o7\\x0c\\n]",
+    "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=0x1\\x0b\\n]",
+    "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=1.5\\x0c\\n]",
+    "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=1\\x0b\\n]",
+    "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=1\\x0b\\nb=2\\n]",
+    "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=[1\\x0b]\\n]",
+    "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a={b=1\\x0c}\\n]"
+   ],
+   "default_scope": false
+  },
+  {
+   "id": "toolz-d2eba03",
+   "url": "https://github.com/pytoolz/toolz",
+   "date": "2026-09-18",
+   "title": "Fix interpose([]) raising StopIteration",
+   "base_commit": "55ce42dc3b6f786ed9d4e38633cc5cfe3622a526",
+   "fix_commit": "d2eba0374a452c2b18fe188b04527e22bda3548c",
+   "source_files": [
+    "toolz/itertoolz.py"
+   ],
+   "test_path": "toolz/tests/test_itertoolz.py",
+   "changed_lines": 7,
+   "default_setup": true,
+   "fail_to_pass": [
+    "toolz/tests/test_itertoolz.py::test_interpose_empty"
+   ],
+   "default_scope": true
+  },
+  {
+   "id": "w3lib-5eead5a",
+   "url": "https://github.com/scrapy/w3lib",
+   "date": "2026-12-20",
+   "title": "follow script data escape states in get_base_url and get_meta_refresh",
+   "base_commit": "709c5fb4a9c6fd45e71b595820d02bed843a94f3",
+   "fix_commit": "5eead5ac58a2c678632548e0462b8b910025c9e4",
+   "source_files": [
+    "w3lib/html.py"
+   ],
+   "test_path": "tests/test_html.py",
+   "changed_lines": 42,
+   "default_setup": true,
+   "fail_to_pass": [
+    "tests/test_html.py::TestGetMetaRefresh::test_ignore_tags_with_or_without_script[script-only]",
+    "tests/test_html.py::TestScriptEscapes::test_double_escaped[<!---<script>-->x<!--<script></script>-base]",
+    "tests/test_html.py::TestScriptEscapes::test_double_escaped[<!---<script>-->x<!--<script></script>-meta]",
+    "tests/test_html.py::TestScriptEscapes::test_double_escaped[<!--<SCRIPT\\t></script ><script></script\\n>-base]",
+    "tests/test_html.py::TestScriptEscapes::test_double_escaped[<!--<SCRIPT\\t></script ><script></script\\n>-meta]",
+    "tests/test_html.py::TestScriptEscapes::test_double_escaped[<!--<script/>x</script>-<script>--</script>-base]",
+    "tests/test_html.py::TestScriptEscapes::test_double_escaped[<!--<script/>x</script>-<script>--</script>-meta]",
+    "tests/test_html.py::TestScriptEscapes::test_double_escaped[<!--<script></script>-base]",
+    "tests/test_html.py::TestScriptEscapes::test_double_escaped[<!--<script></script>-meta]"
+   ],
+   "default_scope": true
+  },
+  {
+   "id": "werkzeug-9aede75",
+   "url": "https://github.com/pallets/werkzeug",
+   "date": "2026-07-29",
+   "title": "fix boolean logic for external url",
+   "base_commit": "1b00618e787f40dfb21eba29caf8f8be7c8e1d93",
+   "fix_commit": "9aede751e22d4f66c6027a34abb009df4240deab",
+   "source_files": [
+    "src/werkzeug/routing/map.py"
+   ],
+   "test_path": "tests/test_routing.py",
+   "changed_lines": 11,
+   "default_setup": false,
+   "fail_to_pass": [
+    "tests/test_routing.py::TestNoDomainMatching::test_build_relative"
+   ],
+   "default_scope": false
+  },
+  {
+   "id": "xmltodict-596b898",
+   "url": "https://github.com/martinblech/xmltodict",
+   "date": "2026-12-08",
+   "title": "fix(unparse): preserve force_list text",
+   "base_commit": "45a60459181831416ed0b1e75c0584118a123b71",
+   "fix_commit": "596b898258103209aab067429ec246bf8c665ab9",
+   "source_files": [
+    "xmltodict.py"
+   ],
+   "test_path": "tests/test_dicttoxml.py",
+   "changed_lines": 3,
+   "default_setup": true,
+   "fail_to_pass": [
+    "tests/test_dicttoxml.py::test_force_list_text_is_validated",
+    "tests/test_dicttoxml.py::test_force_list_text_roundtrip[#text]",
+    "tests/test_dicttoxml.py::test_force_list_text_roundtrip[_text]"
+   ],
+   "default_scope": true
+  }
+ ],
+ "rejected_candidates": [
+  {
+   "id": "anyio-cd66e1a",
+   "url": "https://github.com/agronholm/anyio",
+   "date": "2026-12-18",
+   "title": "Made asyncio worker threads daemonic",
+   "default_setup": false,
+   "rejected": "the gate does not admit the upstream fix: RED_WRONG_REASON RED gate not satisfied: .cerberus.test_reproduce::test_asyncio_abandoned_worker_interpreter_shutdown failed with an unidentified exception raised outside repository code, which is neither an assertion nor an exception named in the issue."
+  },
+  {
+   "id": "attrs-97f8d17",
+   "url": "https://github.com/python-attrs/attrs",
+   "date": "2026-07-31",
+   "title": "Fix ClassVar forward reference detection",
+   "default_setup": false,
+   "rejected": "the gate does not admit the upstream fix: RED_INVALID_TEST RED gate not satisfied: the reproduction test errored outside its test body (::.cerberus.test_reproduce: collection failure); setup, fixture and collection errors are not reproductions."
+  },
+  {
+   "id": "attrs-af9c510",
+   "url": "https://github.com/python-attrs/attrs",
+   "date": "2026-03-14",
+   "title": "Fix validators.disabled() to save/restore state on nesting",
+   "default_setup": false,
+   "rejected": "the gate does not admit the upstream fix: RED_INVALID_TEST RED gate not satisfied: the reproduction test errored outside its test body (::.cerberus.test_reproduce: collection failure); setup, fixture and collection errors are not reproductions."
+  },
+  {
+   "id": "attrs-ce89f5d",
+   "url": "https://github.com/python-attrs/attrs",
+   "date": "2026-03-14",
+   "title": "Fix message passing in frozen errors",
+   "default_setup": false,
+   "rejected": "the gate does not admit the upstream fix: RED_INVALID_TEST RED gate not satisfied: the reproduction test errored outside its test body (::.cerberus.test_reproduce: collection failure); setup, fixture and collection errors are not reproductions."
+  },
+  {
+   "id": "cachetools-163d67d",
+   "url": "https://github.com/tkem/cachetools",
+   "date": "2026-11-17",
+   "title": "Fix #479: Fix copying @cached wrappers of callables without __qualname__.",
+   "default_setup": true,
+   "rejected": "tests/test_cached.py: test(s) not found at module level: ['PickleTest']"
+  },
+  {
+   "id": "cachetools-77ae12c",
+   "url": "https://github.com/tkem/cachetools",
+   "date": "2026-11-25",
+   "title": "Fix recursive invocations with pending set.",
+   "default_setup": true,
+   "rejected": "tests/test_threading.py: test(s) not found at module level: ['ThreadingTest']"
+  },
+  {
+   "id": "cachetools-ec33a65",
+   "url": "https://github.com/tkem/cachetools",
+   "date": "2026-11-30",
+   "title": "Fix #489: Do not let TTLCache items expire before items set earlier.",
+   "default_setup": true,
+   "rejected": "tests/test_ttl.py: test(s) not found at module level: ['TTLCacheTest']"
+  },
+  {
+   "id": "cattrs-354a141",
+   "url": "https://github.com/python-attrs/cattrs",
+   "date": "2026-11-02",
+   "title": "Fix typed deque serialization in the msgspec converter",
+   "default_setup": false,
+   "rejected": "the upstream test file does not run"
+  },
+  {
+   "id": "cattrs-5bf7c97",
+   "url": "https://github.com/python-attrs/cattrs",
+   "date": "2026-09-14",
+   "title": "Escape the index note when structuring heterogeneous tuples",
+   "default_setup": false,
+   "rejected": "the gate does not admit the upstream fix: RED_INVALID_TEST RED gate not satisfied: the reproduction test errored outside its test body (::.cerberus.test_reproduce: collection failure); setup, fixture and collection errors are not reproductions."
+  },
+  {
+   "id": "cattrs-bc34a46",
+   "url": "https://github.com/python-attrs/cattrs",
+   "date": "2026-09-07",
+   "title": "Sort extra keys when formatting ForbiddenExtraKeysError",
+   "default_setup": false,
+   "rejected": "the gate does not admit the upstream fix: RED_UNRELATED_TEST Reproduction test rejected: the test does not reference any repository symbol named in the issue (ForbiddenExtraKeysError)."
+  },
+  {
+   "id": "deepdiff-f0b39cb",
+   "url": "https://github.com/seperman/deepdiff",
+   "date": "2026-03-25",
+   "title": "Fix bug in DeepHash for classes with uninitialised slots",
+   "default_setup": true,
+   "rejected": "the upstream test file does not run"
+  },
+  {
+   "id": "dnspython-2aa305c",
+   "url": "https://github.com/rthalley/dnspython",
+   "date": "2026-12-20",
+   "title": "Fix Serial hash/equality contract for out-of-range int operands",
+   "default_setup": false,
+   "rejected": "the upstream test file does not run"
+  },
+  {
+   "id": "dnspython-35ff7f8",
+   "url": "https://github.com/rthalley/dnspython",
+   "date": "2026-12-21",
+   "title": "Fix successor()/predecessor() at the uppercase-letter edges",
+   "default_setup": false,
+   "rejected": "the upstream test file does not run"
+  },
+  {
+   "id": "dnspython-f4a4952",
+   "url": "https://github.com/rthalley/dnspython",
+   "date": "2026-12-13",
+   "title": "Fix quadratic CPU consumption in read_rrsets().",
+   "default_setup": false,
+   "rejected": "the upstream test file does not run"
+  },
+  {
+   "id": "filelock-14af715",
+   "url": "https://github.com/tox-dev/filelock",
+   "date": "2026-12-18",
+   "title": "🐛 fix(api): avoid importing an executor at exit",
+   "default_setup": false,
+   "rejected": "no upstream test fails before the fix and passes after it"
+  },
+  {
+   "id": "filelock-5249496",
+   "url": "https://github.com/tox-dev/filelock",
+   "date": "2026-12-18",
+   "title": "🐛 fix(soft-rw): reject conflicting intervals on shared locks",
+   "default_setup": false,
+   "rejected": "no upstream test fails before the fix and passes after it"
+  },
+  {
+   "id": "filelock-9a42ce2",
+   "url": "https://github.com/tox-dev/filelock",
+   "date": "2026-12-17",
+   "title": "🐛 fix(soft): keep the lock from an expired marker takeover",
+   "default_setup": false,
+   "rejected": "no upstream test fails before the fix and passes after it"
+  },
+  {
+   "id": "inflect-a58a8a3",
+   "url": "https://github.com/jaraco/inflect",
+   "date": "2026-10-21",
+   "title": "Fix IndexError in plural() for phrases whose word count changes",
+   "default_setup": true,
+   "rejected": "the gate does not admit the upstream fix: SCOPE_VIOLATION Files changed outside the allowed scope: LICENSE"
+  },
+  {
+   "id": "inflect-b5d9092",
+   "url": "https://github.com/jaraco/inflect",
+   "date": "2026-10-20",
+   "title": "Merge #256: num() raises BadNumValueError for non-finite counts",
+   "default_setup": true,
+   "rejected": "the gate does not admit the upstream fix: SCOPE_VIOLATION Files changed outside the allowed scope: LICENSE"
+  },
+  {
+   "id": "inflect-e966293",
+   "url": "https://github.com/jaraco/inflect",
+   "date": "2026-10-21",
+   "title": "Fix capitalized compounds with lowercase -y nouns",
+   "default_setup": true,
+   "rejected": "the gate does not admit the upstream fix: SCOPE_VIOLATION Files changed outside the allowed scope: LICENSE"
+  },
+  {
+   "id": "marshmallow-5761bea",
+   "url": "https://github.com/marshmallow-code/marshmallow",
+   "date": "2026-10-19",
+   "title": "Fix Pluck handling of empty data_key",
+   "default_setup": false,
+   "rejected": "the gate does not admit the upstream fix: REGRESSION The patch introduced regressions: tests.test_deserialization.TestFieldDeserialization::test_invalid_datetime_deserialization[08:37:12 2026-12-25] (no longer runs), tests.test_deserialization.TestFieldDeserialization::test_invalid_datetime_deserial"
+  },
+  {
+   "id": "marshmallow-902f99c",
+   "url": "https://github.com/marshmallow-code/marshmallow",
+   "date": "2026-08-08",
+   "title": "Fix URL validator rejecting a fragment after an empty path",
+   "default_setup": false,
+   "rejected": "the gate does not admit the upstream fix: REGRESSION The patch introduced regressions: tests.test_deserialization.TestFieldDeserialization::test_invalid_datetime_deserialization[08:37:39 2026-12-25] (no longer runs), tests.test_deserialization.TestFieldDeserialization::test_invalid_datetime_deserial"
+  },
+  {
+   "id": "marshmallow-f07eadc",
+   "url": "https://github.com/marshmallow-code/marshmallow",
+   "date": "2026-04-02",
+   "title": "Fix validate.Email to accept IDNs",
+   "default_setup": false,
+   "rejected": "the gate does not admit the upstream fix: REGRESSION The patch introduced regressions: tests.test_deserialization.TestFieldDeserialization::test_invalid_datetime_deserialization[08:38:04 2026-12-25] (no longer runs), tests.test_deserialization.TestFieldDeserialization::test_invalid_datetime_deserial"
+  },
+  {
+   "id": "networkx-a4dde6c",
+   "url": "https://github.com/networkx/networkx",
+   "date": "2026-12-14",
+   "title": "Fix out-of-bounds sampling in discrete_sequence",
+   "default_setup": false,
+   "rejected": "the upstream test file does not run"
+  },
+  {
+   "id": "networkx-c70ef2a",
+   "url": "https://github.com/networkx/networkx",
+   "date": "2026-12-14",
+   "title": "BUG: Fix find_negative_cycle for a single-node negative self-loop",
+   "default_setup": false,
+   "rejected": "the upstream test file does not run"
+  },
+  {
+   "id": "networkx-d95fe96",
+   "url": "https://github.com/networkx/networkx",
+   "date": "2026-12-17",
+   "title": "MAINT: fix steiner tree corner case.",
+   "default_setup": false,
+   "rejected": "the upstream test file does not run"
+  },
+  {
+   "id": "numexpr-b065396",
+   "url": "https://github.com/pydata/numexpr",
+   "date": "2026-06-24",
+   "title": "Avoid retaining evaluate out arrays",
+   "default_setup": false,
+   "rejected": "the upstream test file does not run"
+  },
+  {
+   "id": "pygments-2c234ce",
+   "url": "https://github.com/pygments/pygments",
+   "date": "2026-12-23",
+   "title": "Shell lexers: fix running time of here-documents without a delimiter line",
+   "default_setup": false,
+   "rejected": "no upstream test fails before the fix and passes after it"
+  },
+  {
+   "id": "pygments-d324e29",
+   "url": "https://github.com/pygments/pygments",
+   "date": "2026-12-23",
+   "title": "Fix Luau exponential backtracking issue (thanks regexlint)",
+   "default_setup": false,
+   "rejected": "no upstream test fails before the fix and passes after it"
+  },
+  {
+   "id": "pyparsing-1e7d5bc",
+   "url": "https://github.com/pyparsing/pyparsing",
+   "date": "2026-11-23",
+   "title": "Fix exponential backtracking in quoted string regexes",
+   "default_setup": true,
+   "rejected": "tests/test_unit.py: Test04_WithPackrat has no method(s) ['testQuotedStringUnterminatedBacktracking'] (inherited?)"
+  },
+  {
+   "id": "pyparsing-65d5035",
+   "url": "https://github.com/pyparsing/pyparsing",
+   "date": "2026-08-19",
+   "title": "When a parse action returns a non-ParseResults, non-list value",
+   "default_setup": true,
+   "rejected": "tests/test_unit.py: Test04_WithPackrat has no method(s) ['testParseActionReturningNonListType'] (inherited?)"
+  },
+  {
+   "id": "pyparsing-cd15b71",
+   "url": "https://github.com/pyparsing/pyparsing",
+   "date": "2026-11-23",
+   "title": "Fix QuotedString octal, hex, and \\\\u escape translation",
+   "default_setup": true,
+   "rejected": "tests/test_unit.py: Test04_WithPackrat has no method(s) ['testQuotedStringRawNumericEscapes'] (inherited?)"
+  },
+  {
+   "id": "python-pathspec-1ae5f97",
+   "url": "https://github.com/cpburnz/python-pathspec",
+   "date": "2026-12-19",
+   "title": "Skip inactive compiled expressions in RegexPattern.match_file",
+   "default_setup": true,
+   "rejected": "tests/test_08_regex_flags.py: test(s) not found at module level: ['RegexFlagsTest']"
+  },
+  {
+   "id": "python-pathspec-83afec9",
+   "url": "https://github.com/cpburnz/python-pathspec",
+   "date": "2026-12-03",
+   "title": "Escape a leading ':', '.' or '=' in gitignore bracket expressions",
+   "default_setup": true,
+   "rejected": "no upstream test fails before the fix and passes after it"
+  },
+  {
+   "id": "python-pathspec-eb2729e",
+   "url": "https://github.com/cpburnz/python-pathspec",
+   "date": "2026-12-08",
+   "title": "Fix another POSIX class error",
+   "default_setup": true,
+   "rejected": "tests/test_04_gitignore_spec.py: test(s) not found at module level: ['GitIgnoreSpecPatternTest']"
+  },
+  {
+   "id": "rich-7338cb9",
+   "url": "https://github.com/Textualize/rich",
+   "date": "2026-02-19",
+   "title": "Merge pull request #4006 from Textualize/fix-grapheme-stuck",
+   "default_setup": null,
+   "rejected": "validation stopped after 10 minutes: the bug is an endless loop, so the test never finishes before the fix; older fixes were not tried"
+  },
+  {
+   "id": "sqlglot-cabc6cf",
+   "url": "https://github.com/tobymao/sqlglot",
+   "date": "2026-12-21",
+   "title": "fix(snowflake): preserve SEMANTIC_VIEW clause order",
+   "default_setup": true,
+   "rejected": "the gate does not admit the upstream fix: RED_UNRELATED_TEST Reproduction test rejected: the test imports repository code but never calls it."
+  },
+  {
+   "id": "sqlite-utils-553b23a",
+   "url": "https://github.com/simonw/sqlite-utils",
+   "date": "2026-12-14",
+   "title": "Fix FTS5 rank ordering for quoted table names on SQLite before 3.30",
+   "default_setup": true,
+   "rejected": "no upstream test fails before the fix and passes after it"
+  },
+  {
+   "id": "structlog-0eef50d",
+   "url": "https://github.com/hynek/structlog",
+   "date": "2026-06-01",
+   "title": "stdlib: Add snake_case shims for isEnabledFor & getEffectiveLevel",
+   "default_setup": false,
+   "rejected": "the gate does not admit the upstream fix: RED_UNRELATED_TEST Reproduction test rejected: the test does not reference any repository symbol named in the issue (getEffectiveLevel, isEnabledFor)."
+  },
+  {
+   "id": "structlog-ba1a178",
+   "url": "https://github.com/hynek/structlog",
+   "date": "2026-05-19",
+   "title": "Add CallsiteParameter.QUAL_MODULE",
+   "default_setup": false,
+   "rejected": "no upstream test fails before the fix and passes after it"
+  },
+  {
+   "id": "wcwidth-6fd6039",
+   "url": "https://github.com/jquast/wcwidth",
+   "date": "2026-11-10",
+   "title": "fix control character processing after an errant OSC 8 close",
+   "default_setup": false,
+   "rejected": "the upstream test file does not run"
+  },
+  {
+   "id": "wcwidth-949a082",
+   "url": "https://github.com/jquast/wcwidth",
+   "date": "2026-10-19",
+   "title": "fix: preserve hyperlink parameters across wrapped lines",
+   "default_setup": false,
+   "rejected": "the upstream test file does not run"
+  },
+  {
+   "id": "wcwidth-d87b6a3",
+   "url": "https://github.com/jquast/wcwidth",
+   "date": "2026-09-20",
+   "title": "Measure hyphen break positions by display width",
+   "default_setup": false,
+   "rejected": "the upstream test file does not run"
+  }
+ ]
+}

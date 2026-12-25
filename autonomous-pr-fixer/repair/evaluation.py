@@ -207,7 +207,7 @@ def evaluate(config: RepairConfig, limit: Optional[int] = None, only: Optional[S
              model_factory: Optional[Callable[[], Any]] = None, results_root: str = DEFAULT_RESULTS,
              experiment_id: Optional[str] = None, tasks: Optional[List[EvalTask]] = None,
              printer: Callable[[str], None] = print, cooldown_seconds: Optional[float] = None,
-             sleep: Callable[[float], None] = time.sleep) -> Dict[str, Any]:
+             sleep: Callable[[float], None] = time.sleep, dataset: str = DATASET_VERSION) -> Dict[str, Any]:
     from repair.llm.provider import create_model, require_free_model
 
     config = config.model_copy(update={"repair_history": False})   # a past run can contain the answer
@@ -231,7 +231,7 @@ def evaluate(config: RepairConfig, limit: Optional[int] = None, only: Optional[S
             tasks = tasks[:limit]
         cfg_record = {
             "experiment_id": experiment_id,
-            "dataset": DATASET_VERSION,
+            "dataset": dataset,
             "git_commit": _git_commit(),
             "git_dirty": _dirty(),
             "prompt_version": PROMPT_VERSION,
