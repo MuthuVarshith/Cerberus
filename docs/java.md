@@ -41,7 +41,8 @@ python main.py agent run --repo ../shop --issue "..." --repro-test CartTest.java
 ## Limits
 
 - JDK 21 unless the image is built for another one. For Java 25 add `--build-arg JDK=25 --build-arg GRADLE=9` and name the
-  image in `CERBERUS_SANDBOX_IMAGE_JAVA`. It is not the default, because Java 25 needs
+  image in `CERBERUS_SANDBOX_IMAGE_JAVA`. Five of the tests in `tests/test_java_docker.py`, with
+  Maven and Gradle, passed on such an image. It is not the default, because Java 25 needs
   [Gradle 9.1 or newer](https://docs.gradle.org/current/userguide/compatibility.html). A project that asks for a JDK the
   image does not have, or compiles for Java 7 or older, does not build. Kotlin, Scala and
   Groovy tests, Android, Ant and Bazel are not supported.
@@ -69,7 +70,7 @@ So 3 of the 6 usable fixes were admitted (50%, 95% interval 19% to 81%). Six fix
 impression. The three refusals of good fixes:
 
 - 1: the test calls a method that the fix adds, so it does not compile before the fix. No test result means no evidence.
-- 1: the test class has two tests that are switched off with `@Disabled`. Passing only the tests that show the bug avoids it.
+- 1: the test class has two tests that are switched off with `@Disabled`. The other 89 passed after the fix. Passing only the tests that show the bug avoids it.
 - 1: the test does not use a name from the commit title that is also a name in the code ("forms").
 
 **Reading source files** (`results/java/definitions.json`): in 5 projects the parser found 6,287 types and

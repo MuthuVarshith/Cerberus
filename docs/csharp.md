@@ -44,3 +44,40 @@ python main.py agent run --repo ../shop --issue "..." --repro-test BugTests.cs
 - Analyzers, warnings as errors and the NuGet audit are off, because the reproduction test need not follow the project's
   style rules.
 
+## Limits
+
+- Linux only: WPF, Windows Forms, .NET Framework and Unity projects do not run. Neither do F# and Visual Basic tests.
+- A `global.json` that asks for an SDK the image does not have stops the setup.
+- Every test in the reproduction file must pass after the fix, so a file with a skipped test in it is refused. The rule is
+  the same for Python.
+- Tests that need a database or the network fail. The sandbox has 2 GB of memory for the build and its tests.
+- Video bugs, incidents, joint testing (`uses`), code retrieval, model-written reproduction tests (`--use-llm-repro`) and
+  Jira issues still need Python tests.
+
+## Measured
+
+**Real fixes from project history** (`results/csharp/history.json`, made by `evaluation/language_history.py` with the code at
+`ac5fea6`). The newest commits titled "fix" of CsvHelper, FluentValidation, Scriban and YamlDotNet, 12 in all. The gate got
+the code before the fix, the project's own changed test file, and the real fix:
+
+| Outcome | Fixes |
+|---|---|
+| Admitted | 6 |
+| Refused, though the fix is good | 5 |
+| Could not be installed (its `global.json` asks for an SDK the image does not have) | 1 |
+
+So 6 of the 11 usable fixes were admitted (55%, 95% interval 28% to 79%). The five refusals of good fixes:
+
+- 2: the test does not use a name from the commit title that is also a name in the code.
+- 1: the test reaches the project's code only through another test file.
+- 1: the test uses a class that the fix adds, so it does not compile before the fix. No test result means no evidence.
+- 1: a mistake in Cerberus. One of the project's own tests started a restore without the network, and the package audit that
+  failed there stopped the next build. The audit is now off for such builds too, and a rerun of this fix was admitted
+  (`results/csharp/history-rerun.json`). The other eleven were not run again, so the count above stays as it was.
+
+**Reading source files** (`results/csharp/definitions.json`): in 4 projects the parser found 8,827 types and methods. A regular
+expression found 5,889, of which 4,978 start on the line the parser gives. An attribute on the line above counts as a
+difference, so this is no error rate.
+
+**Not measured:** how often a model fixes C# bugs, and how many wrong patches the gate lets through. The kinds of patch in
+`tests/test_csharp_docker.py` are a check that it works, not a rate.

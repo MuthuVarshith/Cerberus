@@ -1,0 +1,13 @@
+{
+  "project": "scriban",
+  "commit": "bfb65cd83eb08b811f78ff94bf573a6481a8651d",
+  "title": "Fix string.slice with a negative length or a start before the string (#705)",
+  "source": [
+    "src/Scriban/Functions/StringFunctions.cs"
+  ],
+  "test": "src/Scriban.Tests/TestFunctions.cs",
+  "decision": "ADMITTED",
+  "refusal_code": null,
+  "message": "",
+  "seconds": 166
+}
