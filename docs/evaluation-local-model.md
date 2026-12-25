@@ -225,6 +225,24 @@ fix; fixes are at most 60 changed lines in three files; bugs whose upstream fix 
 had a `.cerberus.yml` with its setup and scope. Without that file, automatic setup runs the tests of 14 of the 18, and setup and
 scope both work for 8. One run each, so variation between runs is not measured.
 
+### After the trial: the gate on the same patches
+
+Three things were changed because of this trial, and the gate was run again on the recorded patches
+([results](../autonomous-pr-fixer/results/real-bugs-gptoss20b/gate-checks-unneeded.json), commit `972cc75`). No model ran, so the 5 of 18 above stands until the bugs are repaired again.
+
+- **Files a fix does not need are refused.** The gate leaves each changed file out in turn. If the reproduction test still
+  passes and no other test breaks, the patch is refused. The toolz patch is now refused, with and without the trial's
+  `.cerberus.yml`. The other four admitted patches are still admitted.
+- **The default scope is the package of the localized file**, and examples, docs and tooling are ranked last. It contains
+  the upstream fix for 18 of the 18 bugs (9 before) and for 38 of the 42 rejected candidates (16 before). The ranking was
+  changed after seeing these same bugs, so expect less on new ones.
+- **The agent drops new files that nothing in its patch uses**, as it would have done with `tmp_debug.py`.
+
+The frozen benchmark gives the same 24 decisions as before ([report](../autonomous-pr-fixer/benchmark/reports/v1-docker-2.md)), so its
+four false admissions remain. Not measured: how often the first rule refuses a correct fix that spans several files. None of
+the 18 fixes does, and the five candidates that do have no test the gate can use. An unrelated edit inside a file that the
+fix needs is not found.
+
 ## Limits
 
 - Except for the real bugs, these are 12 tasks that Cerberus was developed with.

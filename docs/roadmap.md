@@ -44,12 +44,12 @@ refused instead of 38 of 50, over the same 12 tasks ([second run](evaluation-loc
 
 ## Next, from the 18 real bugs
 
-In this order ([report](evaluation-local-model.md#real-bugs-18-fixes-made-upstream-in-2026)). None of it is built.
+In this order ([report](evaluation-local-model.md#real-bugs-18-fixes-made-upstream-in-2026)). 1 to 3 are built and
+[checked on the trial's patches](evaluation-local-model.md#after-the-trial-the-gate-on-the-same-patches); the rest is not.
 
-1. **Do not admit unrelated changes.** A patch that makes an already failing, unrelated test pass, or that changes a file the
-   reproduction test does not need, should at least go to a person. This is the only wrong admission seen.
-2. **Allow the right files.** The default of one localized file is wrong for 9 of 18 bugs. It should widen only together with 1.
-3. **Leave the agent's own scratch files out of a patch.** One correct fix was refused for a `tmp_debug.py`.
+1. **Do not admit unrelated changes.** Built for whole files. An unrelated edit inside a file the fix needs is still admitted.
+2. **Allow the right files.** Built: the default scope is the package of the localized file.
+3. **Leave the agent's own scratch files out of a patch.** Built.
 4. **Use fewer tokens per call, or allow more.** 11 of 13 misses stopped at 400,000. Rerun those 11 to see if it helps.
 5. **Set up more projects automatically.** PEP 735 `[dependency-groups]` are ignored.
 6. **Two false refusals.** Test names that contain the current time, and files written by the install step.

@@ -1,0 +1,173 @@
+{
+ "what": "The recorded patches of the 18-bug trial, gate run again with the check for unneeded files, the package as default scope, and the re-check of new failures repaired. Docker sandbox.",
+ "cerberus_commit": "972cc75",
+ "default_scope_covers_upstream_fix": {
+  "what": "Upstream fix files inside the default scope, localized from the issue title alone. \"used\": the 18 trial bugs. \"rejected\": the 42 candidates not used in the trial.",
+  "one_localized_file": {
+   "used": [
+    9,
+    18
+   ],
+   "rejected": [
+    16,
+    42
+   ]
+  },
+  "package_of_localized_file": {
+   "used": [
+    18,
+    18
+   ],
+   "rejected": [
+    38,
+    42
+   ]
+  }
+ },
+ "agent_would_leave_out": {
+  "xmltodict-596b898": [
+   "tmp_debug.py"
+  ]
+ },
+ "gate_runs": {
+  "s_toolz": {
+   "case": "toolz-d2eba03",
+   "configuration": "the trial's setup commands, default scope",
+   "final_state": "REFUSED",
+   "refusal": {
+    "code": "SCOPE_VIOLATION",
+    "stage": "SCOPE",
+    "message": "The bug is fixed without the changes in: toolz/__init__.py. Leave them out (set scope.allow_unneeded_changes in .cerberus.yml to permit this)"
+   },
+   "diff_files": [
+    "toolz/__init__.py",
+    "toolz/itertoolz.py"
+   ],
+   "allowed_files": [
+    "toolz/itertoolz.py",
+    "pattern:toolz/*"
+   ],
+   "unneeded_files": [
+    "toolz/__init__.py"
+   ],
+   "unauthorized_files": []
+  },
+  "t_toolz": {
+   "case": "toolz-d2eba03",
+   "configuration": "the trial's .cerberus.yml",
+   "final_state": "REFUSED",
+   "refusal": {
+    "code": "SCOPE_VIOLATION",
+    "stage": "SCOPE",
+    "message": "The bug is fixed without the changes in: toolz/__init__.py. Leave them out (set scope.allow_unneeded_changes in .cerberus.yml to permit this)"
+   },
+   "diff_files": [
+    "toolz/__init__.py",
+    "toolz/itertoolz.py"
+   ],
+   "allowed_files": [
+    "toolz/itertoolz.py",
+    "pattern:toolz/**"
+   ],
+   "unneeded_files": [
+    "toolz/__init__.py"
+   ],
+   "unauthorized_files": []
+  },
+  "s_hum": {
+   "case": "humanize-318888d",
+   "configuration": "the trial's setup commands, default scope",
+   "final_state": "ADMITTED",
+   "refusal": null,
+   "diff_files": [
+    "src/humanize/time.py"
+   ],
+   "allowed_files": [
+    "src/humanize/time.py",
+    "pattern:src/humanize/*"
+   ],
+   "unneeded_files": [],
+   "unauthorized_files": []
+  },
+  "s_pack": {
+   "case": "packaging-1751710",
+   "configuration": "the trial's setup commands, default scope",
+   "final_state": "ADMITTED",
+   "refusal": null,
+   "diff_files": [
+    "src/packaging/tags.py"
+   ],
+   "allowed_files": [
+    "src/packaging/_manylinux.py",
+    "pattern:src/packaging/*"
+   ],
+   "unneeded_files": [],
+   "unauthorized_files": []
+  },
+  "s_wz": {
+   "case": "werkzeug-9aede75",
+   "configuration": "the trial's setup commands, default scope",
+   "final_state": "ADMITTED",
+   "refusal": null,
+   "diff_files": [
+    "src/werkzeug/routing/map.py"
+   ],
+   "allowed_files": [
+    "src/werkzeug/datastructures/cache_control.py",
+    "pattern:src/werkzeug/*"
+   ],
+   "unneeded_files": [],
+   "unauthorized_files": []
+  },
+  "s_md": {
+   "case": "markdown-it-py-44b9eac",
+   "configuration": "the trial's setup commands, default scope",
+   "final_state": "ADMITTED",
+   "refusal": null,
+   "diff_files": [
+    "markdown_it/main.py"
+   ],
+   "allowed_files": [
+    "markdown_it/main.py",
+    "pattern:markdown_it/*"
+   ],
+   "unneeded_files": [],
+   "unauthorized_files": []
+  },
+  "s_xml": {
+   "case": "xmltodict-596b898",
+   "configuration": "the trial's setup commands, default scope",
+   "final_state": "REFUSED",
+   "refusal": {
+    "code": "SCOPE_VIOLATION",
+    "stage": "SCOPE",
+    "message": "Files changed outside the allowed scope: tmp_debug.py"
+   },
+   "diff_files": [
+    "tmp_debug.py",
+    "xmltodict.py"
+   ],
+   "allowed_files": [
+    "xmltodict.py"
+   ],
+   "unneeded_files": null,
+   "unauthorized_files": [
+    "tmp_debug.py"
+   ]
+  },
+  "xml_clean": {
+   "case": "xmltodict-596b898",
+   "configuration": "without tmp_debug.py; setup commands, default scope; passes all 181 hidden tests",
+   "final_state": "ADMITTED",
+   "refusal": null,
+   "diff_files": [
+    "xmltodict.py"
+   ],
+   "allowed_files": [
+    "xmltodict.py"
+   ],
+   "unneeded_files": [],
+   "unauthorized_files": []
+  }
+ }
+}

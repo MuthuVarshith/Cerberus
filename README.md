@@ -191,7 +191,7 @@ other retriever; the subset numbers are not directly comparable with the 120-ins
 | **BASELINE** | The repository's own test suite is run on the unpatched commit and every result is recorded by test ID. |
 | **GREEN** | The original reproduction test passes with the patch in 3 of 3 runs, and its content is unchanged (SHA-256 checked). |
 | **REGRESSION** | No test that passed at baseline newly fails, errors or stops running. Failures that already existed are reported, not blamed on the patch; suspected regressions are re-checked on the base code to separate flaky tests. |
-| **SCOPE** | Every changed file is inside the allowed scope and within size limits (3 files / 200 lines by default), and no existing test line is changed. Adding tests is allowed; rewriting the tests that judge the patch is not. |
+| **SCOPE** | Every changed file is inside the allowed scope and within size limits (3 files / 200 lines by default), and no existing test line is changed. Adding tests is allowed; rewriting the tests that judge the patch is not. Each changed file is also left out in turn: if the bug stays fixed and nothing breaks without it, the patch is refused. |
 | **ADMISSION** | All of the above hold and the patch makes a meaningful change against the base commit. |
 
 <p align="center">
@@ -628,7 +628,9 @@ Built with Python, pytest, JUnit XML, Docker, Git, FastAPI, SQLite and the GitHu
 - GitHub App validation covers the documented live setup: a locally running service behind a smee.io relay, on two
   repositories. The App requires a pull request to add exactly one new test file.
 - The built-in repair agent fixed 12 of 12 small tasks but only 5 of 18 real bugs, and one of those five patches also faked a
-  version number that the gate let through (`docs/evaluation-local-model.md`). Read every admitted patch before merging it. The external coding-agent integration has not been run with a live agent.
+  version number (`docs/evaluation-local-model.md`). The gate now refuses that patch, but it checks whole files only: an unrelated
+  edit inside a file the fix needs still passes. Read every admitted patch before merging it. The external coding-agent
+  integration has not been run with a live agent.
 - The AWS deployment is infrastructure-as-code only: it is validated in CI but has never been applied, so cloud
   behaviour and cost are not measured.
 - A deliberately malicious repository could forge its own test results, because repository code runs in the same process

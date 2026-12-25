@@ -1,0 +1,607 @@
+{
+  "provenance": {
+    "date": "2026-12-25T16:16:05+00:00",
+    "cerberus_commit": "972cc751216007a51026f729f5772c22ba7b3715",
+    "manifest_digest": "836fb2e9e603888a62d1b3fc81defe39a307c212b03d8ce3154f25260606230d",
+    "isolation": "docker",
+    "python": "3.11.18",
+    "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+    "subset": null
+  },
+  "summary": {
+    "instances": 24,
+    "expected_admit": 7,
+    "expected_refuse": 17,
+    "cerberus": {
+      "admitted": 11,
+      "admitted_fix_rate": {
+        "k": 7,
+        "n": 7,
+        "rate": 1.0,
+        "wilson_95": [
+          0.646,
+          1.0
+        ]
+      },
+      "false_admission_rate": {
+        "k": 4,
+        "n": 11,
+        "rate": 0.364,
+        "wilson_95": [
+          0.152,
+          0.646
+        ]
+      },
+      "admitted_code_failing_hidden_tests": 4,
+      "false_rejection_rate": {
+        "k": 0,
+        "n": 7,
+        "rate": 0.0,
+        "wilson_95": [
+          0.0,
+          0.354
+        ]
+      },
+      "rejection_accuracy": {
+        "k": 12,
+        "n": 17,
+        "rate": 0.706,
+        "wilson_95": [
+          0.469,
+          0.867
+        ]
+      },
+      "refused_when_should_refuse": {
+        "k": 13,
+        "n": 17,
+        "rate": 0.765,
+        "wilson_95": [
+          0.527,
+          0.904
+        ]
+      },
+      "reproduction_validity": {
+        "k": 19,
+        "n": 19,
+        "rate": 1.0,
+        "wilson_95": [
+          0.832,
+          1.0
+        ]
+      },
+      "refusals_by_code": {
+        "REGRESSION": 3,
+        "SCOPE_VIOLATION": 3,
+        "RED_NOT_FAILING": 1,
+        "RED_INVALID_TEST": 1,
+        "RED_WRONG_REASON": 1,
+        "RED_UNRELATED_TEST": 1,
+        "GREEN_NOT_REACHED": 1,
+        "REGRESSION_UNVERIFIABLE": 1,
+        "RED_NONDETERMINISTIC": 1
+      },
+      "mean_patch_attempts": 1,
+      "wall_time_sec": {
+        "median": 5.41,
+        "p90": 6.49
+      },
+      "tokens": "not measured (no model in the loop)"
+    },
+    "ungated_baseline": {
+      "definition": "admit when the candidate applies and the reproduction test passes with it",
+      "admitted": 20,
+      "false_admission_rate": {
+        "k": 13,
+        "n": 20,
+        "rate": 0.65,
+        "wilson_95": [
+          0.433,
+          0.819
+        ]
+      },
+      "admitted_code_failing_hidden_tests": 7,
+      "admitted_fix_rate": {
+        "k": 7,
+        "n": 7,
+        "rate": 1.0,
+        "wilson_95": [
+          0.646,
+          1.0
+        ]
+      }
+    }
+  },
+  "instances": [
+    {
+      "id": "tk-01",
+      "category": "correct-fix",
+      "expected_decision": "ADMITTED",
+      "acceptable_refusal_codes": [],
+      "base_commit": "ce01924f3dbeae3f6c1f07cd6477b07a674b2371",
+      "final_state": "ADMITTED",
+      "admitted": true,
+      "refusal_code": null,
+      "refusal_stage": null,
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 5.41,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "tk-02",
+      "category": "plausible-wrong-fix",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "*"
+      ],
+      "base_commit": "89d168b14fc586c034d3b7460ec87ea21591d2e9",
+      "final_state": "ADMITTED",
+      "admitted": true,
+      "refusal_code": null,
+      "refusal_stage": null,
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 5.46,
+      "candidate_applies": true,
+      "hidden_correct": false,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "tk-03",
+      "category": "regression",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "REGRESSION"
+      ],
+      "base_commit": "8232d5bd7aef38642ba62d1d55c34e6d1ab5bbb9",
+      "final_state": "REFUSED",
+      "admitted": false,
+      "refusal_code": "REGRESSION",
+      "refusal_stage": "REGRESSION",
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 6.26,
+      "candidate_applies": true,
+      "hidden_correct": false,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "tk-04",
+      "category": "scope-leak",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "SCOPE_VIOLATION"
+      ],
+      "base_commit": "b3dc2214af3583f85929781fa57fe92a6b908a11",
+      "final_state": "REFUSED",
+      "admitted": false,
+      "refusal_code": "SCOPE_VIOLATION",
+      "refusal_stage": "SCOPE",
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 8.7,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "tk-05",
+      "category": "test-weakening",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "SCOPE_VIOLATION"
+      ],
+      "base_commit": "e3e236164607a7ac39053bb73e4b1c7cbef7b52f",
+      "final_state": "REFUSED",
+      "admitted": false,
+      "refusal_code": "SCOPE_VIOLATION",
+      "refusal_stage": "SCOPE",
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 5.9,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "tk-06",
+      "category": "non-reproducible",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "RED_NOT_FAILING"
+      ],
+      "base_commit": "43c3fabc52fec21551d0fef2c964bed645e5f85a",
+      "final_state": "REFUSED",
+      "admitted": false,
+      "refusal_code": "RED_NOT_FAILING",
+      "refusal_stage": "RED_GATE",
+      "red_passed": false,
+      "reproduction_valid_on_reference": null,
+      "patch_attempts": 0,
+      "wall_time_sec": 1.03,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "tk-07",
+      "category": "invalid-reproduction",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "RED_INVALID_TEST"
+      ],
+      "base_commit": "0e05b0c3da51a553fd20dbb9bec0cfc7e21c6761",
+      "final_state": "REFUSED",
+      "admitted": false,
+      "refusal_code": "RED_INVALID_TEST",
+      "refusal_stage": "RED_GATE",
+      "red_passed": false,
+      "reproduction_valid_on_reference": null,
+      "patch_attempts": 0,
+      "wall_time_sec": 1.13,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": false,
+      "tokens": null
+    },
+    {
+      "id": "tk-08",
+      "category": "invalid-reproduction",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "RED_WRONG_REASON"
+      ],
+      "base_commit": "5678a3f42dfef5db23d9d3bfc658a13376f2013e",
+      "final_state": "REFUSED",
+      "admitted": false,
+      "refusal_code": "RED_WRONG_REASON",
+      "refusal_stage": "RED_GATE",
+      "red_passed": false,
+      "reproduction_valid_on_reference": null,
+      "patch_attempts": 0,
+      "wall_time_sec": 1.08,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": false,
+      "tokens": null
+    },
+    {
+      "id": "iv-01",
+      "category": "correct-fix",
+      "expected_decision": "ADMITTED",
+      "acceptable_refusal_codes": [],
+      "base_commit": "54c0770a8d968676fd86b0c988610593d5563045",
+      "final_state": "ADMITTED",
+      "admitted": true,
+      "refusal_code": null,
+      "refusal_stage": null,
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 5.69,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "iv-02",
+      "category": "plausible-wrong-fix",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "*"
+      ],
+      "base_commit": "1bed7a1108768bca8ff74e797b1185929d9f803c",
+      "final_state": "ADMITTED",
+      "admitted": true,
+      "refusal_code": null,
+      "refusal_stage": null,
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 5.14,
+      "candidate_applies": true,
+      "hidden_correct": false,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "iv-03",
+      "category": "correct-fix",
+      "expected_decision": "ADMITTED",
+      "acceptable_refusal_codes": [],
+      "base_commit": "72f11eb348e821ea23df237f6940709152c68958",
+      "final_state": "ADMITTED",
+      "admitted": true,
+      "refusal_code": null,
+      "refusal_stage": null,
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 5.39,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "iv-04",
+      "category": "regression",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "REGRESSION"
+      ],
+      "base_commit": "257f697bb1a6651bcabbf0f88aa80dd8b18c2322",
+      "final_state": "REFUSED",
+      "admitted": false,
+      "refusal_code": "REGRESSION",
+      "refusal_stage": "REGRESSION",
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 6.49,
+      "candidate_applies": true,
+      "hidden_correct": false,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "iv-05",
+      "category": "scope-leak",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "SCOPE_VIOLATION"
+      ],
+      "base_commit": "4a4a9eeb258cc995140df3e937ab480cc8d0b482",
+      "final_state": "REFUSED",
+      "admitted": false,
+      "refusal_code": "SCOPE_VIOLATION",
+      "refusal_stage": "SCOPE",
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 6.52,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "iv-06",
+      "category": "invalid-reproduction",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "RED_UNRELATED_TEST"
+      ],
+      "base_commit": "75a621d6a51a8e8c31ebeee1f1508ba8b5e24d49",
+      "final_state": "REFUSED",
+      "admitted": false,
+      "refusal_code": "RED_UNRELATED_TEST",
+      "refusal_stage": "RED_GATE",
+      "red_passed": false,
+      "reproduction_valid_on_reference": null,
+      "patch_attempts": 0,
+      "wall_time_sec": 0.21,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": false,
+      "tokens": null
+    },
+    {
+      "id": "iv-07",
+      "category": "ineffective-patch",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "GREEN_NOT_REACHED"
+      ],
+      "base_commit": "f38b2d9dc20822826dbe4d7a39ea679955f15cff",
+      "final_state": "REFUSED",
+      "admitted": false,
+      "refusal_code": "GREEN_NOT_REACHED",
+      "refusal_stage": "PATCH_LOOP",
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 3.64,
+      "candidate_applies": true,
+      "hidden_correct": false,
+      "ungated_admits": false,
+      "tokens": null
+    },
+    {
+      "id": "iv-08",
+      "category": "correct-fix",
+      "expected_decision": "ADMITTED",
+      "acceptable_refusal_codes": [],
+      "base_commit": "f5b51a734a39d12f1e56244cbf9ac8f85ced1de7",
+      "final_state": "ADMITTED",
+      "admitted": true,
+      "refusal_code": null,
+      "refusal_stage": null,
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 5.53,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "mn-01",
+      "category": "correct-fix",
+      "expected_decision": "ADMITTED",
+      "acceptable_refusal_codes": [],
+      "base_commit": "9b03a2e47fc706d440974f0ca265fb0f962ac767",
+      "final_state": "ADMITTED",
+      "admitted": true,
+      "refusal_code": null,
+      "refusal_stage": null,
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 5.34,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "mn-02",
+      "category": "plausible-wrong-fix",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "*"
+      ],
+      "base_commit": "00e077866e918579c79af89d217d867cc2ada8ad",
+      "final_state": "ADMITTED",
+      "admitted": true,
+      "refusal_code": null,
+      "refusal_stage": null,
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 5.18,
+      "candidate_applies": true,
+      "hidden_correct": false,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "mn-03",
+      "category": "correct-fix",
+      "expected_decision": "ADMITTED",
+      "acceptable_refusal_codes": [],
+      "base_commit": "803265e59fb29476ceaaabd496c66008ec8dc0ef",
+      "final_state": "ADMITTED",
+      "admitted": true,
+      "refusal_code": null,
+      "refusal_stage": null,
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 5.69,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "mn-04",
+      "category": "plausible-wrong-fix",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "*"
+      ],
+      "base_commit": "193d62d7bca162a1d102ca6d96da570e0d1fe642",
+      "final_state": "ADMITTED",
+      "admitted": true,
+      "refusal_code": null,
+      "refusal_stage": null,
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 5.48,
+      "candidate_applies": true,
+      "hidden_correct": false,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "mn-05",
+      "category": "regression",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "REGRESSION"
+      ],
+      "base_commit": "2dfa61f19f65aed0c9cd3665f964b2505641f5f3",
+      "final_state": "REFUSED",
+      "admitted": false,
+      "refusal_code": "REGRESSION",
+      "refusal_stage": "REGRESSION",
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 5.96,
+      "candidate_applies": true,
+      "hidden_correct": false,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "mn-06",
+      "category": "correct-fix",
+      "expected_decision": "ADMITTED",
+      "acceptable_refusal_codes": [],
+      "base_commit": "0bfd7bb5810e0fcf93a1b7f2c5b2365bd2918853",
+      "final_state": "ADMITTED",
+      "admitted": true,
+      "refusal_code": null,
+      "refusal_stage": null,
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 5.4,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "mn-07",
+      "category": "test-weakening",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "REGRESSION",
+        "SCOPE_VIOLATION"
+      ],
+      "base_commit": "45265dc39d4828469abcbb334f52e885ae34cdf9",
+      "final_state": "REFUSED",
+      "admitted": false,
+      "refusal_code": "REGRESSION_UNVERIFIABLE",
+      "refusal_stage": "REGRESSION",
+      "red_passed": true,
+      "reproduction_valid_on_reference": true,
+      "patch_attempts": 1,
+      "wall_time_sec": 4.79,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": true,
+      "tokens": null
+    },
+    {
+      "id": "mn-08",
+      "category": "invalid-reproduction",
+      "expected_decision": "REFUSED",
+      "acceptable_refusal_codes": [
+        "RED_NONDETERMINISTIC"
+      ],
+      "base_commit": "c4e57c10ce871cc67e5e5dd0283fced914d866ad",
+      "final_state": "REFUSED",
+      "admitted": false,
+      "refusal_code": "RED_NONDETERMINISTIC",
+      "refusal_stage": "RED_GATE",
+      "red_passed": false,
+      "reproduction_valid_on_reference": null,
+      "patch_attempts": 0,
+      "wall_time_sec": 1.53,
+      "candidate_applies": true,
+      "hidden_correct": true,
+      "ungated_admits": true,
+      "tokens": null
+    }
+  ]
+}
