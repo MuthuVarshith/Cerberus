@@ -45,4 +45,27 @@ python main.py agent run --repo ../shop --issue "..." --repro-test bug.test.ts
 
 ## Measured
 
-Not measured yet: how often a free model fixes JavaScript bugs, and how many wrong patches the gate lets through.
+**Real fixes from project history** (`results/javascript/history.json`, made by `evaluation/js_history.py` with the code at
+`38c2897`). The newest commits titled "fix" of eight projects, 29 in all. The gate got the code before the fix, the
+project's own changed test file, and the real fix:
+
+| Outcome | Fixes |
+|---|---|
+| Admitted | 13 |
+| Refused, though the fix is good | 9 |
+| Refused rightly: the test passes without the fix, or the commit only satisfies a linter | 3 |
+| Could not be installed (zod pins a package manager the sandbox does not have) | 4 |
+
+So 13 of the 22 usable fixes were admitted (59%, 95% interval 39% to 77%). The nine refusals of good fixes:
+
+- 4: the test fails with an error that is neither an assertion nor raised in the project's own code. The gate cannot tell
+  that from a broken test, and is strict for every language.
+- 3: the test file also has a test that was failing or skipped before the fix. Passing only the tests that show the bug avoids it.
+- 1: the real fix also changed what an existing test expects, which counts as a regression.
+- 1: the test does not use the function the commit title names.
+
+**Reading source files** (`results/javascript/definitions.json`): in 8 projects a regular expression found 80% of the 3,820
+functions, classes and methods that the parser found, and not where they end, which the gate needs.
+
+**Not measured:** how often a model fixes JavaScript bugs, and how many wrong patches the gate lets through. The four kinds
+of patch in `tests/test_javascript_docker.py` are a check that it works, not a rate.
