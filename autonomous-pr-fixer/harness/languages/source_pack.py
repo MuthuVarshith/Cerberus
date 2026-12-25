@@ -34,6 +34,8 @@ class SourcePack(LanguagePack):
     build_files: Tuple[str, ...] = ()
     #: Directories with dependencies or build output.
     skip_dirs: frozenset = SKIP_DIRS
+    #: Those of `extensions` that hold no code: not counted when guessing a project's language, and no test names them.
+    markup: Tuple[str, ...] = ()
     #: Markdown code block languages, and the file name a reproduction test from such a block starts with.
     snippets: Dict[str, str] = {}
     #: Matches a code block that contains a test.
@@ -101,7 +103,7 @@ class SourcePack(LanguagePack):
     def repository_symbols(self, workspace_dir: str) -> Set[str]:
         names: Set[str] = set()
         for path in self.source_files(workspace_dir):
-            if self.is_test_path(path):
+            if self.is_test_path(path) or path.endswith(self.markup):
                 continue
             names.add(self.module_name(path))
             names.update(d.name for d in self.read_source(path, read_text(workspace_dir, path) or "").definitions

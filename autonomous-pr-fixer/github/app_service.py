@@ -484,7 +484,7 @@ class CerberusApp:
         added_tests = [
             line.split("\t", 1)[1] for line in res.stdout.splitlines()
             if line.startswith("A\t") and is_test_path(line.split("\t", 1)[1])
-            and line.endswith((".py", *(e for pack in PACKS.values() for e in pack.extensions))) and not is_test_setup(line.split("\t", 1)[1])
+            and line.endswith((".py", *(e for pack in PACKS.values() for e in pack.extensions if e not in pack.markup))) and not is_test_setup(line.split("\t", 1)[1])
         ]
         if len(added_tests) != 1:
             return None, (

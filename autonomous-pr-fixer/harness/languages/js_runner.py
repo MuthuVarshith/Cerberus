@@ -1,11 +1,12 @@
 """JavaScript test runners: find the one a project uses, run it, and read its results.
 
-Supported: Jest (also through react-scripts), Vitest, Mocha and Node's built-in runner. The command comes
+Supported: Jest (also through react-scripts), Vitest, Mocha, Node's built-in runner, Angular's `ng test` (with
+Vitest or Karma) and Playwright. Karma and Playwright drive a real browser. The command comes
 from the `test` script in package.json, or from test.command in .cerberus.yml, and keeps its own options;
 only what would stop a run early, watch for changes, update snapshots or measure coverage is dropped.
 
-Every runner reports in the shape of Jest's JSON. Jest and Vitest write that themselves. Mocha and Node
-get one of the reporters below, because their XML reports leave out the error type or the test's file.
+Every runner reports in the shape of Jest's JSON. Jest and Vitest write that themselves. The others get one of the
+reporters below, because their own reports leave out the error type or the test's file.
 Nothing is installed into the project.
 """
 from __future__ import annotations
@@ -23,9 +24,15 @@ from harness.junit import (ERROR, FAILED, MAX_REPORT_BYTES, PASSED, SKIPPED, JUn
                            parse_junit_xml)
 
 JEST, VITEST, MOCHA, NODE = "jest", "vitest", "mocha", "node:test"
+ANGULAR, KARMA, PLAYWRIGHT = "ng test", "ng test with Karma", "playwright"
+#: These need the sandbox image with Chromium.
+BROWSER_KINDS = frozenset({KARMA, PLAYWRIGHT})
 
 MOCHA_REPORTER = f"{HARNESS_DIR}/mocha-reporter.cjs"
 NODE_REPORTER = f"{HARNESS_DIR}/node-reporter.mjs"
+KARMA_CONFIG = f"{HARNESS_DIR}/karma.conf.cjs"
+PLAYWRIGHT_REPORTER = f"{HARNESS_DIR}/playwright-reporter.cjs"
+PLAYWRIGHT_BROWSER = f"{HARNESS_DIR}/playwright-browser.cjs"
 
 _MOCHA_REPORTER_SOURCE = r"""
 const fs = require('fs');
@@ -81,6 +88,107 @@ export default async function* (source) {
 }
 """
 
+# Loads the project's own configuration, then replaces what decides where tests run and how they report. Karma does not
+# say which file a test is in.
+_KARMA_CONFIG_SOURCE = r"""
+const fs = require('fs');
+const path = require('path');
+const { createRequire } = require('module');
+const fromProject = createRequire(path.join(process.cwd(), 'package.json'));
+
+function CerberusReporter() {
+  const tests = [];
+  const problems = [];
+  this.adapters = [];
+  this.onSpecComplete = (browser, r) => {
+    tests.push({ ancestorTitles: r.suite, title: r.description, status: r.skipped ? 'skipped' : r.success ? 'passed' : 'failed',
+      // Jasmine gives a failed expectation as its bare message, and anything thrown with its type in front.
+      failureMessages: r.success || r.skipped ? [] : r.log.map((l) => (/^Expected /.test(l) ? 'AssertionError: ' : '') + l) });
+    console.log((r.skipped ? '  skip ' : r.success ? '  ok   ' : '  FAIL ') + [...r.suite, r.description].join(' > '));
+    if (!r.success && !r.skipped) console.log(r.log.join('\n'));
+  };
+  this.onBrowserError = (browser, error) => { problems.push(typeof error === 'string' ? error : (error && error.message) || JSON.stringify(error)); };
+  this.onRunComplete = () => fs.writeFileSync(process.env.CERBERUS_REPORT, JSON.stringify({ testResults: [
+    { name: '', status: problems.length ? 'failed' : 'passed', message: problems.join('\n'), assertionResults: tests }] }));
+}
+
+module.exports = (config) => {
+  const own = process.env.CERBERUS_KARMA_CONFIG;
+  if (own) {
+    const loaded = fromProject(path.resolve(own));
+    (loaded.default || loaded)(config);
+    config.set({ basePath: path.resolve(path.dirname(own), config.basePath || '') });
+  } else {
+    const webpack = process.env.CERBERUS_KARMA_WEBPACK === '1';
+    config.set({ basePath: process.cwd(), frameworks: webpack ? ['jasmine', '@angular-devkit/build-angular'] : ['jasmine'],
+      plugins: ['karma-jasmine', 'karma-chrome-launcher', ...(webpack ? ['@angular-devkit/build-angular/plugins/karma'] : [])].map((p) => fromProject(p)) });
+  }
+  config.set({ customLaunchers: { CerberusChrome: { base: 'ChromeHeadless', flags: ['--no-sandbox'] } }, browsers: ['CerberusChrome'],
+    reporters: ['cerberus'], plugins: [...(config.plugins || ['karma-*']), { 'reporter:cerberus': ['type', CerberusReporter] }],
+    singleRun: true, autoWatch: false, restartOnFileChange: false });
+};
+"""
+
+_PLAYWRIGHT_REPORTER_SOURCE = r"""
+const fs = require('fs');
+module.exports = class {
+  constructor() { this.files = new Map(); this.projects = new Set(); this.tests = []; }
+  printsToStdio() { return true; }
+  entry(file) { if (!this.files.has(file)) this.files.set(file, { name: file, status: 'passed', message: '', assertionResults: [] }); return this.files.get(file); }
+  onTestEnd(test, result) {
+    const [, project, , ...titles] = test.titlePath();
+    this.projects.add(project);
+    const outcome = test.outcome();
+    const status = outcome === 'skipped' ? 'skipped' : outcome === 'expected' ? 'passed' : 'failed';
+    const errors = result.errors.map((e) => e.stack || e.message || String(e.value));
+    if (status === 'failed' && !errors.length) errors.push(`Error: the test ended as ${result.status}, expected ${test.expectedStatus}`);
+    this.tests.push({ project, file: test.location.file, ancestorTitles: titles.slice(0, -1), title: titles[titles.length - 1], status,
+      failureMessages: status === 'failed' ? errors : [] });
+    console.log((status === 'passed' ? '  ok   ' : status === 'failed' ? '  FAIL ' : '  skip ') + titles.join(' > '));
+    if (status === 'failed') console.log(errors.join('\n'));
+  }
+  onError(error) {
+    const text = error.stack || error.message || String(error.value);
+    const f = this.entry((error.location && error.location.file) || '');
+    f.status = 'failed';
+    f.message += text + '\n';
+    console.log(text);
+  }
+  onEnd() {
+    for (const { project, file, ancestorTitles, ...test } of this.tests)
+      this.entry(file).assertionResults.push({ ...test, ancestorTitles: this.projects.size > 1 ? [project, ...ancestorTitles] : ancestorTitles });
+    fs.writeFileSync(process.env.CERBERUS_REPORT, JSON.stringify({ testResults: [...this.files.values()] }));
+  }
+};
+"""
+
+# Playwright starts the browser build it was released with and looks for it by revision. The sandbox has no network to
+# download that build, so the image's Chromium is put in its place.
+_PLAYWRIGHT_BROWSER_SOURCE = r"""
+const fs = require('fs');
+const path = require('path');
+const { createRequire } = require('module');
+const chromium = process.env.CHROME_BIN;
+if (!chromium || !fs.existsSync(chromium)) {
+  console.error('These tests need a browser: use the image built from sandbox/browser.Dockerfile.');
+  process.exit(1);
+}
+let from = createRequire(path.join(process.cwd(), 'package.json'));
+for (const name of ['@playwright/test', 'playwright']) {
+  try { from = createRequire(from.resolve(name + '/package.json')); } catch { /* not a dependency of this one */ }
+}
+const { browsers } = from(path.join(path.dirname(from.resolve('playwright-core/package.json')), 'browsers.json'));
+const places = { 'chromium': ['chrome-linux/chrome', 'chrome-linux64/chrome'],
+  'chromium-headless-shell': ['chrome-linux/headless_shell', 'chrome-headless-shell-linux64/chrome-headless-shell'] };
+for (const { name, revision } of browsers) {
+  for (const place of places[name] || []) {
+    const link = path.join(process.env.PLAYWRIGHT_BROWSERS_PATH, `${name.replace(/-/g, '_')}-${revision}`, place);
+    fs.mkdirSync(path.dirname(link), { recursive: true });
+    if (!fs.existsSync(link)) fs.symlinkSync(chromium, link);
+  }
+}
+"""
+
 _VALUE_OPTIONS = {
     JEST: {"-c", "--config", "-t", "--testNamePattern", "-w", "--maxWorkers", "--env", "--testEnvironment", "--rootDir", "--selectProjects",
            "--testTimeout", "--setupFilesAfterEnv", "--setupFiles", "--testPathIgnorePatterns", "--testMatch", "--testRegex", "--roots",
@@ -92,6 +200,11 @@ _VALUE_OPTIONS = {
             "--reporter-options", "-j", "--jobs", "--retries", "-n", "--node-option", "--spec"},
     NODE: {"-r", "--require", "--import", "--loader", "--experimental-loader", "--env-file", "-C", "--conditions", "--test-name-pattern",
            "--test-skip-pattern", "--test-reporter", "--test-reporter-destination", "--test-concurrency", "--test-timeout"},
+    ANGULAR: {"-c", "--configuration", "--include", "--exclude", "--ts-config", "--main", "--karma-config", "--runner", "--runner-config",
+              "--build-target", "--filter", "--setup-files", "--browsers", "--reporters", "--output-file", "--polyfills", "--project"},
+    PLAYWRIGHT: {"-c", "--config", "--project", "-g", "--grep", "-G", "--grep-invert", "--timeout", "--global-timeout", "--browser", "--tsconfig",
+                 "--repeat-each", "--reporter", "--add-reporter", "-j", "--workers", "--retries", "--output", "--shard", "--max-failures",
+                 "--trace", "--ui-host", "--ui-port"},
 }
 #: Dropped with their value: they stop a run early, watch, rewrite snapshots, measure coverage, or set what Cerberus sets.
 _DROPPED = {
@@ -101,10 +214,14 @@ _DROPPED = {
     MOCHA: re.compile(r"--(no-)?(watch(-\w+)*|reporter(-options?)?|parallel|jobs|bail|retries)$|-[wRObjp]$"),
     NODE: re.compile(r"--(test|watch(-\w+)*|test-reporter(-destination)?|test-concurrency|experimental-test-coverage|"
                      r"test-coverage-[\w-]+|test-update-snapshots|test-only)$"),
+    ANGULAR: re.compile(r"--(no-)?(watch|browsers|reporters|output-file|outputFile|coverage|code-coverage|codeCoverage|progress|ui|debug|headless|"
+                        r"karma-config|karmaConfig)$"),
+    PLAYWRIGHT: re.compile(r"--((add-)?reporter|workers|retries|output|shard|max-failures|trace|ui(-host|-port)?|headed|debug|last-failed|only-changed|"
+                           r"update-snapshots|forbid-only|pass-with-no-tests|quiet)$|-[jux]$"),
 }
-_PROGRAMS = {"jest": JEST, "react-scripts": JEST, "vitest": VITEST, "mocha": MOCHA, "_mocha": MOCHA, "ts-mocha": MOCHA}
+_PROGRAMS = {"jest": JEST, "react-scripts": JEST, "vitest": VITEST, "mocha": MOCHA, "_mocha": MOCHA, "ts-mocha": MOCHA, "ng": ANGULAR, "playwright": PLAYWRIGHT}
 _ENTRY_FILE = re.compile(r"(^|/)(jest|vitest|_?mocha)(\.m?js)?$")
-_OTHER_RUNNERS = ("ava", "tap", "tape", "karma", "uvu", "jasmine", "playwright", "cypress", "bun", "deno", "web-test-runner", "wtr", "ng")
+_OTHER_RUNNERS = ("ava", "tap", "tape", "karma", "uvu", "jasmine", "cypress", "bun", "deno", "web-test-runner", "wtr")
 _BUILD_STEP = re.compile(r"\b(build\w*|compile\w*|tsc|transpile|rollup|esbuild|babel|swc|webpack|bundle|tsup|unbuild|generate|codegen)\b")
 _NOT_A_BUILD = re.compile(r"--noEmit\b|\b(lint|format|types?:?check|test:types?)\b")
 _ASSERTION_LIBRARY = re.compile(r"(?:^|/)node_modules/(?:supertest|chai|should|must|unexpected|expect\.js|power-assert)/")
@@ -124,6 +241,9 @@ class TestCommand:
     before: List[str] = field(default_factory=list)
     directory: str = ""
     others: int = 0  # further test runs in the same script, which are not used
+    karma_option: str = "--karma-config"  # what Angular's builder calls it
+    karma_config: str = ""  # the project's own
+    webpack: bool = False   # Karma through Angular's older builder
 
     def _render(self, arguments: List[str]) -> str:
         words = " ".join([*(f"{e.split('=', 1)[0]}={shlex.quote(e.split('=', 1)[1])}" for e in self.env),
@@ -131,7 +251,7 @@ class TestCommand:
         return " && ".join([*([f"cd {shlex.quote(self.directory)}"] if self.directory else []), *self.before, words])
 
     def __str__(self) -> str:
-        first = {VITEST: ["run"], NODE: ["--test"]}.get(self.kind, [])
+        first = {VITEST: ["run"], NODE: ["--test"], ANGULAR: ["--no-watch"], KARMA: ["--no-watch"]}.get(self.kind, [])
         return self._render([*first, *(shlex.quote(o) for o in self.options), *(shlex.quote(f) for f in self.files)])
 
     def reporting_to(self, report: str, only_file: Optional[str] = None) -> str:
@@ -145,6 +265,25 @@ class TestCommand:
         if self.kind == VITEST:
             return self._render(["run", *options, "--coverage.enabled=false", "--reporter=default", "--reporter=json",
                                  f"--outputFile.json={report}", *files])
+        if self.kind in (ANGULAR, KARMA):
+            include = [f"--include={shlex.quote(only_file)}"] if only_file else []
+            if only_file:  # the project's own choice of files must not hide this one
+                options = [o for o in options if not o.startswith("--include")]
+            if self.kind == ANGULAR:
+                return self._render([*options, "--no-watch", "--reporters=default", "--reporters=json", f"--output-file={report}", *include])
+            settings = (f"export CERBERUS_REPORT={report} CERBERUS_KARMA_CONFIG={shlex.quote(self.karma_config)} "
+                        f"CERBERUS_KARMA_WEBPACK={int(self.webpack)}; ")
+            return settings + self._render([*options, "--no-watch", self.karma_option + '="$CERBERUS_DIR/karma.conf.cjs"', "--browsers=CerberusChrome",
+                                            "--reporters=cerberus", *include])
+        if self.kind == PLAYWRIGHT:
+            if only_file:  # Playwright reads a file argument as a regular expression
+                files = [shlex.quote(re.escape(only_file).replace(r"\-", "-") + "$")]
+            settings = (f"export CERBERUS_REPORT={report} PLAYWRIGHT_BROWSERS_PATH=/tmp/cerberus-browsers "
+                        "PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1; ")
+            command = self._render([*options, "--workers=1", "--retries=0", "--output=/tmp/cerberus-playwright",
+                                    '--reporter="$CERBERUS_DIR/playwright-reporter.cjs"', *files])
+            inside = f"cd {shlex.quote(self.directory)} && " if self.directory else ""
+            return f'{settings}({inside}node "$CERBERUS_DIR/playwright-browser.cjs") && {command}'
         if self.kind == MOCHA:
             return self._render([*options, "--reporter", '"$CERBERUS_DIR/mocha-reporter.cjs"', "--reporter-option", f"output={report}", *files])
         return self._render([*options, "--test", "--test-concurrency=2", "--test-reporter=spec", "--test-reporter-destination=stdout",
@@ -153,9 +292,9 @@ class TestCommand:
 
 def shell_command(command: str) -> str:
     """Add what every run needs: the project's own tools on PATH, plain output, few workers (the sandbox limits processes)."""
-    settings = ('export CERBERUS_DIR="$PWD/.cerberus" CI=true NO_COLOR=1 VITEST_MAX_WORKERS=2 VITEST_MAX_THREADS=2 VITEST_MIN_THREADS=1 '
+    settings = ('export CERBERUS_DIR="$PWD/.cerberus" CI=true NO_COLOR=1 NG_CLI_ANALYTICS=false VITEST_MAX_WORKERS=2 VITEST_MAX_THREADS=2 VITEST_MIN_THREADS=1 '
                 'VITEST_MAX_FORKS=2 VITEST_MIN_FORKS=1; export PATH="$PWD/node_modules/.bin:$PATH"; ')
-    return settings + re.sub(r"^(cd \S+) && ", r'\1 && export PATH="$PWD/node_modules/.bin:$PATH" && ', command)
+    return settings + re.sub(r"(^|[;&] |\()(cd \S+) && ", r'\1\2 && export PATH="$PWD/node_modules/.bin:$PATH" && ', command)
 
 
 def _segments(command: str) -> List[str]:
@@ -211,6 +350,10 @@ def _parse_words(words: List[str]) -> Optional[TestCommand]:
             program, kind, rest = [base], _PROGRAMS[base], words[i + 1:]
             if base == "react-scripts":
                 program = [base, "test"]
+            if kind in (ANGULAR, PLAYWRIGHT):  # both do more than run tests
+                if rest[:1] not in (["test"], ["t"]) or (kind == PLAYWRIGHT and "--list" in rest):
+                    return None
+                program, rest = [base, "test"], rest[1:]
         elif base in ("node", "tsx"):
             entry = next((j for j in range(i + 1, len(words)) if _ENTRY_FILE.search(words[j]) and "node_modules" in words[j]), None)
             if entry is not None:
@@ -223,6 +366,8 @@ def _parse_words(words: List[str]) -> Optional[TestCommand]:
         else:
             continue  # a wrapper: npx, cross-env, nyc, c8, dotenv, their options, or another program
         options, files = _split_arguments(kind, rest)
+        if kind == ANGULAR:  # `ng test shop` names a project of the workspace, not a file
+            program, files = [*program, *files], []
         return TestCommand(kind, program, options, files, env)
     return None
 
@@ -367,7 +512,7 @@ def parse_json_report(data: bytes, workspace_dir: str) -> TestReport:
             title = " > ".join([*_strings(test.get("ancestorTitles")), str(test.get("title") or "")])
             seen[title] = seen.get(title, 0) + 1
             status = test.get("status")
-            case = TestCaseResult(test_id=f"{path}::{title}" + (f" ({seen[title]})" if seen[title] > 1 else ""), outcome=PASSED, file=path)
+            case = TestCaseResult(test_id=f"{path}::{title}" + (f" ({seen[title]})" if seen[title] > 1 else ""), outcome=PASSED, file=path or None)
             if status == "failed":
                 text = "\n".join(_strings(test.get("failureMessages")))
                 case.exception_type, case.failure_location, case.message = failure_details(text, test.get("failureDetails"))
@@ -381,7 +526,7 @@ def parse_json_report(data: bytes, workspace_dir: str) -> TestReport:
         if entry.get("status") == "failed" and not any(t.get("status") == "failed" for t in tests):
             text = _ANSI.sub("", str(entry.get("message") or ""))
             kind, location, message = failure_details(text)
-            report.cases.append(TestCaseResult(f"{path}::(file)", ERROR, message or "the test file failed to run", kind, location, text[:4000], path))
+            report.cases.append(TestCaseResult(f"{path}::(file)", ERROR, message or "the test file failed to run", kind, location, text[:4000], path or None))
     return report
 
 
@@ -399,4 +544,6 @@ def parse_report(data: bytes, exit_code: int, workspace_dir: str) -> TestReport:
 
 
 def reporter_files(kind: str) -> Dict[str, str]:
-    return {MOCHA: {MOCHA_REPORTER: _MOCHA_REPORTER_SOURCE}, NODE: {NODE_REPORTER: _NODE_REPORTER_SOURCE}}.get(kind, {})
+    return {MOCHA: {MOCHA_REPORTER: _MOCHA_REPORTER_SOURCE}, NODE: {NODE_REPORTER: _NODE_REPORTER_SOURCE},
+            KARMA: {KARMA_CONFIG: _KARMA_CONFIG_SOURCE},
+            PLAYWRIGHT: {PLAYWRIGHT_REPORTER: _PLAYWRIGHT_REPORTER_SOURCE, PLAYWRIGHT_BROWSER: _PLAYWRIGHT_BROWSER_SOURCE}}.get(kind, {})

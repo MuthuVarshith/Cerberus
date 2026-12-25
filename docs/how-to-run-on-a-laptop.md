@@ -33,6 +33,7 @@ A billed model needs `CERBERUS_FREE_MODELS_ONLY=0`, which this guide never uses.
 1. Docker Desktop running; `docker image inspect cerberus-sandbox:py3.11` succeeds
    (otherwise `docker build -t cerberus-sandbox:py3.11 sandbox`).
    For JavaScript projects also `docker build -t cerberus-sandbox:node22 -f sandbox/node.Dockerfile sandbox`.
+   For front-end tests in a real browser, after that one, also `docker build -t cerberus-sandbox:node22-browser -f sandbox/browser.Dockerfile sandbox`.
 2. `python -m pip install -r requirements.lock` and `python -m pip install pandas pyarrow`.
 3. `.env` has the OpenRouter key, `LLM_PROVIDER=openrouter` and a `:free` model such as
    `LLM_MODEL=poolside/laguna-s-2.1:free` (never print the key).

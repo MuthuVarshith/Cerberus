@@ -6,8 +6,6 @@ from typing import Any, Dict, List, Optional, Type
 
 from harness.languages.base import LanguagePack, RepoSetupPlan, code_identifiers  # noqa: F401
 from harness.languages.javascript import JavaScriptPack
-from harness.languages.csharp import CSharpPack
-from harness.languages.java import JavaPack
 from harness.languages.python import PythonPack
 from harness.languages.source import walk_files
 from harness.languages.source_pack import SourcePack
@@ -15,7 +13,7 @@ from harness.languages.source_pack import SourcePack
 PYTHON = PythonPack()
 
 #: Every language but Python, which came first and has its own rules. A pack is made per workspace.
-PACKS: Dict[str, Type[SourcePack]] = {pack.name: pack for pack in (JavaScriptPack, JavaPack, CSharpPack)}
+PACKS: Dict[str, Type[SourcePack]] = {pack.name: pack for pack in (JavaScriptPack,)}
 LANGUAGES = ("python", *PACKS)
 #: Environment variables that replace a language's sandbox image.
 IMAGE_VARIABLES = tuple(f"CERBERUS_SANDBOX_IMAGE_{name.upper()}" for name in PACKS)
@@ -39,7 +37,8 @@ def detect_language(workspace_dir: str, test_name: str = "") -> str:
         found.insert(0, "python")
     if len(found) < 2:
         return found[0] if found else "python"
-    files = {name: sum(1 for _ in (PACKS[name].source_files(workspace_dir) if name in PACKS else walk_files(workspace_dir, (".py",)))) for name in found}
+    files = {name: sum(1 for path in (PACKS[name].source_files(workspace_dir) if name in PACKS else walk_files(workspace_dir, (".py",)))
+                       if name not in PACKS or not path.endswith(PACKS[name].markup)) for name in found}
     return max(found, key=lambda name: files[name])  # the first of equals
 
 

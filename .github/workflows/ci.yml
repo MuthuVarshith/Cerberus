@@ -81,8 +81,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { language: java, image: java21, dockerfile: java.Dockerfile }
-          - { language: csharp, image: dotnet10, dockerfile: dotnet.Dockerfile }
+          - { language: frontend, image: node22, dockerfile: node.Dockerfile, browser: true }
     steps:
       - uses: actions/checkout@v5
 
@@ -99,6 +98,10 @@ jobs:
         run: |
           docker build -t cerberus-sandbox:py3.11 sandbox/
           docker build -t cerberus-sandbox:${{ matrix.image }} -f sandbox/${{ matrix.dockerfile }} sandbox/
+
+      - name: Build the image with a browser
+        if: matrix.browser
+        run: docker build -t cerberus-sandbox:node22-browser -f sandbox/browser.Dockerfile sandbox/
 
       - name: Tests that need Docker
         run: |

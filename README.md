@@ -346,6 +346,7 @@ cd autonomous-pr-fixer
 python -m pip install -r requirements.lock      # exact versions; or: pip install -e ".[retrieval,langgraph,dev]"
 docker build -t cerberus-sandbox:py3.11 sandbox/
 docker build -t cerberus-sandbox:node22 -f sandbox/node.Dockerfile sandbox/   # only for JavaScript/TypeScript projects
+docker build -t cerberus-sandbox:node22-browser -f sandbox/browser.Dockerfile sandbox/   # only for front-end tests in a real browser
 cp .env.example .env                            # agent keys; free tiers: Gemini (AI Studio), OpenRouter :free
 python main.py --demo
 ```
@@ -488,7 +489,7 @@ and issue-triggered repairs) also loads `autonomous-pr-fixer/.env`, without over
 | Variable | Purpose |
 | --- | --- |
 | `CERBERUS_SANDBOX`, `CERBERUS_SANDBOX_IMAGE` | `docker` (default) or `host-unsafe`; sandbox image name |
-| `CERBERUS_SANDBOX_IMAGE_JAVASCRIPT` | Image for JavaScript/TypeScript projects (default `cerberus-sandbox:node22`) |
+| `CERBERUS_SANDBOX_IMAGE_JAVASCRIPT` | Image for JavaScript/TypeScript projects (default `cerberus-sandbox:node22`, or `cerberus-sandbox:node22-browser` for tests that need a browser) |
 | `CERBERUS_SANDBOX_MAX_LIFETIME_SECONDS` | Container self-removal deadline (default 14400) |
 | `SANDBOX_TIMEOUT_SECONDS` | Default per-command timeout (default 60) |
 | `PATCH_MAX_ATTEMPTS`, `PATCH_MAX_LINES_CHANGED` | Patch-loop budget (defaults 5 and 200) |
@@ -615,7 +616,7 @@ Built with Python, pytest, JUnit XML, Docker, Git, FastAPI, SQLite and the GitHu
 | [`docs/cerberus-agent.md`](docs/cerberus-agent.md) | Repair agent (Phase 1): tools, security boundaries, metrics, evaluation |
 | [`docs/phase1-results.md`](docs/phase1-results.md) | Phase 1 status and results |
 | [`docs/phase-2-notes.md`](docs/phase-2-notes.md), [Phase 2 report](autonomous-pr-fixer/evaluation/phase2_report.md) | Code retrieval and the localization benchmark |
-| [`docs/javascript.md`](docs/javascript.md) | JavaScript and TypeScript: what works, what does not, what was measured |
+| [`docs/javascript.md`](docs/javascript.md) | JavaScript, TypeScript, HTML and CSS (React, Vue, Angular): what works, what does not, what was measured |
 | [`docs/security.md`](docs/security.md) | Threat model, sandbox, tool policy, secrets, GitHub App controls |
 | [`docs/how-to-run-live.md`](docs/how-to-run-live.md), [`docs/how-to-run-swebench.md`](docs/how-to-run-swebench.md) | Live runs and SWE-bench end to end |
 | [`docs/phase-4-github.md`](docs/phase-4-github.md) | Issue-triggered repair and human approval |
@@ -625,7 +626,8 @@ Built with Python, pytest, JUnit XML, Docker, Git, FastAPI, SQLite and the GitHu
 ## Limitations
 
 - Cerberus is research and engineering software for Python projects tested with pytest and, since December 2026, for
-  JavaScript and TypeScript projects ([limits](docs/javascript.md#limits)). Other languages are not supported.
+  JavaScript, TypeScript, HTML, CSS and Angular projects ([limits](docs/javascript.md#limits)). Other languages are not
+  supported.
 - Passing visible tests does not prove semantic correctness. The frozen benchmark still contains four false admissions:
   plausible-but-wrong patches that pass every visible test.
 - Benchmark and evaluation results are specific to the tested cases — 24 seeded instances and three external bugs chosen

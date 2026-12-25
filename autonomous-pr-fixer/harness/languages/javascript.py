@@ -1,4 +1,4 @@
-"""JavaScript and TypeScript, front end and back end: npm, pnpm or yarn, and the project's own test runner.
+"""JavaScript, TypeScript, HTML and CSS, front end and back end: npm, pnpm or yarn, and the project's own test runner.
 
 A JavaScript test imports files relative to its own place and is found by the runner's file patterns, so the
 reproduction test cannot live in `.cerberus/`. It goes beside the project's existing tests, named like them, and
@@ -23,6 +23,13 @@ from harness.languages.source_pack import SourcePack
 _PROJECT_DEPTH = 2
 _AFFIX = re.compile(r"^(?P<prefix>test[-_])?(?P<stem>.+?)(?P<suffix>[._-](?:test|tests|spec))?\.(?P<ext>[cm]?[jt]sx?)$")
 _FALLBACK_DIRS = ("test", "tests", "__tests__", "src", "")
+_BROWSER_TESTS = "@playwright/test"
+BROWSER_IMAGE = "cerberus-sandbox:node22-browser"
+_SUPPORTED = "Jest, Vitest, Mocha, node --test, Angular's ng test and Playwright"
+#: How a test uses a component or an injected class without calling it: Angular's TestBed, and Testing Library or Vue's test utils.
+_USES_CLASS = re.compile(r"\b(?:createComponent|createComponentFactory|createServiceFactory|inject|render|mount|shallowMount)\(\s*(\w+)")
+#: A page of the project: a path, a local address, or a name the test works out. Other sites are not reachable.
+_OPENS_PAGE = re.compile(r"""\.goto\(\s*(?:(?P<quote>["'`])(?!https?://(?!localhost\b|127\.0\.0\.1\b)|data:|about:)|[A-Za-z_$])""")
 
 
 def _extension(given: Optional[str], usual: str) -> str:
@@ -36,12 +43,13 @@ class JavaScriptPack(SourcePack):
     name = "javascript"
     label = "JavaScript/TypeScript"
     extensions = js_source.SOURCE_EXTENSIONS
+    markup = js_source.MARKUP_EXTENSIONS
     image = "cerberus-sandbox:node22"
     dockerfile = "node.Dockerfile"
     fence = "typescript"
     report_suffix = ".json"
     manifests = ("package.json",)
-    build_files = ("package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock")
+    build_files = ("package.json", "angular.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock")
     snippets = {"javascript": "reproduce.test.js", "typescript": "reproduce.test.ts",
                 **{e: f"reproduce.test.{e}" for e in ("js", "ts", "cjs", "mjs", "cts", "mts", "jsx", "tsx")}}
     snippet_test = re.compile(r"^[ \t]*(?:it|test)(?:\.\w+)*[ \t]*\(", re.MULTILINE)
@@ -56,8 +64,11 @@ class JavaScriptPack(SourcePack):
 
     def __init__(self, workspace_dir: str, test_command: Optional[str] = None):
         super().__init__(workspace_dir, test_command)
+        self._angular: Dict[str, Dict[str, Any]] = {}
         self.directory, self.runner = self._project(test_command)
         self.resolver = js_source.Resolver(workspace_dir, self.directory)
+        if self.runner is not None and self.runner.kind in js_runner.BROWSER_KINDS:
+            self.image, self.dockerfile = BROWSER_IMAGE, "browser.Dockerfile"
 
     is_test_path = staticmethod(js_source.is_test_path)
     is_test_setup = staticmethod(js_source.is_test_setup)
@@ -95,7 +106,43 @@ class JavaScriptPack(SourcePack):
 
     def _parse(self, command: str) -> Optional[js_runner.TestCommand]:
         inside = re.match(r"\s*cd\s+([\w@./-]+)\s*&&", command)
-        return js_runner.parse_test_command(command, self._scripts(posixpath.normpath(inside.group(1)) if inside else ""))
+        directory = posixpath.normpath(inside.group(1)) if inside else ""
+        return self._complete(js_runner.parse_test_command(command, self._scripts(directory)), directory)
+
+    def _complete(self, runner: Optional[js_runner.TestCommand], directory: str) -> Optional[js_runner.TestCommand]:
+        """What the command alone does not say: which runner `ng test` starts, and which browser Playwright may use."""
+        if runner is None or runner.kind not in (js_runner.ANGULAR, js_runner.PLAYWRIGHT):
+            return runner
+        if runner.kind == js_runner.PLAYWRIGHT:
+            config = self._playwright_config(directory)
+            if re.search(r"firefox|webkit|safari", config, re.IGNORECASE) and re.search(r"name:\s*[\"']chromium[\"']", config) \
+                    and not any(o.startswith("--project") for o in runner.options):
+                runner.options.append("--project=chromium")  # the sandbox has no other browser
+            return runner
+        if directory not in self._angular:  # read once, before the patch
+            projects = js_source.Resolver(self.workspace_dir, directory).json("angular.json").get("projects")
+            self._angular[directory] = {name: target for name, project in (projects.items() if isinstance(projects, dict) else ())
+                                        if isinstance(project, dict)
+                                        for target in [(project.get("architect") or project.get("targets") or {}).get("test")] if isinstance(target, dict)}
+        targets = self._angular[directory]
+        name = runner.program[2] if len(runner.program) > 2 else next(iter(targets), "")
+        target = targets.get(name, {})
+        options = target.get("options") if isinstance(target.get("options"), dict) else {}
+        package, _, builder = str(target.get("builder") or "").rpartition(":")
+        if builder == "karma" or (builder == "unit-test" and options.get("runner") == "karma"):
+            runner.kind, runner.webpack = js_runner.KARMA, package == "@angular-devkit/build-angular"
+            own = options.get("karmaConfig" if builder == "karma" else "runnerConfig")
+            runner.karma_option = "--karma-config" if builder == "karma" else "--runner-config"
+            runner.karma_config = own if isinstance(own, str) else ""
+        elif builder != "unit-test":
+            return None  # another package's builder
+        if len(runner.program) < 3 and len(targets) > 1:
+            runner.program, runner.others = [*runner.program, name], runner.others + len(targets) - 1
+        return runner
+
+    def _playwright_config(self, directory: str) -> str:
+        return next(filter(None, (js_source.read_text(self.workspace_dir, posixpath.join(directory, f"playwright.config.{e}"))
+                                  for e in ("ts", "js", "mjs", "cjs", "mts", "cts"))), "")
 
     def _project(self, test_command: Optional[str]) -> Tuple[str, Optional[js_runner.TestCommand]]:
         directories = list(self._package_dirs())
@@ -105,11 +152,12 @@ class JavaScriptPack(SourcePack):
         for directory in directories:
             scripts = self._scripts(directory)
             order = sorted((n for n in scripts if re.match(r"test($|[:_-])", n)), key=lambda n: (n != "test", "unit" not in n, n))
-            runner = next(filter(None, (js_runner.parse_test_command(f"npm run {shlex.quote(n)}", scripts) for n in order)), None)
-            if runner is None:
-                known = js_source.Resolver(self.workspace_dir, directory).dependencies
-                command = next((c for name, c in (("vitest", "vitest run"), ("jest", "jest"), ("mocha", "mocha")) if name in known), None)
-                runner = js_runner.parse_test_command(command) if command else None
+            found = [r for r in (self._complete(js_runner.parse_test_command(f"npm run {shlex.quote(n)}", scripts), directory) for n in order) if r]
+            known = js_source.Resolver(self.workspace_dir, directory).dependencies
+            usual = (("vitest", "vitest run"), ("jest", "jest"), ("mocha", "mocha"), ("@angular/cli", "ng test"), (_BROWSER_TESTS, "playwright test"))
+            found += [r for r in (self._complete(js_runner.parse_test_command(c), directory) for name, c in usual if name in known) if r]
+            # Tests that need no server and no browser come first.
+            runner = min(found, key=lambda r: r.kind == js_runner.PLAYWRIGHT, default=None)
             if runner is not None:
                 runner.directory = directory
                 return directory, runner
@@ -145,7 +193,7 @@ class JavaScriptPack(SourcePack):
             tests = [s for n, s in self._scripts(self.directory).items() if n.startswith("test")]
             other = next(filter(None, map(js_runner.unsupported_runner, tests)), None)
             reason = (f"The test script uses {other}, which is not supported" if other else "No supported test runner was found in package.json")
-            return RepoSetupPlan(install, "", manager, "unknown", f"{reason}; supported are Jest, Vitest, Mocha and node --test.")
+            return RepoSetupPlan(install, "", manager, "unknown", f"{reason}; supported are {_SUPPORTED}.")
         return RepoSetupPlan(install, str(self.runner), manager, self.runner.kind,
                              f"Detected {manager} and {self.runner.kind}" + (f" in {self.directory}/" if self.directory else "") + "."
                              + (f" The test script starts tests {self.runner.others + 1} times; one of these runs is used." if self.runner.others else ""))
@@ -177,12 +225,16 @@ class JavaScriptPack(SourcePack):
     # The reproduction test
 
     def _test_files(self) -> Iterator[str]:
+        """Existing tests of the runner in use: a project often has Playwright tests beside its unit tests."""
+        browser = self.runner is not None and self.runner.kind == js_runner.PLAYWRIGHT
         inside = f"{self.directory}/" if self.directory else ""
         for path in js_source.source_files(self.workspace_dir):
             if path.startswith(inside) and path.endswith(js_source.SCRIPT_EXTENSIONS) and js_source.is_test_path(path) and not js_source.is_test_setup(path):
                 named = _AFFIX.match(path.rsplit("/", 1)[-1])
-                if (named and (named.group("prefix") or named.group("suffix"))) or js_source.read_source(
-                        path, js_source.read_text(self.workspace_dir, path) or "").test_names:
+                text = js_source.read_text(self.workspace_dir, path) or ""
+                if (_BROWSER_TESTS in text) != browser:
+                    continue
+                if (named and (named.group("prefix") or named.group("suffix"))) or js_source.read_source(path, text).test_names:
                     yield path
 
     def reproduction_path(self, workspace_dir: str, test_code: str, hint: str = "") -> str:
@@ -197,10 +249,15 @@ class JavaScriptPack(SourcePack):
         own = _AFFIX.match(hint_name)
         extension = own.group("ext") if own else None
         everywhere: Counter = sum(styles.values(), Counter())
-        usual = everywhere.most_common(1)[0][0] if everywhere else ("", ".test", "js")
+        # Angular and Playwright look for .spec files, and Angular only for TypeScript.
+        kind = self.runner.kind if self.runner else ""
+        usual = everywhere.most_common(1)[0][0] if everywhere else (
+            ("", ".spec", "ts") if kind in (js_runner.ANGULAR, js_runner.KARMA) else ("", ".spec", "js") if kind == js_runner.PLAYWRIGHT else ("", ".test", "js"))
+        folder = re.search(r"testDir:\s*[\"'](?:\./)?([\w./-]+)", self._playwright_config(self.directory)) if kind == js_runner.PLAYWRIGHT else None
+        fallback = ([folder.group(1)] if folder else []) + (["src/app"] if kind in (js_runner.ANGULAR, js_runner.KARMA) else []) + list(_FALLBACK_DIRS)
 
         places = sorted(styles, key=lambda d: (-sum(styles[d].values()), d))
-        places += [d for d in (posixpath.normpath(posixpath.join(self.directory, f)) for f in _FALLBACK_DIRS)
+        places += [d for d in (posixpath.normpath(posixpath.join(self.directory, f)) for f in fallback)
                    if d not in places and os.path.isdir(os.path.join(workspace_dir, d))]
         if hint_dir and os.path.isdir(os.path.join(workspace_dir, hint_dir)):
             places = [posixpath.normpath(hint_dir), *(p for p in places if p != posixpath.normpath(hint_dir))]
@@ -221,6 +278,14 @@ class JavaScriptPack(SourcePack):
     def check_test_relevance(self, test_code: str, workspace_dir: str, issue_text: str,
                              repo_symbols: Optional[Set[str]], test_path: str) -> Optional[str]:
         source = js_source.read_source(test_path, test_code)
+        browser = self.runner is not None and self.runner.kind == js_runner.PLAYWRIGHT
+        playwright = any(i.source == _BROWSER_TESTS for i in source.imports)
+        # A Playwright project can wrap `test` in a file of its own.
+        if self.runner is not None and (playwright != browser) and not (browser and any(i.source.startswith(".") for i in source.imports)):
+            return (f"the project's tests run with Playwright, and the test does not import {_BROWSER_TESTS}" if browser else
+                    f"the test is a Playwright test, and the project's tests run with {self.runner.kind}: set test.command to 'npx playwright test'")
+        if browser:  # it sees the page, not the code, so no name in the code can be asked for
+            return None if _OPENS_PAGE.search(test_code) else "the test does not open a page of the project with page.goto(...)"
         local = [(i, self.resolver.resolve(i.source, test_path)) for i in source.imports]
         missing = [i.source for i, found in local if found is None and i.source.startswith(".")]
         if missing:
@@ -237,7 +302,7 @@ class JavaScriptPack(SourcePack):
             if referenced & named:
                 return None
             return f"the test does not reference any repository symbol named in the issue ({', '.join(sorted(named))})"
-        if source.called & {name for i, found in local if found for name in i.names}:
+        if (source.called | set(_USES_CLASS.findall(test_code))) & {name for i, found in local if found for name in i.names}:
             return None
         return "the test imports repository code but never calls it"
 
@@ -266,7 +331,7 @@ class JavaScriptPack(SourcePack):
     def referenced_files(self, text: str, workspace_dir: str) -> List[str]:
         """Paths as the issue or a stack trace writes them; '@scope/pkg.js' and URLs do not name repository files."""
         found = []
-        for match in re.finditer(r"(?:/workspace/)?((?:[\w@.()\[\]-]+/)*[\w@.\[\]-]+\.(?:[cm]?[jt]sx?|vue|svelte))\b", text):
+        for match in re.finditer(r"(?:/workspace/)?((?:[\w@.()\[\]-]+/)*[\w@.\[\]-]+\.(?:[cm]?[jt]sx?|vue|svelte|html?|s?css|sass|less))\b", text):
             path = re.sub(r"^(\.{1,2}/)+", "", match.group(1).lstrip("("))
             if "node_modules" not in path.split("/") and path not in found:
                 found.append(path)

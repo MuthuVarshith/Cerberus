@@ -33,7 +33,10 @@ EXPECTED: Dict[str, Tuple[str, Optional[str]]] = {
 
 
 def image_ready(pack: Type[SourcePack]) -> bool:
-    image = os.environ.get(f"CERBERUS_SANDBOX_IMAGE_{pack.name.upper()}") or pack.image
+    return docker_image(os.environ.get(f"CERBERUS_SANDBOX_IMAGE_{pack.name.upper()}") or pack.image)
+
+
+def docker_image(image: str) -> bool:
     if shutil.which("docker") is None:
         return False
     try:
@@ -57,6 +60,7 @@ class Project:
     wrong: str                  # does not fix the bug
     breaks: str                 # passes the reproduction test, breaks an existing test
     extra_files: Dict[str, str] = field(default_factory=dict)  # a new source file no one needs
+    linked_from: str = ""       # a file that names the source file, when the tests do not
 
     def write(self, root: str) -> str:
         repo = os.path.join(root, "project")
@@ -114,7 +118,7 @@ def check_agent_tools(project: Project, root: str) -> None:
 
         assert '"status": "FAILED"' in use("run_test", target=ctx.reproduction_test)
         assert project.source in use("find_symbol", name=project.symbol)
-        assert project.source in use("find_dependencies", path=project.test_path)
+        assert project.source in use("find_dependencies", path=project.linked_from or project.test_path)
         assert project.source in use("search_code", query=project.symbol)
         edit = use("edit_file", path=project.source, old_text=project.buggy, new_text=project.fixed)
         assert '"status": "PASSED"' in use("run_test", target=ctx.reproduction_test), edit

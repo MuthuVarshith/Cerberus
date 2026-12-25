@@ -20,6 +20,8 @@ A verification gate for bug-fix patches, plus the repair agent and GitHub App ar
 - The gate decides and the agent proposes. Nothing outside the gate may admit a patch.
 - Code from a target repository runs only in the Docker sandbox. `--unsafe-local-sandbox` is for trusted fixtures.
 - A new agent, service or dependency needs a measurement that shows it is needed.
+- Before you choose or name a version of a library, model or tool, look up the current one (package registry, official
+  docs). Remembered versions are out of date.
 - `benchmark/instances`, `templates` and `hidden` are frozen by `MANIFEST.json`. New cases go in a new version.
 - A wording change in `repair/prompts.py` or `repair/orchestration/prompts.py` bumps the version constant there,
   because experiments record it.

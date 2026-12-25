@@ -14,11 +14,15 @@ REPRO_NAME = "cerberus-reproduce"  # in the file name of every reproduction test
 SCRIPT_EXTENSIONS = (".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts")
 #: Single-file components: the code is in their <script> blocks.
 COMPONENT_EXTENSIONS = (".vue", ".svelte")
-SOURCE_EXTENSIONS = SCRIPT_EXTENSIONS + COMPONENT_EXTENSIONS
+CODE_EXTENSIONS = SCRIPT_EXTENSIONS + COMPONENT_EXTENSIONS
+STYLE_EXTENSIONS = (".css", ".scss", ".sass", ".less")
+#: Pages, templates and styles: a front-end bug can be in one of them, but no test imports a name from them.
+MARKUP_EXTENSIONS = (".html", ".htm") + STYLE_EXTENSIONS
+SOURCE_EXTENSIONS = CODE_EXTENSIONS + MARKUP_EXTENSIONS
 
 _TEST_DIRS = frozenset({"test", "tests", "testing", "__tests__", "__test__", "spec", "specs", "e2e", "cypress", "__mocks__", "__snapshots__", "__fixtures__"})
 _TEST_NAME = re.compile(r"(^|[._-])(test|tests|spec)\.([cm]?[jt]sx?)$|^test[-_].+\.[cm]?[jt]sx?$")
-_TEST_SETUP = re.compile(r"^((jest|vitest|vite|karma|playwright|cypress)\.(config|setup|workspace|projects)\..+|\.mocharc(\..+)?|setup-?tests?\.[cm]?[jt]sx?"
+_TEST_SETUP = re.compile(r"^((jest|vitest|vite|karma|playwright|cypress)(-base)?\.(conf|config|setup|workspace|projects)\..+|\.mocharc(\..+)?|setup-?tests?\.[cm]?[jt]sx?"
                          r"|(jest|vitest|test)[.-]setup\.[cm]?[jt]sx?)$", re.IGNORECASE)
 _SCRIPT_BLOCK = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.DOTALL | re.IGNORECASE)
 
@@ -102,6 +106,60 @@ def _bound_names(node: Any) -> List[str]:
     return found
 
 
+_RULE = re.compile(r"/\*.*?\*/|(?<![:\w])//[^\n]*|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|[{};]", re.DOTALL)
+_ELEMENT = re.compile(r"<(?P<tag>[A-Za-z][\w-]*)\b(?:[^<>\"']|\"[^\"]*\"|'[^']*')*?\sid\s*=\s*[\"'](?P<id>[\w:.-]+)[\"']")
+
+_COMMENT = re.compile(r"/\*.*?\*/|<!--.*?-->", re.DOTALL)
+_STYLE_LINK = re.compile(r"""@(?:import|use|forward)\s+(?:url\(\s*)?["']?([^"')\s;]+)""")
+_PAGE_LINK = re.compile(r"""<(?:link\b[^<>]*?\shref|script\b[^<>]*?\ssrc)\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
+#: How an Angular component names its template and style sheets.
+_COMPONENT_FILES = {"templateUrl", "styleUrl", "styleUrls"}
+
+
+def _link(target: str, line: int) -> List[Import]:
+    """A file a page, style sheet or component names. Without a leading slash it is beside the file that names it; other sites are left out."""
+    target = re.split(r"[?#]", target)[0]
+    if not target or target.startswith("//") or re.match(r"[A-Za-z][\w+.-]*:|[{$]", target):
+        return []
+    return [Import(target if target[0] in "./" else f"./{target}", line)]
+
+
+def _links(pattern: "re.Pattern[str]", text: str) -> List[Import]:
+    code = _COMMENT.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), text)
+    return [i for m in pattern.finditer(code) for i in _link(m.group(1), code.count("\n", 0, m.start()) + 1)]
+
+
+def _read_styles(text: str) -> Source:
+    """The rules of a style sheet, each named by its selector. Indented Sass has no braces, so it yields none."""
+    out, open_rules, begin = Source(), [], 0
+    for token in _RULE.finditer(text):
+        mark = token.group()
+        if mark == "{":
+            raw = re.sub(r"/\*.*?\*/|(?<!:)//[^\n]*", lambda m: re.sub(r"[^\n]", " ", m.group()), text[begin:token.start()], flags=re.DOTALL)
+            start = text.count("\n", 0, begin + len(raw) - len(raw.lstrip())) + 1
+            open_rules.append((" ".join(raw.split())[:120], start))
+        elif mark == "}" and open_rules:
+            name, start = open_rules.pop()
+            if name and not name.endswith("#"):  # `#{...}` is a Sass expression
+                out.definitions.append(Definition(name, "rule", start, text.count("\n", 0, token.start()) + 1, " ".join(n for n, _ in open_rules if n) or None))
+        elif mark not in ("{", "}", ";"):
+            continue
+        begin = token.end()
+    out.definitions.sort(key=lambda d: (d.start, -d.end))
+    out.imports = _links(_STYLE_LINK, text)
+    return out
+
+
+def _read_page(text: str) -> Source:
+    """The elements of a page or template that have an id. Where they end is not worked out: templates are not plain HTML."""
+    out = Source()
+    for element in _ELEMENT.finditer(text):
+        first, last = (text.count("\n", 0, at) + 1 for at in element.span())
+        out.definitions.append(Definition(element.group("id"), "element", first, last))
+    out.imports = _links(_PAGE_LINK, text)
+    return out
+
+
 class _Reader:
     def __init__(self) -> None:
         self.out = Source()
@@ -178,6 +236,10 @@ class _Reader:
                 self.call(n)
             elif kind in ("jsx_opening_element", "jsx_self_closing_element"):
                 self.out.called.add(_text(n.child_by_field_name("name")).split(".")[0])
+            if kind == "pair" and _text(n.child_by_field_name("key")) in _COMPONENT_FILES:
+                value = n.child_by_field_name("value")
+                for item in value.named_children if value.type == "array" else [value]:
+                    self.out.imports.extend(_link(_string(item) or "", item.start_point[0] + 1))
             if kind in ("identifier", "property_identifier", "type_identifier", "shorthand_property_identifier", "shorthand_property_identifier_pattern"):
                 self.out.identifiers.add(_text(n))
             if inner_nested == nested and kind in _FUNCTIONS:
@@ -216,6 +278,8 @@ class _Reader:
 
 
 def read_source(path: str, text: str) -> Source:
+    if path.endswith(MARKUP_EXTENSIONS):
+        return _read_styles(text) if path.endswith(STYLE_EXTENSIONS) else _read_page(text)
     dialect, code = _script_text(path, text)
     tree = _parser(dialect).parse(code.encode("utf-8", "replace"))
     reader = _Reader()
@@ -227,7 +291,7 @@ def read_source(path: str, text: str) -> Source:
 
 
 def is_generated(path: str) -> bool:
-    return bool(re.search(r"\.min\.[cm]?js$|\.d\.[cm]?ts$", path))
+    return bool(re.search(r"\.min\.([cm]?js|css)$|\.d\.[cm]?ts$", path))
 
 
 def source_files(workspace_dir: str) -> Iterator[str]:
@@ -251,13 +315,13 @@ class Resolver:
     def __init__(self, workspace_dir: str, project_dir: str = ""):
         self.workspace_dir = workspace_dir
         self.project_dir = project_dir
-        self.package = self._json(posixpath.join(project_dir, "package.json"))
+        self.package = self.json(posixpath.join(project_dir, "package.json"))
         self.dependencies = {name for key in ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies")
                              for name in (self.package.get(key) if isinstance(self.package.get(key), dict) else {})}
         self._packages: Optional[Dict[str, str]] = None
         self._options: Dict[str, Tuple[Optional[str], Dict[str, List[Any]]]] = {}
 
-    def _json(self, path: str) -> Dict[str, Any]:
+    def json(self, path: str) -> Dict[str, Any]:
         text = read_text(self.workspace_dir, path) or ""
         for candidate in (text, re.sub(r",(\s*[}\]])", r"\1", re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', lambda m: m.group(1) or "", text, flags=re.DOTALL))):
             try:  # tsconfig.json may have comments and trailing commas
@@ -276,7 +340,7 @@ class Resolver:
             for _ in range(_PACKAGE_DEPTH + 1):
                 below = []
                 for directory in level:
-                    name = self._json(posixpath.join(directory, "package.json")).get("name")
+                    name = self.json(posixpath.join(directory, "package.json")).get("name")
                     if isinstance(name, str):
                         self._packages.setdefault(name, directory)
                     full = os.path.join(self.workspace_dir, directory)
@@ -288,7 +352,7 @@ class Resolver:
     def _paths(self, directory: str) -> Tuple[Optional[str], Dict[str, List[Any]]]:
         """baseUrl and paths of a directory's tsconfig.json."""
         if directory not in self._options:
-            options = self._json(posixpath.join(directory, "tsconfig.json")).get("compilerOptions")
+            options = self.json(posixpath.join(directory, "tsconfig.json")).get("compilerOptions")
             options = options if isinstance(options, dict) else {}
             base, paths = options.get("baseUrl"), options.get("paths")
             self._options[directory] = (base if isinstance(base, str) else None,
@@ -300,11 +364,11 @@ class Resolver:
         if norm.startswith("..") or norm.startswith("/") or "node_modules" in norm.split("/"):
             return None
         stem = re.sub(r"\.([cm]?)jsx?$", "", norm)  # TypeScript writes './x.js' for x.ts
-        tries = [norm, *(norm + e for e in SOURCE_EXTENSIONS + (".json",))]
-        main = self._json(posixpath.join(norm, "package.json")).get("main")
+        tries = [norm, *(norm + e for e in CODE_EXTENSIONS + (".json",))]
+        main = self.json(posixpath.join(norm, "package.json")).get("main")
         if isinstance(main, str):  # require('../..') means the package there
             tries += [posixpath.normpath(posixpath.join(norm, main + e)) for e in ("", ".js")]
-        tries += [f"{norm}/index{e}" for e in SOURCE_EXTENSIONS]
+        tries += [f"{norm}/index{e}" for e in CODE_EXTENSIONS]
         tries += [stem + e for e in (".ts", ".tsx", ".mts", ".cts")] if stem != norm else []
         for candidate in tries:
             full = os.path.join(self.workspace_dir, *candidate.split("/"))
@@ -314,9 +378,15 @@ class Resolver:
 
     def resolve(self, source: str, importer: str) -> Optional[str]:
         if source.startswith("."):
-            return self.file(posixpath.join(posixpath.dirname(importer), source))
+            path = posixpath.join(posixpath.dirname(importer), source)
+            if importer.endswith(STYLE_EXTENSIONS):  # Sass leaves out the extension and the underscore of a partial
+                folder, name = posixpath.split(path)
+                return next(filter(None, (self.file(posixpath.join(folder, n + e)) for e in ("", *STYLE_EXTENSIONS) for n in (name, f"_{name}"))), None)
+            return self.file(path)
         inside = [d for d in self.packages.values() if not d or importer.startswith(f"{d}/")]
         roots = list(dict.fromkeys([max(inside, key=len, default=self.project_dir), self.project_dir]))
+        if source.startswith("/"):  # from the root of the site, which is the project or its folder of static files
+            return next(filter(None, (self.file(posixpath.join(root, base, source[1:])) for root in roots for base in ("", "public", "static", "src"))), None)
         for root in roots:
             base_url, aliases = self._paths(root)
             for pattern, targets in aliases.items():
@@ -342,7 +412,7 @@ class Resolver:
 
     def _entry(self, directory: str, subpath: str) -> Optional[str]:
         """One of the repository's packages imported by name. Its entry may be build output, which package.json still marks as local."""
-        package = self._json(posixpath.join(directory, "package.json"))
+        package = self.json(posixpath.join(directory, "package.json"))
         tries = [subpath, f"src/{subpath}"] if subpath else [str(package.get(k)) for k in ("source", "module", "main") if package.get(k)] + ["src/index", "index"]
         for candidate in tries:
             found = self.file(posixpath.join(directory, candidate))

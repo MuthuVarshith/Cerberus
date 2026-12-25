@@ -29,9 +29,10 @@ What depends on the language is in one place per language, `autonomous-pr-fixer/
 | --- | --- |
 | Python | supported; the 24 benchmark decisions did not change with the move into a language pack |
 | JavaScript, TypeScript | the gate and the repair agent's tools are built ([what was measured](javascript.md#measured)); how often a free model fixes such bugs is not measured |
-| Java, C#, Go | not started. Each needs its own test-report reader, sandbox image and trial on real bugs |
+| HTML, CSS, Angular | the gate is built and checked on small projects, with tests in a real browser ([limits](javascript.md#limits)); real fixes are not measured |
+| Java, C# | being built |
 | SQL | not started. It needs a real database in the sandbox and a comparison of query results |
-| How a page looks | not started. It needs a browser in the sandbox. Tests of front-end code (Jest, Vitest) work like any others |
+| How a page looks | a Playwright test can check sizes, colours and visibility; comparing pictures is not started |
 
 ## Waiting for a measurement
 
