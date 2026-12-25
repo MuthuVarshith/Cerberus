@@ -1,0 +1,74 @@
+{
+  "projects": [
+    {
+      "project": "axios",
+      "commit": "c044b62edc4eca49a19928a12cd480d706054e9f",
+      "source_files": 92,
+      "tree_sitter": 409,
+      "regex": 414,
+      "same": 395
+    },
+    {
+      "project": "commander.js",
+      "commit": "6d7d1143f1a681dae2116f216cf255212a6208f8",
+      "source_files": 47,
+      "tree_sitter": 266,
+      "regex": 242,
+      "same": 242
+    },
+    {
+      "project": "dayjs",
+      "commit": "5dbb6d880be9b4e86d34e5d8272776db3374f70b",
+      "source_files": 188,
+      "tree_sitter": 342,
+      "regex": 149,
+      "same": 149
+    },
+    {
+      "project": "express",
+      "commit": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+      "source_files": 50,
+      "tree_sitter": 76,
+      "regex": 53,
+      "same": 36
+    },
+    {
+      "project": "koa",
+      "commit": "87a110705c2e108d30cc87bb8e4468eb34904e45",
+      "source_files": 8,
+      "tree_sitter": 114,
+      "regex": 114,
+      "same": 114
+    },
+    {
+      "project": "pinia",
+      "commit": "963a3cf4ec8b32ab792c4434b909b0d3afa35a43",
+      "source_files": 103,
+      "tree_sitter": 290,
+      "regex": 225,
+      "same": 220
+    },
+    {
+      "project": "zod",
+      "commit": "43ef1883df72bf73116cd49c5f9e5be057a6ced1",
+      "source_files": 312,
+      "tree_sitter": 2244,
+      "regex": 1858,
+      "same": 1842
+    },
+    {
+      "project": "zustand",
+      "commit": "6fd8b3920fcfeab8d3b977db40e548ff66e5264b",
+      "source_files": 31,
+      "tree_sitter": 79,
+      "regex": 66,
+      "same": 60
+    }
+  ],
+  "total": {
+    "source_files": 831,
+    "tree_sitter": 3820,
+    "regex": 3121,
+    "same": 3058
+  }
+}

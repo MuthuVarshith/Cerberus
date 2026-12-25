@@ -218,6 +218,8 @@ class JavaScriptPack(LanguagePack):
             return "the test does not import any module from the repository"
         referenced = source.identifiers | {js_source.module_name(f) for f in files}
         symbols = repo_symbols if repo_symbols is not None else self.repository_symbols(workspace_dir)
+        for path in self.referenced_files(issue_text, workspace_dir):
+            issue_text = issue_text.replace(path, " ")  # a file the issue points to is no name the test has to use
         named = code_identifiers(issue_text) & symbols
         if named:
             if referenced & named:
@@ -241,6 +243,9 @@ class JavaScriptPack(LanguagePack):
 
     def looks_like_test(self, path: str) -> bool:
         return js_source.is_test_path(path)
+
+    def is_tooling(self, path: str) -> bool:
+        return bool(re.search(r"(^|/)(\.[^/]+|[^/]+\.config|gulpfile|gruntfile)\.[cm]?[jt]s$", path, re.IGNORECASE))
 
     def test_names(self, path: str, source: str) -> List[str]:
         return js_source.read_source(path, source).test_names

@@ -107,6 +107,7 @@ _ENTRY_FILE = re.compile(r"(^|/)(jest|vitest|_?mocha)(\.m?js)?$")
 _OTHER_RUNNERS = ("ava", "tap", "tape", "karma", "uvu", "jasmine", "playwright", "cypress", "bun", "deno", "web-test-runner", "wtr", "ng")
 _BUILD_STEP = re.compile(r"\b(build\w*|compile\w*|tsc|transpile|rollup|esbuild|babel|swc|webpack|bundle|tsup|unbuild|generate|codegen)\b")
 _NOT_A_BUILD = re.compile(r"--noEmit\b|\b(lint|format|types?:?check|test:types?)\b")
+_ASSERTION_LIBRARY = re.compile(r"(?:^|/)node_modules/(?:supertest|chai|should|must|unexpected|expect\.js|power-assert)/")
 _ENV_TOKEN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 _SHELL_ONLY = re.compile(r"[|<>`]|\$\(")
 
@@ -317,17 +318,22 @@ def failure_details(text: str, structured: Any = None) -> Tuple[Optional[str], O
     message = next((line.strip() for line in head if line.strip()), "")
     said = re.sub(r"^\w*Error: ", "", message)
     # Jest's expect() throws a plain Error; its message, or the matcher result beside it, tells it apart.
-    if said.startswith("expect") or any(isinstance(d, dict) and "matcherResult" in d for d in structured or []):
+    if said.startswith("expect(") or any(isinstance(d, dict) and "matcherResult" in d for d in structured or []):
         name = "AssertionError"
     elif _MISSING_MODULE.search("\n".join(head)):
         name = "ModuleNotFoundError"
     location = None
-    for line in lines[first_frame:]:
+    # Supertest puts the frames of the caller first, then this line, then where it threw.
+    thrown = next((i for i, line in enumerate(lines) if i > first_frame and line.strip() == "----"), first_frame)
+    for line in lines[thrown:]:
         m = _FRAME.match(line)
         # Like C code in a Python traceback, frames inside Node itself do not count.
         if m and not m.group("path").startswith(("node:", "internal/")) and "<anonymous>" not in m.group("path"):
             location = m.group("path").removeprefix("file://")
             break
+    # Some assertion libraries, Supertest among them, throw a plain Error.
+    if name == "Error" and location and _ASSERTION_LIBRARY.search(location):
+        name = "AssertionError"
     return name, location, message
 
 

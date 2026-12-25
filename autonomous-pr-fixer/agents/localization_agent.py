@@ -124,7 +124,7 @@ class LocalizationAgent:
 
         # Highest score first, but examples, docs and tooling after the project's own code unless the issue names them.
         def is_support(path: str) -> bool:
-            return path.split("/")[0] in SUPPORT_DIRS and not any(rf in path for rf in referenced_files or [])
+            return (path.split("/")[0] in SUPPORT_DIRS or self.language.is_tooling(path)) and not any(rf in path for rf in referenced_files or [])
 
         candidates.sort(key=lambda c: (is_support(c.file), -c.score))
         shortlist = candidates[:max_candidates]

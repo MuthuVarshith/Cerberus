@@ -21,6 +21,18 @@ its tests exist. It does not mean a measured improvement: numbers appear only wh
 | 6 | AI SRE incident commander | built: alerts, triage, issues, repair of Python crashes and of problems a maintainer describes, drafts of that description, reports | `POST /alerts`, `agent incidents`; [guide](incident-commander.md) |
 | 7 | Multi-repository operations | built: each repository alone, and together where the manifest says `uses` | `agent multi`; [notes](incidents-and-multi-repo.md) |
 
+## Languages
+
+What depends on the language is in one place per language, `autonomous-pr-fixer/harness/languages/`.
+
+| Language | Status |
+| --- | --- |
+| Python | supported; the 24 benchmark decisions did not change with the move into a language pack |
+| JavaScript, TypeScript | the gate and the repair agent's tools are built ([what was measured](javascript.md#measured)); how often a free model fixes such bugs is not measured |
+| Java, C#, Go | not started. Each needs its own test-report reader, sandbox image and trial on real bugs |
+| SQL | not started. It needs a real database in the sandbox and a comparison of query results |
+| How a page looks | not started. It needs a browser in the sandbox. Tests of front-end code (Jest, Vitest) work like any others |
+
 ## Waiting for a measurement
 
 | Addition | Why it is not there | What would justify it |

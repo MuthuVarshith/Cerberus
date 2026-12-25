@@ -291,23 +291,23 @@ def module_name(path: str) -> str:
     return parts[-2] if stem == "index" and len(parts) > 1 else stem
 
 
+_PACKAGE_DEPTH = 3
+
+
 class Resolver:
     """Finds the repository file an import names. Packages from node_modules resolve to None."""
 
     def __init__(self, workspace_dir: str, project_dir: str = ""):
         self.workspace_dir = workspace_dir
         self.project_dir = project_dir
-        self.package = self._json("package.json")
-        options = self._json("tsconfig.json").get("compilerOptions")
-        options = options if isinstance(options, dict) else {}
-        paths = options.get("paths")
-        self.base_url = options.get("baseUrl") if isinstance(options.get("baseUrl"), str) else None
-        self.aliases = {k: v for k, v in paths.items() if isinstance(v, list)} if isinstance(paths, dict) else {}
+        self.package = self._json(posixpath.join(project_dir, "package.json"))
         self.dependencies = {name for key in ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies")
                              for name in (self.package.get(key) if isinstance(self.package.get(key), dict) else {})}
+        self._packages: Optional[Dict[str, str]] = None
+        self._options: Dict[str, Tuple[Optional[str], Dict[str, List[Any]]]] = {}
 
-    def _json(self, name: str) -> Dict[str, Any]:
-        text = read_text(self.workspace_dir, posixpath.join(self.project_dir, name)) or ""
+    def _json(self, path: str) -> Dict[str, Any]:
+        text = read_text(self.workspace_dir, path) or ""
         for candidate in (text, re.sub(r",(\s*[}\]])", r"\1", re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', lambda m: m.group(1) or "", text, flags=re.DOTALL))):
             try:  # tsconfig.json may have comments and trailing commas
                 data = json.loads(candidate)
@@ -316,47 +316,85 @@ class Resolver:
                 continue
         return {}
 
+    @property
+    def packages(self) -> Dict[str, str]:
+        """The repository's own packages: name and directory. A monorepo's packages import each other by name."""
+        if self._packages is None:
+            self._packages = {}
+            level = [""]
+            for _ in range(_PACKAGE_DEPTH + 1):
+                below = []
+                for directory in level:
+                    name = self._json(posixpath.join(directory, "package.json")).get("name")
+                    if isinstance(name, str):
+                        self._packages.setdefault(name, directory)
+                    full = os.path.join(self.workspace_dir, directory)
+                    below += [posixpath.join(directory, e.name) for e in sorted(os.scandir(full), key=lambda e: e.name)
+                              if e.is_dir(follow_symlinks=False) and not e.name.startswith(".") and e.name not in SKIP_DIRS]
+                level = below
+        return self._packages
+
+    def _paths(self, directory: str) -> Tuple[Optional[str], Dict[str, List[Any]]]:
+        """baseUrl and paths of a directory's tsconfig.json."""
+        if directory not in self._options:
+            options = self._json(posixpath.join(directory, "tsconfig.json")).get("compilerOptions")
+            options = options if isinstance(options, dict) else {}
+            base, paths = options.get("baseUrl"), options.get("paths")
+            self._options[directory] = (base if isinstance(base, str) else None,
+                                        {k: v for k, v in paths.items() if isinstance(v, list)} if isinstance(paths, dict) else {})
+        return self._options[directory]
+
     def file(self, path: str) -> Optional[str]:
         norm = posixpath.normpath(path)
         if norm.startswith("..") or norm.startswith("/") or "node_modules" in norm.split("/"):
             return None
         stem = re.sub(r"\.([cm]?)jsx?$", "", norm)  # TypeScript writes './x.js' for x.ts
-        tries = [norm, *(norm + e for e in SOURCE_EXTENSIONS + (".json",)), *(f"{norm}/index{e}" for e in SOURCE_EXTENSIONS)]
+        tries = [norm, *(norm + e for e in SOURCE_EXTENSIONS + (".json",))]
+        main = self._json(posixpath.join(norm, "package.json")).get("main")
+        if isinstance(main, str):  # require('../..') means the package there
+            tries += [posixpath.normpath(posixpath.join(norm, main + e)) for e in ("", ".js")]
+        tries += [f"{norm}/index{e}" for e in SOURCE_EXTENSIONS]
         tries += [stem + e for e in (".ts", ".tsx", ".mts", ".cts")] if stem != norm else []
         for candidate in tries:
             full = os.path.join(self.workspace_dir, *candidate.split("/"))
-            if os.path.isfile(full) and not os.path.islink(full):
-                return candidate
+            if not candidate.startswith("..") and os.path.isfile(full) and not os.path.islink(full):
+                return posixpath.normpath(candidate)
         return None
 
     def resolve(self, source: str, importer: str) -> Optional[str]:
         if source.startswith("."):
             return self.file(posixpath.join(posixpath.dirname(importer), source))
-        root = self.project_dir
-        for pattern, targets in self.aliases.items():
-            head, star, _ = pattern.partition("*")
-            if source == pattern or (star and source.startswith(head)):
-                for target in targets:
-                    found = self.file(posixpath.join(root, self.base_url or ".", str(target).replace("*", source[len(head):])))
-                    if found:
-                        return found
+        inside = [d for d in self.packages.values() if not d or importer.startswith(f"{d}/")]
+        roots = list(dict.fromkeys([max(inside, key=len, default=self.project_dir), self.project_dir]))
+        for root in roots:
+            base_url, aliases = self._paths(root)
+            for pattern, targets in aliases.items():
+                head, star, _ = pattern.partition("*")
+                if source == pattern or (star and source.startswith(head)):
+                    for target in targets:
+                        found = self.file(posixpath.join(root, base_url or ".", str(target).replace("*", source[len(head):])))
+                        if found:
+                            return found
         package = "/".join(source.split("/")[:2 if source.startswith("@") else 1])
-        if package == self.package.get("name"):
-            return self._entry(source[len(package):].lstrip("/"))
+        if package in self.packages:
+            return self._entry(self.packages[package], source[len(package):].lstrip("/"))
         if package in self.dependencies:
             return None
         bare = re.sub(r"^[@~#]/", "", source)
-        for base in ([self.base_url] if self.base_url else []) + (["src", "."] if bare != source else ["."] if "/" in source else []):
-            found = self.file(posixpath.join(root, base, bare))
-            if found:
-                return found
+        for root in roots:
+            base_url = self._paths(root)[0]
+            for base in ([base_url] if base_url else []) + (["src", "."] if bare != source else ["."] if "/" in source else []):
+                found = self.file(posixpath.join(root, base, bare))
+                if found:
+                    return found
         return None
 
-    def _entry(self, subpath: str) -> Optional[str]:
-        """The project's own package imported by name. Its entry may be build output, which package.json still marks as local."""
-        tries = [subpath, f"src/{subpath}"] if subpath else [str(self.package.get(k)) for k in ("source", "module", "main") if self.package.get(k)] + ["src/index", "index"]
+    def _entry(self, directory: str, subpath: str) -> Optional[str]:
+        """One of the repository's packages imported by name. Its entry may be build output, which package.json still marks as local."""
+        package = self._json(posixpath.join(directory, "package.json"))
+        tries = [subpath, f"src/{subpath}"] if subpath else [str(package.get(k)) for k in ("source", "module", "main") if package.get(k)] + ["src/index", "index"]
         for candidate in tries:
-            found = self.file(posixpath.join(self.project_dir, candidate))
+            found = self.file(posixpath.join(directory, candidate))
             if found:
                 return found
-        return posixpath.join(self.project_dir, "package.json")
+        return posixpath.join(directory, "package.json")

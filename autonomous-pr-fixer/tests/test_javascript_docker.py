@@ -12,9 +12,13 @@ import subprocess
 import pytest
 
 from tests import js_fixtures as fx
+from tests import repair_fixtures
 import main
 from agents.patch_sources import DiffPatchSource
 from harness.languages.javascript import JavaScriptPack
+from repair.llm.fake import FakeChatModel, call, respond
+from repair.runner import RepairTask, run_repair
+from repair.state import FinalStatus
 from repair.tools import build_registry
 from repair.tools.base import ToolContext
 from repair.workspace import open_workspace
@@ -80,16 +84,35 @@ def test_agent_tools_and_cleanup(tmp_path):
     with open_workspace(repo, project.reproduction, isolation="docker", test_name=project.reproduction_name) as sb:
         workspace, ctx, tools = sb.workspace_dir, ToolContext(sandbox=sb), build_registry(sandbox=sb)
 
-        def call(tool, **arguments):
+        def use(tool, **arguments):
             return json.loads(json.dumps(tools.execute(ctx, tool, arguments), default=lambda o: getattr(o, "__dict__", str(o))))
 
         assert ctx.reproduction_test == "test/cerberus-reproduce.test.js"
-        assert '"status": "FAILED"' in json.dumps(call("run_test", target=ctx.reproduction_test))
-        assert "src/intervals.js" in json.dumps(call("find_symbol", name="merge"))
-        assert "src/intervals.js" in json.dumps(call("find_dependencies", path=project.test_path))
-        assert "src/intervals.js" in json.dumps(call("search_code", query="sorted"))
-        edit = call("edit_file", path=project.source, old_text=fx.BUGGY, new_text=fx.FIXED)
-        assert '"status": "PASSED"' in json.dumps(call("run_test", target=ctx.reproduction_test)), edit
-        diff = json.dumps(call("git_diff"))
+        assert '"status": "FAILED"' in json.dumps(use("run_test", target=ctx.reproduction_test))
+        assert "src/intervals.js" in json.dumps(use("find_symbol", name="merge"))
+        assert "src/intervals.js" in json.dumps(use("find_dependencies", path=project.test_path))
+        assert "src/intervals.js" in json.dumps(use("search_code", query="sorted"))
+        edit = use("edit_file", path=project.source, old_text=fx.BUGGY, new_text=fx.FIXED)
+        assert '"status": "PASSED"' in json.dumps(use("run_test", target=ctx.reproduction_test)), edit
+        diff = json.dumps(use("git_diff"))
         assert "Math.max" in diff and "cerberus" not in diff
     assert not os.path.exists(workspace)
+
+
+@pytest.mark.parametrize("orchestrator", ["loop", "langgraph"])
+def test_the_repair_agent_fixes_a_javascript_bug(tmp_path, orchestrator):
+    steps = [respond(call("record_analysis", summary="the end shrinks")), respond(call("record_localization", files=["src/intervals.js"]))]
+    model = FakeChatModel([
+        *(steps if orchestrator == "langgraph" else []),
+        respond(call("run_test", target="test/cerberus-reproduce.test.js")),
+        respond(call("edit_file", path="src/intervals.js", old_text=fx.BUGGY, new_text=fx.BREAKS)),
+        respond(call("submit_patch", root_cause="the end shrinks")),
+        *([respond(call("record_diagnosis", root_cause="10 is wrong"))] if orchestrator == "langgraph" else []),
+        respond(call("edit_file", path="src/intervals.js", old_text=fx.BREAKS, new_text=fx.FIXED)),
+        respond(call("submit_patch", root_cause="the end shrinks")),
+    ])
+    project = fx.Project("node")
+    task = RepairTask(project.write(str(tmp_path)), "#1", fx.TITLE, fx.BODY, project.reproduction, reproduction_name=project.reproduction_name)
+    state = run_repair(task, repair_fixtures.config(isolation="docker", orchestrator=orchestrator), model=model, out_root=str(tmp_path / "out"))
+    assert (state.final_status, state.current_iteration) == (FinalStatus.ADMITTED, 2), state.final_message
+    assert "Math.max" in state.generated_patch and "cerberus" not in state.generated_patch

@@ -116,6 +116,10 @@ class LanguagePack:
         """The files among `paths` that a module name can mean."""
         raise NotImplementedError
 
+    def is_tooling(self, path: str) -> bool:
+        """Whether a source file only configures the build, so localization ranks it after the project's code."""
+        return False
+
     def referenced_files(self, text: str, workspace_dir: str) -> List[str]:
         """Source files an issue names, by path or by module name."""
         raise NotImplementedError

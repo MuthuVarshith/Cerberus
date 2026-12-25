@@ -87,7 +87,22 @@ def test_a_test_that_does_not_touch_the_repository_is_not_relevant(tmp_path):
     assert "does not import" in pack.check_test_relevance("it('x', () => { expect(1).toBe(2); });", str(tmp_path), fx.TITLE, None, path)
     assert "does not exist" in pack.check_test_relevance("import { m } from './gone.js';\nit('x', () => m());", str(tmp_path), fx.TITLE, None, path)
     only_imported = "import { merge } from '../src/intervals.js';\nit('x', () => { expect(1).toBe(2); });"
+    named = "`merge` is wrong"
+    calls_total = "import { total } from '../src/intervals.js';\nit('x', () => { total([]); });"
+    assert "named in the issue" in pack.check_test_relevance(calls_total, str(tmp_path), named, None, path)
+    assert pack.check_test_relevance(calls_total, str(tmp_path), "It is wrong in src/intervals.js", None, path) is None
     assert "never calls" in pack.check_test_relevance(only_imported, str(tmp_path), "It is wrong", None, path)
+
+
+def test_imports_of_the_repository_are_found(tmp_path):
+    root = _write(tmp_path, {
+        "package.json": {"name": "app", "main": "lib/app"}, "lib/app.js": "", "node_modules/left/index.js": "",
+        "packages/core/package.json": {"name": "@app/core"}, "packages/core/src/index.ts": "", "packages/core/src/v4/index.ts": "",
+        "packages/core/tsconfig.json": '{"compilerOptions": {"paths": {"~/*": ["./src/*"]}}, /* note */ }'})
+    find = js_source.Resolver(root).resolve
+    assert find("../..", "test/unit/a.test.js") == find("app", "test/a.test.js") == "lib/app.js"
+    assert find("@app/core/v4", "packages/core/tests/a.test.ts") == find("~/v4", "packages/core/tests/a.test.ts") == "packages/core/src/v4/index.ts"
+    assert find("left", "test/a.test.js") is None and find("../../../etc/passwd", "test/a.test.js") is None
 
 
 def test_report_outcomes():
@@ -106,6 +121,13 @@ def test_report_outcomes():
     assert (bad.outcome, bad.exception_type) == (FAILED, "AssertionError")
     assert crash.exception_type == "TypeError" and crash.failure_location.endswith("src/a.js")
     assert (load.outcome, load.exception_type) == (ERROR, "ModuleNotFoundError")
+
+
+@pytest.mark.parametrize("package, kind", [("supertest", "AssertionError"), ("superagent", "Error")])
+def test_a_plain_error_from_an_assertion_library_is_an_assertion(package, kind):
+    text = ('Error: expected "ETag" header field\n    at Context.<anonymous> (test/res.js:631:10)\n    at process.f (node:internal/timers:484:21)\n'
+            f'----\n    at Test._assertHeader (node_modules/{package}/lib/test.js:224:47)\n    at Server.emit (node:events:519:28)')
+    assert js_runner.failure_details(text)[0] == kind
 
 
 def test_a_failing_exit_code_is_not_hidden_by_a_clean_report():
@@ -140,3 +162,12 @@ def test_issue_with_a_typescript_test():
     python_first = body + "```python\ndef test_a():\n    assert a()\n```\n"
     assert reproduction_test_name(python_first) == "test_reproduce.py"
     assert reproduction_test_problem("```js\nconst a = 1;\n```") is not None
+
+
+def test_build_configuration_ranks_after_the_code(tmp_path):
+    from agents.localization_agent import LocalizationAgent
+
+    root = _write(tmp_path, {"package.json": {"name": "x"}, "rollup.config.mjs": "export function external(id) { return id; }\n",
+                             "src/persist.js": "export function persist(external) { return external; }\n"})
+    sandbox = type("Sandbox", (), {"workspace_dir": root, "language": JavaScriptPack(root)})()
+    assert LocalizationAgent(sandbox).localize("persist drops external arguments", "").top_1_file == "src/persist.js"
