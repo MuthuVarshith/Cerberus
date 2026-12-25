@@ -32,8 +32,10 @@ its tests exist. It does not mean a measured improvement: numbers appear only wh
 
 ## Not measured yet
 
-Whether `find_dependencies`, `repair_history`, retrieval or the graph raise the repair success rate. Each needs
-`agent evaluate` runs with and without it, on the same tasks and model. `find_dependencies` is always offered, so
+Whether `find_dependencies`, `repair_history`, hybrid retrieval or the graph raise the repair success rate. `bm25` and the
+graph were each run on the 12 tasks against the defaults ([comparison](evaluation-local-model.md)): all three fixed 12 of 12,
+the model never called the retrieval tool, and the graph needed more model calls on 10 tasks. Both stay off. The defaults leave
+nothing to improve on those tasks, so a benefit can only show on harder ones. `find_dependencies` is always offered, so
 experiments from before it was added used a different tool set and are not a like-for-like baseline.
 
 Whether the fix rate changes with any of this. Locating edits by content did what it was added for: 4 of 17 edits were

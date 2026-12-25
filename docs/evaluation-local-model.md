@@ -112,9 +112,61 @@ What this supports, and what it does not:
 - **No false admission was observed in 12 measured**; the 95% interval still reaches 26%.
 - Times are less certain than tokens: tests ran on the machine during parts of the first run and not in the second.
 
+## With and without `bm25` retrieval and the graph
+
+Each of the 12 tasks ran once with the defaults, once with `--retrieval bm25` and once with `--orchestrator langgraph`: 36 runs,
+Cerberus `91d5b85`, 25 December 2026, same model and settings, four cloud machines. All three runs of a task used the same
+machine, in an order that rotated from task to task
+([`results/roadmap-gptoss20b-features/`](../autonomous-pr-fixer/results/roadmap-gptoss20b-features/results.json),
+[script](../autonomous-pr-fixer/results/roadmap-gptoss20b-features/run_features.sh)).
+
+| | default | `bm25` | `langgraph` |
+| --- | ---: | ---: | ---: |
+| Fixed (admitted and hidden tests pass) | 12 | 12 | 12 |
+| Admitted but hidden tests fail | 0 | 0 | 0 |
+| Tasks needing a second attempt | 1 | 0 | 0 |
+| Tokens | 666,967 | 623,203 | 620,759 |
+| Model calls | 115 | 102 | 166 |
+| Minutes | 80 | 94 | 106 |
+| Refused edits | 1 | 3 | 1 |
+| Edits | 21 | 16 | 15 |
+| Calls to `retrieve_code` | 0 | 0 | 0 |
+| Right file located | 12 | 12 | 12 |
+
+Per task: tokens / model calls / minutes.
+
+| Task | default | `bm25` | `langgraph` |
+| --- | ---: | ---: | ---: |
+| ext-boltons-backoff | 38,176 / 8 / 7 | 257,241 / 19 / 47 | 81,394 / 15 / 19 |
+| ext-moreitertools-last | 22,299 / 7 / 7 | 24,023 / 7 / 6 | 64,773 / 16 / 14 |
+| ext-sqlparse-332 | 361,159 / 30 / 37 | 164,350 / 13 / 19 | 205,075 / 23 / 29 |
+| v1-intervals-contains-excludes-the-end-point | 22,009 / 7 / 3 | 18,158 / 7 / 2 | 17,298 / 10 / 2 |
+| v1-intervals-merge-returns-intervals-out-of-order | 15,373 / 6 / 2 | 17,343 / 7 / 2 | 22,271 / 11 / 5 |
+| v1-intervals-merge-shrinks-intervals-that-contain-lat | 15,456 / 6 / 2 | 19,709 / 7 / 2 | 22,001 / 11 / 4 |
+| v1-money-parse-amount-does-not-use-banker-s-round | 27,092 / 8 / 2 | 27,886 / 8 / 3 | 52,706 / 17 / 5 |
+| v1-money-parse-amount-rejects-thousands-separator | 27,541 / 8 / 3 | 14,986 / 6 / 1 | 23,967 / 12 / 3 |
+| v1-money-split-loses-cents | 79,265 / 16 / 7 | 19,225 / 7 / 2 | 37,406 / 14 / 6 |
+| v1-textkit-camel-to-snake-merges-leading-acronyms | 22,789 / 6 / 4 | 29,526 / 8 / 4 | 36,804 / 12 / 8 |
+| v1-textkit-slugify-ignores-the-separator-argument | 21,777 / 7 / 4 | 16,696 / 7 / 3 | 19,134 / 11 / 4 |
+| v1-textkit-truncate-shortens-text-that-already-fits | 14,031 / 6 / 2 | 14,060 / 6 / 2 | 37,930 / 14 / 7 |
+
+- **Neither changes the result here.** The defaults already fix all 12 and find the right file in all 12, so these tasks cannot
+  show an improvement in either. They could have shown harm, and did not.
+- **`bm25` was not used.** The model never called `retrieve_code` in its 12 runs, so the differences in that column, in both
+  directions, are variation between runs. They also show how large that variation is: boltons took 38,176 tokens in one column
+  and 257,241 in the other.
+- **The graph costs more model calls**: more than the defaults on 10 of 12 tasks, 166 against 115 in all. Its token total is
+  lower only because of sqlparse, where the default run needed a second attempt; it used more tokens on 7 of 12.
+- **Both stay off by default.** No admitted patch failed its hidden tests in 36 runs, but these are the same 12 bugs three
+  times, so the interval for false admissions is no narrower than after the second run.
+- The one gate refusal was a leftover `tmp_script.py` in the patch (SCOPE). The agent removed it and was admitted on its second
+  attempt, the first time that retry has been seen to work with this model.
+- Not measured: `repair_history`, which evaluations switch off because an earlier run can contain the answer, and hybrid
+  retrieval, whose embedding model could not be downloaded on these machines.
+
 ## Limits
 
 - The nine `v1` bugs are small, in one module, and were written by the author of Cerberus.
 - Tests ran on the same machine during some tasks of the first run, which made them slower, camel_to_snake most of all.
-- No admitted patch needed a second submission, so the retry after a gate refusal is still not measured with a real model.
+- Only one admitted patch needed a second submission, so how often the retry after a gate refusal works is not measured.
 - The sandbox image was built from an existing Python 3.11 image because the package mirror was not reachable.

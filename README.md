@@ -143,8 +143,9 @@ flowchart LR
 The agent proposes; the unchanged gate decides. Every submission is an ordinary gate run, and the agent
 cannot edit tests, verification files or its own verdict. The issue → run → approval → PR flow is described in
 [`docs/phase-4-github.md`](docs/phase-4-github.md) and the opt-in LangGraph orchestrator in
-[`docs/phase-3-langgraph.md`](docs/phase-3-langgraph.md); no real-model result is recorded for either yet. The
-PR-verification App (`/cerberus verify`) is live today.
+[`docs/phase-3-langgraph.md`](docs/phase-3-langgraph.md). The orchestrator fixed the same 12 of 12 tasks as the default loop
+with more model calls ([comparison](docs/evaluation-local-model.md)); no real-model result is recorded for the GitHub flow yet.
+The PR-verification App (`/cerberus verify`) is live today.
 
 **Features**
 

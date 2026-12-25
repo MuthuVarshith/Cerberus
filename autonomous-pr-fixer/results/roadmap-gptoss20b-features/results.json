@@ -1,0 +1,3646 @@
+{
+ "base/ext-boltons-backoff": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-base-ext-boltons-backoff",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:13:05.588092+00:00",
+   "task_ids": [
+    "ext-boltons-backoff"
+   ],
+   "task_sources": {
+    "ext-boltons-backoff": "boltons @ 57cb026b7f47 (upstream fix ead236e278ca)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 8,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 428.74,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "boltons/iterutils.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 36988,
+   "lines_added": 12,
+   "lines_deleted": 3,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 1188,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "boltons/iterutils.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-base-ext-boltons-backoff-ext-boltons-backoff",
+   "task_id": "ext-boltons-backoff",
+   "tool_calls": 7,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 2,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 38176
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 2,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "base/ext-moreitertools-last": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-base-ext-moreitertools-last",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:13:17.617673+00:00",
+   "task_ids": [
+    "ext-moreitertools-last"
+   ],
+   "task_sources": {
+    "ext-moreitertools-last": "more-itertools @ c834d6e4a0c4 (upstream fix cca32949f12d)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 7,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 440.27,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "more_itertools/more.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 21189,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 1110,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "more_itertools/more.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-base-ext-moreitertools-last-ext-moreitertools-last",
+   "task_id": "ext-moreitertools-last",
+   "tool_calls": 6,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 22299
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "base/ext-sqlparse-332": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-base-ext-sqlparse-332",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:12:48.176783+00:00",
+   "task_ids": [
+    "ext-sqlparse-332"
+   ],
+   "task_sources": {
+    "ext-sqlparse-332": "sqlparse @ df8e28495a87 (upstream fix f66d12c24541)"
+   }
+  },
+  "edits": 6,
+  "interrupted": 0,
+  "llm_calls": 30,
+  "refused_edits": [
+   [
+    "edit_file",
+    "INVALID_ARGUMENT",
+    "tmp_script.py exists; old_text must not be empty."
+   ]
+  ],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 2,
+   "cost_usd": 0.0,
+   "duration_seconds": 2221.62,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "REFUSED:SCOPE_VIOLATION",
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "sqlparse/sql.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 356209,
+   "lines_added": 18,
+   "lines_deleted": 2,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 4950,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "sqlparse/sql.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-base-ext-sqlparse-332-ext-sqlparse-332",
+   "task_id": "ext-sqlparse-332",
+   "tool_calls": 28,
+   "tool_usage": {
+    "edit_file": 6,
+    "read_file": 5,
+    "reset_workspace": 1,
+    "run_test": 7,
+    "search_code": 7,
+    "submit_patch": 2
+   },
+   "total_tokens": 361159
+  },
+  "tools": {
+   "edit_file": 6,
+   "read_file": 5,
+   "reset_workspace": 1,
+   "run_test": 7,
+   "search_code": 7,
+   "submit_patch": 2
+  }
+ },
+ "base/v1-intervals-contains-excludes-the-end-point": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-base-v1-intervals-contains-excludes-the-end-point",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:47:45.767598+00:00",
+   "task_ids": [
+    "v1-intervals-contains-excludes-the-end-point"
+   ],
+   "task_sources": {
+    "v1-intervals-contains-excludes-the-end-point": "benchmark v1 (iv-03 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 7,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 174.32,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "intervals.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 21167,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 842,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "intervals.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-base-v1-intervals-contains-excludes-the-end-point-v1-intervals-contains-excludes-the-end-point",
+   "task_id": "v1-intervals-contains-excludes-the-end-point",
+   "tool_calls": 6,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 22009
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "base/v1-intervals-merge-returns-intervals-out-of-order": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-base-v1-intervals-merge-returns-intervals-out-of-order",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T08:43:34.229377+00:00",
+   "task_ids": [
+    "v1-intervals-merge-returns-intervals-out-of-order"
+   ],
+   "task_sources": {
+    "v1-intervals-merge-returns-intervals-out-of-order": "benchmark v1 (iv-08 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 6,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 115.44,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "intervals.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 14753,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 620,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "intervals.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-base-v1-intervals-merge-returns-intervals-out-of-order-v1-intervals-merge-returns-intervals-out-of-order",
+   "task_id": "v1-intervals-merge-returns-intervals-out-of-order",
+   "tool_calls": 6,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 15373
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "base/v1-intervals-merge-shrinks-intervals-that-contain-lat": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-base-v1-intervals-merge-shrinks-intervals-that-contain-lat",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T08:06:41.412248+00:00",
+   "task_ids": [
+    "v1-intervals-merge-shrinks-intervals-that-contain-lat"
+   ],
+   "task_sources": {
+    "v1-intervals-merge-shrinks-intervals-that-contain-lat": "benchmark v1 (iv-01 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 6,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 91.73,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "intervals.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 14821,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 635,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "intervals.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-base-v1-intervals-merge-shrinks-intervals-that-contain-lat-v1-intervals-merge-shrinks-intervals-that-contain-lat",
+   "task_id": "v1-intervals-merge-shrinks-intervals-that-contain-lat",
+   "tool_calls": 6,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 15456
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "base/v1-money-parse-amount-does-not-use-banker-s-round": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-base-v1-money-parse-amount-does-not-use-banker-s-round",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:42:46.892017+00:00",
+   "task_ids": [
+    "v1-money-parse-amount-does-not-use-banker-s-round"
+   ],
+   "task_sources": {
+    "v1-money-parse-amount-does-not-use-banker-s-round": "benchmark v1 (mn-06 issue and reproduction test)"
+   }
+  },
+  "edits": 2,
+  "interrupted": 0,
+  "llm_calls": 8,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 113.75,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "money.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 26627,
+   "lines_added": 2,
+   "lines_deleted": 2,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 465,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "money.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-base-v1-money-parse-amount-does-not-use-banker-s-round-v1-money-parse-amount-does-not-use-banker-s-round",
+   "task_id": "v1-money-parse-amount-does-not-use-banker-s-round",
+   "tool_calls": 8,
+   "tool_usage": {
+    "edit_file": 2,
+    "read_file": 1,
+    "run_test": 3,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 27092
+  },
+  "tools": {
+   "edit_file": 2,
+   "read_file": 1,
+   "run_test": 3,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "base/v1-money-parse-amount-rejects-thousands-separator": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-base-v1-money-parse-amount-rejects-thousands-separator",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:34:29.179488+00:00",
+   "task_ids": [
+    "v1-money-parse-amount-rejects-thousands-separator"
+   ],
+   "task_sources": {
+    "v1-money-parse-amount-rejects-thousands-separator": "benchmark v1 (mn-03 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 8,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 184.15,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "money.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 26843,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 698,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "money.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-base-v1-money-parse-amount-rejects-thousands-separator-v1-money-parse-amount-rejects-thousands-separator",
+   "task_id": "v1-money-parse-amount-rejects-thousands-separator",
+   "tool_calls": 7,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 2,
+    "submit_patch": 1
+   },
+   "total_tokens": 27541
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 2,
+   "submit_patch": 1
+  }
+ },
+ "base/v1-money-split-loses-cents": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-base-v1-money-split-loses-cents",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:57:32.455323+00:00",
+   "task_ids": [
+    "v1-money-split-loses-cents"
+   ],
+   "task_sources": {
+    "v1-money-split-loses-cents": "benchmark v1 (mn-01 issue and reproduction test)"
+   }
+  },
+  "edits": 4,
+  "interrupted": 0,
+  "llm_calls": 16,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 401.01,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "money.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 77316,
+   "lines_added": 10,
+   "lines_deleted": 2,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 1949,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "money.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-base-v1-money-split-loses-cents-v1-money-split-loses-cents",
+   "task_id": "v1-money-split-loses-cents",
+   "tool_calls": 16,
+   "tool_usage": {
+    "edit_file": 4,
+    "read_file": 8,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 79265
+  },
+  "tools": {
+   "edit_file": 4,
+   "read_file": 8,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "base/v1-textkit-camel-to-snake-merges-leading-acronyms": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-base-v1-textkit-camel-to-snake-merges-leading-acronyms",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:13:21.605657+00:00",
+   "task_ids": [
+    "v1-textkit-camel-to-snake-merges-leading-acronyms"
+   ],
+   "task_sources": {
+    "v1-textkit-camel-to-snake-merges-leading-acronyms": "benchmark v1 (tk-03 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 6,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 244.44,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "textkit/case.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 21142,
+   "lines_added": 3,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 1647,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "textkit/case.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-base-v1-textkit-camel-to-snake-merges-leading-acronyms-v1-textkit-camel-to-snake-merges-leading-acronyms",
+   "task_id": "v1-textkit-camel-to-snake-merges-leading-acronyms",
+   "tool_calls": 6,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 22789
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "base/v1-textkit-slugify-ignores-the-separator-argument": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-base-v1-textkit-slugify-ignores-the-separator-argument",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:47:55.944296+00:00",
+   "task_ids": [
+    "v1-textkit-slugify-ignores-the-separator-argument"
+   ],
+   "task_sources": {
+    "v1-textkit-slugify-ignores-the-separator-argument": "benchmark v1 (tk-02 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 7,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 232.25,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "textkit/slug.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 21398,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 379,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "textkit/slug.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-base-v1-textkit-slugify-ignores-the-separator-argument-v1-textkit-slugify-ignores-the-separator-argument",
+   "task_id": "v1-textkit-slugify-ignores-the-separator-argument",
+   "tool_calls": 6,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 21777
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "base/v1-textkit-truncate-shortens-text-that-already-fits": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-base-v1-textkit-truncate-shortens-text-that-already-fits",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T08:36:28.620419+00:00",
+   "task_ids": [
+    "v1-textkit-truncate-shortens-text-that-already-fits"
+   ],
+   "task_sources": {
+    "v1-textkit-truncate-shortens-text-that-already-fits": "benchmark v1 (tk-01 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 6,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 142.83,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "textkit/wrap.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 13449,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 582,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "textkit/wrap.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-base-v1-textkit-truncate-shortens-text-that-already-fits-v1-textkit-truncate-shortens-text-that-already-fits",
+   "task_id": "v1-textkit-truncate-shortens-text-that-already-fits",
+   "tool_calls": 6,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 14031
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "bm25/ext-boltons-backoff": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": "bm25",
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-bm25-ext-boltons-backoff",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:20:28.345209+00:00",
+   "task_ids": [
+    "ext-boltons-backoff"
+   ],
+   "task_sources": {
+    "ext-boltons-backoff": "boltons @ 57cb026b7f47 (upstream fix ead236e278ca)"
+   }
+  },
+  "edits": 2,
+  "interrupted": 0,
+  "llm_calls": 19,
+  "refused_edits": [
+   [
+    "edit_file",
+    "NOT_FOUND",
+    "old_text occurs 0 times in boltons/iterutils.py; it must occur exactly once (include more context). It has the character"
+   ]
+  ],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 2814.03,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "boltons/iterutils.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 251868,
+   "lines_added": 10,
+   "lines_deleted": 3,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 5373,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "boltons/iterutils.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-bm25-ext-boltons-backoff-ext-boltons-backoff",
+   "task_id": "ext-boltons-backoff",
+   "tool_calls": 18,
+   "tool_usage": {
+    "edit_file": 2,
+    "read_file": 5,
+    "run_test": 2,
+    "search_code": 8,
+    "submit_patch": 1
+   },
+   "total_tokens": 257241
+  },
+  "tools": {
+   "edit_file": 2,
+   "read_file": 5,
+   "run_test": 2,
+   "search_code": 8,
+   "submit_patch": 1
+  }
+ },
+ "bm25/ext-moreitertools-last": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": "bm25",
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-bm25-ext-moreitertools-last",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:20:58.026046+00:00",
+   "task_ids": [
+    "ext-moreitertools-last"
+   ],
+   "task_sources": {
+    "ext-moreitertools-last": "more-itertools @ c834d6e4a0c4 (upstream fix cca32949f12d)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 7,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 350.04,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "more_itertools/more.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 23051,
+   "lines_added": 2,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 972,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "more_itertools/more.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-bm25-ext-moreitertools-last-ext-moreitertools-last",
+   "task_id": "ext-moreitertools-last",
+   "tool_calls": 6,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 24023
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "bm25/ext-sqlparse-332": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": "bm25",
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-bm25-ext-sqlparse-332",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:50:06.050587+00:00",
+   "task_ids": [
+    "ext-sqlparse-332"
+   ],
+   "task_sources": {
+    "ext-sqlparse-332": "sqlparse @ df8e28495a87 (upstream fix f66d12c24541)"
+   }
+  },
+  "edits": 3,
+  "interrupted": 0,
+  "llm_calls": 13,
+  "refused_edits": [
+   [
+    "edit_file",
+    "INVALID_ARGUMENT",
+    "old_text occurs 2 times in sqlparse/sql.py; it must occur exactly once (include more context)."
+   ],
+   [
+    "edit_file",
+    "INVALID_ARGUMENT",
+    "old_text occurs 2 times in sqlparse/sql.py; it must occur exactly once (include more context)."
+   ]
+  ],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": false,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 1166.97,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "sqlparse/sql.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 161226,
+   "lines_added": 5,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 3124,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "sqlparse/sql.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-bm25-ext-sqlparse-332-ext-sqlparse-332",
+   "task_id": "ext-sqlparse-332",
+   "tool_calls": 13,
+   "tool_usage": {
+    "edit_file": 3,
+    "git_diff": 1,
+    "read_file": 3,
+    "search_code": 5,
+    "submit_patch": 1
+   },
+   "total_tokens": 164350
+  },
+  "tools": {
+   "edit_file": 3,
+   "git_diff": 1,
+   "read_file": 3,
+   "search_code": 5,
+   "submit_patch": 1
+  }
+ },
+ "bm25/v1-intervals-contains-excludes-the-end-point": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": "bm25",
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-bm25-v1-intervals-contains-excludes-the-end-point",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:50:42.100014+00:00",
+   "task_ids": [
+    "v1-intervals-contains-excludes-the-end-point"
+   ],
+   "task_sources": {
+    "v1-intervals-contains-excludes-the-end-point": "benchmark v1 (iv-03 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 7,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 112.93,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "intervals.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 17603,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 555,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "intervals.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-bm25-v1-intervals-contains-excludes-the-end-point-v1-intervals-contains-excludes-the-end-point",
+   "task_id": "v1-intervals-contains-excludes-the-end-point",
+   "tool_calls": 6,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 18158
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "bm25/v1-intervals-merge-returns-intervals-out-of-order": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": "bm25",
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-bm25-v1-intervals-merge-returns-intervals-out-of-order",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T08:45:31.976081+00:00",
+   "task_ids": [
+    "v1-intervals-merge-returns-intervals-out-of-order"
+   ],
+   "task_sources": {
+    "v1-intervals-merge-returns-intervals-out-of-order": "benchmark v1 (iv-08 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 7,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 109.38,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "intervals.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 16938,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 405,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "intervals.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-bm25-v1-intervals-merge-returns-intervals-out-of-order-v1-intervals-merge-returns-intervals-out-of-order",
+   "task_id": "v1-intervals-merge-returns-intervals-out-of-order",
+   "tool_calls": 6,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 17343
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "bm25/v1-intervals-merge-shrinks-intervals-that-contain-lat": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": "bm25",
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-bm25-v1-intervals-merge-shrinks-intervals-that-contain-lat",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T08:08:15.335865+00:00",
+   "task_ids": [
+    "v1-intervals-merge-shrinks-intervals-that-contain-lat"
+   ],
+   "task_sources": {
+    "v1-intervals-merge-shrinks-intervals-that-contain-lat": "benchmark v1 (iv-01 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 7,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 108.68,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "intervals.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 18981,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 728,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "intervals.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-bm25-v1-intervals-merge-shrinks-intervals-that-contain-lat-v1-intervals-merge-shrinks-intervals-that-contain-lat",
+   "task_id": "v1-intervals-merge-shrinks-intervals-that-contain-lat",
+   "tool_calls": 7,
+   "tool_usage": {
+    "edit_file": 1,
+    "find_symbol": 1,
+    "read_file": 1,
+    "run_test": 3,
+    "submit_patch": 1
+   },
+   "total_tokens": 19709
+  },
+  "tools": {
+   "edit_file": 1,
+   "find_symbol": 1,
+   "read_file": 1,
+   "run_test": 3,
+   "submit_patch": 1
+  }
+ },
+ "bm25/v1-money-parse-amount-does-not-use-banker-s-round": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": "bm25",
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-bm25-v1-money-parse-amount-does-not-use-banker-s-round",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:44:42.599627+00:00",
+   "task_ids": [
+    "v1-money-parse-amount-does-not-use-banker-s-round"
+   ],
+   "task_sources": {
+    "v1-money-parse-amount-does-not-use-banker-s-round": "benchmark v1 (mn-06 issue and reproduction test)"
+   }
+  },
+  "edits": 2,
+  "interrupted": 0,
+  "llm_calls": 8,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 181.24,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "money.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 27076,
+   "lines_added": 2,
+   "lines_deleted": 2,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 810,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "money.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-bm25-v1-money-parse-amount-does-not-use-banker-s-round-v1-money-parse-amount-does-not-use-banker-s-round",
+   "task_id": "v1-money-parse-amount-does-not-use-banker-s-round",
+   "tool_calls": 7,
+   "tool_usage": {
+    "edit_file": 2,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 27886
+  },
+  "tools": {
+   "edit_file": 2,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "bm25/v1-money-parse-amount-rejects-thousands-separator": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": "bm25",
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-bm25-v1-money-parse-amount-rejects-thousands-separator",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:30:03.044032+00:00",
+   "task_ids": [
+    "v1-money-parse-amount-rejects-thousands-separator"
+   ],
+   "task_sources": {
+    "v1-money-parse-amount-rejects-thousands-separator": "benchmark v1 (mn-03 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 6,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 68.82,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "money.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 14595,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 391,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "money.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-bm25-v1-money-parse-amount-rejects-thousands-separator-v1-money-parse-amount-rejects-thousands-separator",
+   "task_id": "v1-money-parse-amount-rejects-thousands-separator",
+   "tool_calls": 6,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 14986
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "bm25/v1-money-split-loses-cents": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": "bm25",
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-bm25-v1-money-split-loses-cents",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T08:04:15.687447+00:00",
+   "task_ids": [
+    "v1-money-split-loses-cents"
+   ],
+   "task_sources": {
+    "v1-money-split-loses-cents": "benchmark v1 (mn-01 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 7,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 143.4,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "money.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 18460,
+   "lines_added": 5,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 765,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "money.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-bm25-v1-money-split-loses-cents-v1-money-split-loses-cents",
+   "task_id": "v1-money-split-loses-cents",
+   "tool_calls": 6,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 19225
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "bm25/v1-textkit-camel-to-snake-merges-leading-acronyms": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": "bm25",
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-bm25-v1-textkit-camel-to-snake-merges-leading-acronyms",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:17:28.253304+00:00",
+   "task_ids": [
+    "v1-textkit-camel-to-snake-merges-leading-acronyms"
+   ],
+   "task_sources": {
+    "v1-textkit-camel-to-snake-merges-leading-acronyms": "benchmark v1 (tk-03 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 8,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 262.53,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "textkit/case.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 28353,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 1173,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "textkit/case.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-bm25-v1-textkit-camel-to-snake-merges-leading-acronyms-v1-textkit-camel-to-snake-merges-leading-acronyms",
+   "task_id": "v1-textkit-camel-to-snake-merges-leading-acronyms",
+   "tool_calls": 7,
+   "tool_usage": {
+    "edit_file": 1,
+    "git_diff": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 29526
+  },
+  "tools": {
+   "edit_file": 1,
+   "git_diff": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "bm25/v1-textkit-slugify-ignores-the-separator-argument": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": "bm25",
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-bm25-v1-textkit-slugify-ignores-the-separator-argument",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:41:14.875381+00:00",
+   "task_ids": [
+    "v1-textkit-slugify-ignores-the-separator-argument"
+   ],
+   "task_sources": {
+    "v1-textkit-slugify-ignores-the-separator-argument": "benchmark v1 (tk-02 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 7,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 151.69,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "textkit/slug.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 16282,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 414,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "textkit/slug.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-bm25-v1-textkit-slugify-ignores-the-separator-argument-v1-textkit-slugify-ignores-the-separator-argument",
+   "task_id": "v1-textkit-slugify-ignores-the-separator-argument",
+   "tool_calls": 6,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 16696
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "bm25/v1-textkit-truncate-shortens-text-that-already-fits": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": "bm25",
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-bm25-v1-textkit-truncate-shortens-text-that-already-fits",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T08:26:59.966749+00:00",
+   "task_ids": [
+    "v1-textkit-truncate-shortens-text-that-already-fits"
+   ],
+   "task_sources": {
+    "v1-textkit-truncate-shortens-text-that-already-fits": "benchmark v1 (tk-01 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 6,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 148.21,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "textkit/wrap.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 13614,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 446,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "textkit/wrap.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-bm25-v1-textkit-truncate-shortens-text-that-already-fits-v1-textkit-truncate-shortens-text-that-already-fits",
+   "task_id": "v1-textkit-truncate-shortens-text-that-already-fits",
+   "tool_calls": 6,
+   "tool_usage": {
+    "edit_file": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 14060
+  },
+  "tools": {
+   "edit_file": 1,
+   "read_file": 1,
+   "run_test": 2,
+   "search_code": 1,
+   "submit_patch": 1
+  }
+ },
+ "langgraph/ext-boltons-backoff": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "langgraph",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-langgraph-ext-boltons-backoff",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T08:07:34.140120+00:00",
+   "task_ids": [
+    "ext-boltons-backoff"
+   ],
+   "task_sources": {
+    "ext-boltons-backoff": "boltons @ 57cb026b7f47 (upstream fix ead236e278ca)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 15,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 1151.57,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "boltons/iterutils.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 78970,
+   "lines_added": 11,
+   "lines_deleted": 3,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 2424,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "boltons/iterutils.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-langgraph-ext-boltons-backoff-ext-boltons-backoff",
+   "task_id": "ext-boltons-backoff",
+   "tool_calls": 16,
+   "tool_usage": {
+    "edit_file": 1,
+    "find_dependencies": 1,
+    "read_file": 5,
+    "record_analysis": 1,
+    "record_localization": 1,
+    "run_test": 2,
+    "search_code": 4,
+    "submit_patch": 1
+   },
+   "total_tokens": 81394
+  },
+  "tools": {
+   "edit_file": 1,
+   "find_dependencies": 1,
+   "read_file": 5,
+   "record_analysis": 1,
+   "record_localization": 1,
+   "run_test": 2,
+   "search_code": 4,
+   "submit_patch": 1
+  }
+ },
+ "langgraph/ext-moreitertools-last": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "langgraph",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-langgraph-ext-moreitertools-last",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:27:04.914206+00:00",
+   "task_ids": [
+    "ext-moreitertools-last"
+   ],
+   "task_sources": {
+    "ext-moreitertools-last": "more-itertools @ c834d6e4a0c4 (upstream fix cca32949f12d)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 16,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 830.03,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "more_itertools/more.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 62811,
+   "lines_added": 3,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 1962,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "more_itertools/more.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-langgraph-ext-moreitertools-last-ext-moreitertools-last",
+   "task_id": "ext-moreitertools-last",
+   "tool_calls": 18,
+   "tool_usage": {
+    "edit_file": 1,
+    "find_dependencies": 1,
+    "git_diff": 1,
+    "read_file": 3,
+    "read_test": 1,
+    "record_analysis": 1,
+    "record_localization": 1,
+    "run_test": 2,
+    "search_code": 6,
+    "submit_patch": 1
+   },
+   "total_tokens": 64773
+  },
+  "tools": {
+   "edit_file": 1,
+   "find_dependencies": 1,
+   "git_diff": 1,
+   "read_file": 3,
+   "read_test": 1,
+   "record_analysis": 1,
+   "record_localization": 1,
+   "run_test": 2,
+   "search_code": 6,
+   "submit_patch": 1
+  }
+ },
+ "langgraph/ext-sqlparse-332": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "langgraph",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-langgraph-ext-sqlparse-332",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T08:09:46.861761+00:00",
+   "task_ids": [
+    "ext-sqlparse-332"
+   ],
+   "task_sources": {
+    "ext-sqlparse-332": "sqlparse @ df8e28495a87 (upstream fix f66d12c24541)"
+   }
+  },
+  "edits": 2,
+  "interrupted": 0,
+  "llm_calls": 23,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 1748.22,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "sqlparse/sql.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 200061,
+   "lines_added": 23,
+   "lines_deleted": 3,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 5014,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "sqlparse/sql.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-langgraph-ext-sqlparse-332-ext-sqlparse-332",
+   "task_id": "ext-sqlparse-332",
+   "tool_calls": 24,
+   "tool_usage": {
+    "edit_file": 2,
+    "find_dependencies": 1,
+    "read_file": 6,
+    "record_analysis": 1,
+    "record_localization": 1,
+    "run_test": 3,
+    "search_code": 9,
+    "submit_patch": 1
+   },
+   "total_tokens": 205075
+  },
+  "tools": {
+   "edit_file": 2,
+   "find_dependencies": 1,
+   "read_file": 6,
+   "record_analysis": 1,
+   "record_localization": 1,
+   "run_test": 3,
+   "search_code": 9,
+   "submit_patch": 1
+  }
+ },
+ "langgraph/v1-intervals-contains-excludes-the-end-point": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "langgraph",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-langgraph-v1-intervals-contains-excludes-the-end-point",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:52:37.066932+00:00",
+   "task_ids": [
+    "v1-intervals-contains-excludes-the-end-point"
+   ],
+   "task_sources": {
+    "v1-intervals-contains-excludes-the-end-point": "benchmark v1 (iv-03 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 10,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 131.16,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "intervals.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 16621,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 677,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "intervals.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-langgraph-v1-intervals-contains-excludes-the-end-point-v1-intervals-contains-excludes-the-end-point",
+   "task_id": "v1-intervals-contains-excludes-the-end-point",
+   "tool_calls": 12,
+   "tool_usage": {
+    "edit_file": 1,
+    "find_dependencies": 1,
+    "read_file": 2,
+    "read_test": 2,
+    "record_localization": 1,
+    "run_test": 2,
+    "search_code": 2,
+    "submit_patch": 1
+   },
+   "total_tokens": 17298
+  },
+  "tools": {
+   "edit_file": 1,
+   "find_dependencies": 1,
+   "read_file": 2,
+   "read_test": 2,
+   "record_localization": 1,
+   "run_test": 2,
+   "search_code": 2,
+   "submit_patch": 1
+  }
+ },
+ "langgraph/v1-intervals-merge-returns-intervals-out-of-order": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "langgraph",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-langgraph-v1-intervals-merge-returns-intervals-out-of-order",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T08:38:53.812340+00:00",
+   "task_ids": [
+    "v1-intervals-merge-returns-intervals-out-of-order"
+   ],
+   "task_sources": {
+    "v1-intervals-merge-returns-intervals-out-of-order": "benchmark v1 (iv-08 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 11,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 277.62,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "intervals.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 21430,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 841,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "intervals.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-langgraph-v1-intervals-merge-returns-intervals-out-of-order-v1-intervals-merge-returns-intervals-out-of-order",
+   "task_id": "v1-intervals-merge-returns-intervals-out-of-order",
+   "tool_calls": 13,
+   "tool_usage": {
+    "edit_file": 1,
+    "find_dependencies": 1,
+    "read_file": 3,
+    "record_analysis": 1,
+    "record_localization": 1,
+    "run_test": 2,
+    "search_code": 3,
+    "submit_patch": 1
+   },
+   "total_tokens": 22271
+  },
+  "tools": {
+   "edit_file": 1,
+   "find_dependencies": 1,
+   "read_file": 3,
+   "record_analysis": 1,
+   "record_localization": 1,
+   "run_test": 2,
+   "search_code": 3,
+   "submit_patch": 1
+  }
+ },
+ "langgraph/v1-intervals-merge-shrinks-intervals-that-contain-lat": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "langgraph",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-langgraph-v1-intervals-merge-shrinks-intervals-that-contain-lat",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T08:10:06.203926+00:00",
+   "task_ids": [
+    "v1-intervals-merge-shrinks-intervals-that-contain-lat"
+   ],
+   "task_sources": {
+    "v1-intervals-merge-shrinks-intervals-that-contain-lat": "benchmark v1 (iv-01 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 11,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 230.73,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "intervals.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 20703,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 1298,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "intervals.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-langgraph-v1-intervals-merge-shrinks-intervals-that-contain-lat-v1-intervals-merge-shrinks-intervals-that-contain-lat",
+   "task_id": "v1-intervals-merge-shrinks-intervals-that-contain-lat",
+   "tool_calls": 13,
+   "tool_usage": {
+    "edit_file": 1,
+    "find_dependencies": 1,
+    "git_diff": 1,
+    "read_file": 2,
+    "read_test": 2,
+    "record_localization": 1,
+    "run_test": 2,
+    "search_code": 2,
+    "submit_patch": 1
+   },
+   "total_tokens": 22001
+  },
+  "tools": {
+   "edit_file": 1,
+   "find_dependencies": 1,
+   "git_diff": 1,
+   "read_file": 2,
+   "read_test": 2,
+   "record_localization": 1,
+   "run_test": 2,
+   "search_code": 2,
+   "submit_patch": 1
+  }
+ },
+ "langgraph/v1-money-parse-amount-does-not-use-banker-s-round": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "langgraph",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-langgraph-v1-money-parse-amount-does-not-use-banker-s-round",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:37:35.387116+00:00",
+   "task_ids": [
+    "v1-money-parse-amount-does-not-use-banker-s-round"
+   ],
+   "task_sources": {
+    "v1-money-parse-amount-does-not-use-banker-s-round": "benchmark v1 (mn-06 issue and reproduction test)"
+   }
+  },
+  "edits": 3,
+  "interrupted": 0,
+  "llm_calls": 17,
+  "refused_edits": [
+   [
+    "edit_file",
+    "NOT_FOUND",
+    "old_text occurs 0 times in money.py; it must occur exactly once (include more context)."
+   ]
+  ],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 309.1,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "money.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 51470,
+   "lines_added": 2,
+   "lines_deleted": 2,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 1236,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "money.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-langgraph-v1-money-parse-amount-does-not-use-banker-s-round-v1-money-parse-amount-does-not-use-banker-s-round",
+   "task_id": "v1-money-parse-amount-does-not-use-banker-s-round",
+   "tool_calls": 18,
+   "tool_usage": {
+    "edit_file": 3,
+    "find_dependencies": 1,
+    "read_file": 4,
+    "read_test": 2,
+    "record_localization": 1,
+    "run_test": 2,
+    "search_code": 4,
+    "submit_patch": 1
+   },
+   "total_tokens": 52706
+  },
+  "tools": {
+   "edit_file": 3,
+   "find_dependencies": 1,
+   "read_file": 4,
+   "read_test": 2,
+   "record_localization": 1,
+   "run_test": 2,
+   "search_code": 4,
+   "submit_patch": 1
+  }
+ },
+ "langgraph/v1-money-parse-amount-rejects-thousands-separator": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "langgraph",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-langgraph-v1-money-parse-amount-rejects-thousands-separator",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:31:13.900058+00:00",
+   "task_ids": [
+    "v1-money-parse-amount-rejects-thousands-separator"
+   ],
+   "task_sources": {
+    "v1-money-parse-amount-rejects-thousands-separator": "benchmark v1 (mn-03 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 12,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 192.85,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "money.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 23185,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 782,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "money.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-langgraph-v1-money-parse-amount-rejects-thousands-separator-v1-money-parse-amount-rejects-thousands-separator",
+   "task_id": "v1-money-parse-amount-rejects-thousands-separator",
+   "tool_calls": 14,
+   "tool_usage": {
+    "edit_file": 1,
+    "find_dependencies": 1,
+    "read_file": 3,
+    "read_test": 3,
+    "record_localization": 1,
+    "run_test": 2,
+    "search_code": 2,
+    "submit_patch": 1
+   },
+   "total_tokens": 23967
+  },
+  "tools": {
+   "edit_file": 1,
+   "find_dependencies": 1,
+   "read_file": 3,
+   "read_test": 3,
+   "record_localization": 1,
+   "run_test": 2,
+   "search_code": 2,
+   "submit_patch": 1
+  }
+ },
+ "langgraph/v1-money-split-loses-cents": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "langgraph",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-langgraph-v1-money-split-loses-cents",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:51:50.544966+00:00",
+   "task_ids": [
+    "v1-money-split-loses-cents"
+   ],
+   "task_sources": {
+    "v1-money-split-loses-cents": "benchmark v1 (mn-01 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 14,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 338.87,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "money.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 35936,
+   "lines_added": 7,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 1470,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "money.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-langgraph-v1-money-split-loses-cents-v1-money-split-loses-cents",
+   "task_id": "v1-money-split-loses-cents",
+   "tool_calls": 16,
+   "tool_usage": {
+    "edit_file": 1,
+    "find_dependencies": 1,
+    "read_file": 4,
+    "read_test": 2,
+    "record_localization": 1,
+    "run_test": 2,
+    "search_code": 4,
+    "submit_patch": 1
+   },
+   "total_tokens": 37406
+  },
+  "tools": {
+   "edit_file": 1,
+   "find_dependencies": 1,
+   "read_file": 4,
+   "read_test": 2,
+   "record_localization": 1,
+   "run_test": 2,
+   "search_code": 4,
+   "submit_patch": 1
+  }
+ },
+ "langgraph/v1-textkit-camel-to-snake-merges-leading-acronyms": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "langgraph",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-langgraph-v1-textkit-camel-to-snake-merges-leading-acronyms",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:21:52.881546+00:00",
+   "task_ids": [
+    "v1-textkit-camel-to-snake-merges-leading-acronyms"
+   ],
+   "task_sources": {
+    "v1-textkit-camel-to-snake-merges-leading-acronyms": "benchmark v1 (tk-03 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 12,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 487.15,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "textkit/case.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 33453,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 3351,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "textkit/case.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-langgraph-v1-textkit-camel-to-snake-merges-leading-acronyms-v1-textkit-camel-to-snake-merges-leading-acronyms",
+   "task_id": "v1-textkit-camel-to-snake-merges-leading-acronyms",
+   "tool_calls": 14,
+   "tool_usage": {
+    "edit_file": 1,
+    "find_dependencies": 1,
+    "git_diff": 1,
+    "read_file": 2,
+    "read_test": 1,
+    "record_analysis": 1,
+    "record_localization": 1,
+    "run_test": 3,
+    "search_code": 2,
+    "submit_patch": 1
+   },
+   "total_tokens": 36804
+  },
+  "tools": {
+   "edit_file": 1,
+   "find_dependencies": 1,
+   "git_diff": 1,
+   "read_file": 2,
+   "read_test": 1,
+   "record_analysis": 1,
+   "record_localization": 1,
+   "run_test": 3,
+   "search_code": 2,
+   "submit_patch": 1
+  }
+ },
+ "langgraph/v1-textkit-slugify-ignores-the-separator-argument": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "langgraph",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-langgraph-v1-textkit-slugify-ignores-the-separator-argument",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T07:43:49.060456+00:00",
+   "task_ids": [
+    "v1-textkit-slugify-ignores-the-separator-argument"
+   ],
+   "task_sources": {
+    "v1-textkit-slugify-ignores-the-separator-argument": "benchmark v1 (tk-02 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 11,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 243.9,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "textkit/slug.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 18602,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 532,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "textkit/slug.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-langgraph-v1-textkit-slugify-ignores-the-separator-argument-v1-textkit-slugify-ignores-the-separator-argument",
+   "task_id": "v1-textkit-slugify-ignores-the-separator-argument",
+   "tool_calls": 13,
+   "tool_usage": {
+    "edit_file": 1,
+    "find_dependencies": 1,
+    "read_file": 2,
+    "read_test": 2,
+    "record_localization": 1,
+    "run_test": 3,
+    "search_code": 2,
+    "submit_patch": 1
+   },
+   "total_tokens": 19134
+  },
+  "tools": {
+   "edit_file": 1,
+   "find_dependencies": 1,
+   "read_file": 2,
+   "read_test": 2,
+   "record_localization": 1,
+   "run_test": 3,
+   "search_code": 2,
+   "submit_patch": 1
+  }
+ },
+ "langgraph/v1-textkit-truncate-shortens-text-that-already-fits": {
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 400000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 5400,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "langgraph",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "phase1-v1",
+   "experiment_id": "features-langgraph-v1-textkit-truncate-shortens-text-that-already-fits",
+   "git_commit": "91d5b8548cd854f9faeb8cc406c164f6b5685e92",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.1",
+   "python": "3.11.18",
+   "started_utc": "2026-12-25T08:29:30.641256+00:00",
+   "task_ids": [
+    "v1-textkit-truncate-shortens-text-that-already-fits"
+   ],
+   "task_sources": {
+    "v1-textkit-truncate-shortens-text-that-already-fits": "benchmark v1 (tk-01 issue and reproduction test)"
+   }
+  },
+  "edits": 1,
+  "interrupted": 0,
+  "llm_calls": 14,
+  "refused_edits": [],
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 415.21,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": false,
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "textkit/wrap.py"
+   ],
+   "hidden_check": true,
+   "input_tokens": 36405,
+   "lines_added": 1,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 1525,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "textkit/wrap.py"
+   ],
+   "patch_generated": true,
+   "run_id": "features-langgraph-v1-textkit-truncate-shortens-text-that-already-fits-v1-textkit-truncate-shortens-text-that-already-fits",
+   "task_id": "v1-textkit-truncate-shortens-text-that-already-fits",
+   "tool_calls": 16,
+   "tool_usage": {
+    "edit_file": 1,
+    "find_dependencies": 1,
+    "read_file": 4,
+    "read_test": 2,
+    "record_localization": 1,
+    "run_test": 3,
+    "search_code": 3,
+    "submit_patch": 1
+   },
+   "total_tokens": 37930
+  },
+  "tools": {
+   "edit_file": 1,
+   "find_dependencies": 1,
+   "read_file": 4,
+   "read_test": 2,
+   "record_localization": 1,
+   "run_test": 3,
+   "search_code": 3,
+   "submit_patch": 1
+  }
+ }
+}
