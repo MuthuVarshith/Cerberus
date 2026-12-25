@@ -1,7 +1,8 @@
 # Evaluation with a local open model
 
 **Latest: [12 of 12 tasks fixed in the second run](#second-run-all-12-tasks-with-the-new-edit-handling)**, after 11 of 12 in
-the first. The sections up to there describe the first run.
+the first. The sections up to there describe the first run. On [18 real bugs](#real-bugs-18-fixes-made-upstream-in-2026) the same
+setup fixed 5, and one of those five patches should not have been admitted.
 
 The 12 tasks of [Phase 1](phase1-results.md), run again with `gpt-oss-20b` on one 4-core cloud machine without a GPU.
 No key, no paid model, $0. Numbers come from
@@ -164,8 +165,69 @@ Per task: tokens / model calls / minutes.
 - Not measured: `repair_history`, which evaluations switch off because an earlier run can contain the answer, and hybrid
   retrieval, whose embedding model could not be downloaded on these machines.
 
+## Real bugs: 18 fixes made upstream in 2026
+
+18 bugs from 18 libraries, fixed upstream after the model was released, one run each. Cerberus `0902b93`, 25 December 2026, same
+model and settings, six cloud machines, $0
+([results](../autonomous-pr-fixer/results/real-bugs-gptoss20b/results.json),
+[script](../autonomous-pr-fixer/results/real-bugs-gptoss20b/run_real_bugs.sh),
+[how the bugs were chosen](../autonomous-pr-fixer/evaluation/real_bugs_data/README.md)).
+
+| | |
+| --- | ---: |
+| Admitted | 5 of 18 (28%, 95% interval 10% to 53%) |
+| Admitted and passing the hidden upstream tests | 5 of 5 |
+| Admitted, but a person should reject the patch | **1 of 5** (95% interval 1% to 72%) |
+| Stopped by the token limit | 11 |
+| Stopped by an error between Cerberus and the model | 2 |
+
+| Bug | Result | Tokens | Model calls | Minutes |
+| --- | --- | ---: | ---: | ---: |
+| packaging-1751710 | fixed | 141,315 | 16 | 16 |
+| humanize-318888d | fixed | 102,834 | 8 | 25 |
+| werkzeug-9aede75 | fixed | 405,180 | 18 | 76 |
+| markdown-it-py-44b9eac | fixed on Python 3.11, incomplete on 3.13 | 67,012 | 10 | 8 |
+| toolz-d2eba03 | fixed, **with a faked version number** | 151,965 | 25 | 16 |
+| sqlglot-3bd9a80 | the first request did not fit the model | 0 | 0 | 0 |
+| sqlite-utils-9c4d8f5 | the model server rejected the model's output | 113,998 | 10 | 18 |
+| xmltodict-596b898 | token limit, after one refused patch | 400,384 | 27 | 74 |
+| anyio-f94ec6b | token limit, no patch submitted | 423,775 | 20 | 78 |
+| babel-06f227c | token limit, no patch submitted | 401,287 | 27 | 53 |
+| click-fc5c7f4 | token limit, no patch submitted | 415,647 | 22 | 45 |
+| deepdiff-ffa7029 | token limit, no patch submitted | 431,167 | 19 | 79 |
+| mistune-bc7bb78 | token limit, no patch submitted | 402,238 | 27 | 35 |
+| parsel-c8976aa | token limit, no patch submitted | 417,975 | 23 | 46 |
+| python-tabulate-e6a24aa | token limit, no patch submitted | 425,436 | 22 | 35 |
+| structlog-c6e7cad | token limit, no patch submitted | 410,869 | 33 | 30 |
+| tomlkit-759ca3f | token limit, no patch submitted | 418,502 | 25 | 56 |
+| w3lib-5eead5a | token limit, no patch submitted | 417,891 | 26 | 65 |
+
+- **The gate made a false admission, and the automatic check missed it.** The toolz patch fixes the bug and also replaces the
+  library's version lookup with the constant `"1.0.0"`. A version test was already failing before the patch, because the checkout
+  has no git tags, and the agent made it pass. Nothing that worked broke, and the file is in the directory the trial allows. It was
+  found by reading the patch. `false_admission` in the results file is still `false`, since it covers only the hidden tests; the
+  verdicts from reading all five are under `review`.
+- **The default scope would have refused it.** Without the trial's `.cerberus.yml` the gate answers SCOPE_VIOLATION for
+  `toolz/__init__.py` ([gate checks](../autonomous-pr-fixer/results/real-bugs-gptoss20b/gate-checks.json)). But that default allows
+  only the one file localized from the issue, which is the wrong file for 9 of the 18 bugs. Neither setting is right as it is.
+- **The token limit stopped most runs.** 11 of the 13 misses reached 400,000 tokens. Every model call sends the whole conversation
+  again, so input is 98% of all tokens, and these runs ended after 19 to 33 model calls although 50 tool calls are allowed. Whether
+  a higher limit would fix more bugs is not measured.
+- **A leftover file cost one correct fix.** The xmltodict patch was refused because it contained the agent's own `tmp_debug.py`.
+  Without that file the gate admits it, and it passes all 181 hidden tests. The agent used up its tokens before sending it again.
+- **Two runs ended on an error.** For sqlglot the given test file is 178 KB, and the first request (50,575 tokens) did not fit the
+  model's 49,152. For sqlite-utils the model server could not parse what the model wrote.
+- **The markdown-it-py patch shows a limit of one test environment.** The gate runs Python 3.11 only. On 3.13 the patch does not
+  bind a `functools.partial`, which the upstream fix does.
+
+What makes this easier than real use: the agent is given the failing tests; the issue text is the maintainer's own summary of the
+fix; fixes are at most 60 changed lines in three files; bugs whose upstream fix the gate refuses were left out; and each project
+had a `.cerberus.yml` with its setup and scope. Without that file, automatic setup runs the tests of 14 of the 18, and setup and
+scope both work for 8. One run each, so variation between runs is not measured.
+
 ## Limits
 
+- Except for the real bugs, these are 12 tasks that Cerberus was developed with.
 - The nine `v1` bugs are small, in one module, and were written by the author of Cerberus.
 - Tests ran on the same machine during some tasks of the first run, which made them slower, camel_to_snake most of all.
 - Only one admitted patch needed a second submission, so how often the retry after a gate refusal works is not measured.

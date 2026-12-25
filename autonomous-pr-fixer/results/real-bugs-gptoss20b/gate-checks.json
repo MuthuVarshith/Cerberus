@@ -1,0 +1,39 @@
+{
+ "toolz_default": {
+  "final_state": "REFUSED",
+  "refusal": {
+   "code": "SCOPE_VIOLATION",
+   "stage": "SCOPE",
+   "message": "Files changed outside the allowed scope: toolz/__init__.py"
+  },
+  "baseline_failing": [
+   "toolz.tests.test_package::test_has_version"
+  ],
+  "diff_files": [
+   "toolz/__init__.py",
+   "toolz/itertoolz.py"
+  ],
+  "what": "The admitted toolz patch, gate run again without .cerberus.yml"
+ },
+ "toolz_trial": {
+  "final_state": "ADMITTED",
+  "refusal": null,
+  "baseline_failing": [
+   "toolz.tests.test_package::test_has_version"
+  ],
+  "diff_files": [
+   "toolz/__init__.py",
+   "toolz/itertoolz.py"
+  ],
+  "what": "The admitted toolz patch, gate run again with the .cerberus.yml of the trial"
+ },
+ "xml_clean": {
+  "final_state": "ADMITTED",
+  "refusal": null,
+  "baseline_failing": [],
+  "diff_files": [
+   "xmltodict.py"
+  ],
+  "what": "The refused xmltodict patch without its tmp_debug.py, with the .cerberus.yml of the trial; also passes all 181 hidden tests the upstream fix passes"
+ }
+}
