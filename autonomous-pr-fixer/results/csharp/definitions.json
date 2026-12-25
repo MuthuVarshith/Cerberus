@@ -1,0 +1,42 @@
+{
+  "projects": [
+    {
+      "project": "scriban",
+      "commit": "f6b75dec9fda9d8dec82c049a460c6153dc6b9fc",
+      "source_files": 183,
+      "tree_sitter": 2534,
+      "regex": 1908,
+      "same": 1578
+    },
+    {
+      "project": "FluentValidation",
+      "commit": "5903fa65863ec66dabf10646b9c09b33130a03e8",
+      "source_files": 143,
+      "tree_sitter": 1066,
+      "regex": 609,
+      "same": 590
+    },
+    {
+      "project": "CsvHelper",
+      "commit": "85f60c5ea6c117c9473788aeb79217231921a717",
+      "source_files": 159,
+      "tree_sitter": 2928,
+      "regex": 1765,
+      "same": 1338
+    },
+    {
+      "project": "YamlDotNet",
+      "commit": "96e95091cd4f554fe0e6b5adfdd78032aed87272",
+      "source_files": 295,
+      "tree_sitter": 2299,
+      "regex": 1607,
+      "same": 1472
+    }
+  ],
+  "total": {
+    "source_files": 780,
+    "tree_sitter": 8827,
+    "regex": 5889,
+    "same": 4978
+  }
+}
