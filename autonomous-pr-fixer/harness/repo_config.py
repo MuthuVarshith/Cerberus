@@ -10,7 +10,7 @@ auto-detection supplies the setup and test commands.
 Example:
 
     version: 1
-    language: javascript                  # python, javascript, java, csharp, go, php or rust; detected when absent
+    language: javascript                  # python, javascript, java or csharp; detected when absent
     setup:
       - python -m pip install -e ".[test]"
     test:

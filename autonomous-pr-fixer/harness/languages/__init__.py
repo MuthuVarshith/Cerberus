@@ -7,18 +7,15 @@ from typing import Any, Dict, List, Optional, Type
 from harness.languages.base import LanguagePack, RepoSetupPlan, code_identifiers  # noqa: F401
 from harness.languages.javascript import JavaScriptPack
 from harness.languages.csharp import CSharpPack
-from harness.languages.go import GoPack
 from harness.languages.java import JavaPack
-from harness.languages.php import PhpPack
 from harness.languages.python import PythonPack
-from harness.languages.rust import RustPack
 from harness.languages.source import walk_files
 from harness.languages.source_pack import SourcePack
 
 PYTHON = PythonPack()
 
 #: Every language but Python, which came first and has its own rules. A pack is made per workspace.
-PACKS: Dict[str, Type[SourcePack]] = {pack.name: pack for pack in (JavaScriptPack, JavaPack, CSharpPack, GoPack, PhpPack, RustPack)}
+PACKS: Dict[str, Type[SourcePack]] = {pack.name: pack for pack in (JavaScriptPack, JavaPack, CSharpPack)}
 LANGUAGES = ("python", *PACKS)
 #: Environment variables that replace a language's sandbox image.
 IMAGE_VARIABLES = tuple(f"CERBERUS_SANDBOX_IMAGE_{name.upper()}" for name in PACKS)

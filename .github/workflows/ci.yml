@@ -83,9 +83,6 @@ jobs:
         include:
           - { language: java, image: java21, dockerfile: java.Dockerfile }
           - { language: csharp, image: dotnet10, dockerfile: dotnet.Dockerfile }
-          - { language: go, image: go1, dockerfile: go.Dockerfile }
-          - { language: php, image: php8, dockerfile: php.Dockerfile }
-          - { language: rust, image: rust1, dockerfile: rust.Dockerfile }
     steps:
       - uses: actions/checkout@v5
 

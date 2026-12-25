@@ -30,9 +30,6 @@ LINES = {
     "javascript": JAVASCRIPT,
     "java": re.compile(_MEMBER),
     "csharp": re.compile(_MEMBER),
-    "go": re.compile(rf"^(?:func\s+(?:\([^)]*\)\s*)?{NAME}|type\s+{NAME})"),
-    "php": re.compile(rf"^\s*(?:{_MODIFIERS}function\s+&?{NAME}|{_MODIFIERS}(?:class|interface|trait|enum)\s+{NAME})"),
-    "rust": re.compile(rf"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:(?:const|async|unsafe|extern\s+\"C\")\s+)*(?:fn|struct|enum|trait|type)\s+{NAME}"),
 }
 KEYWORDS = frozenset({"if", "for", "while", "switch", "catch", "function", "return", "with", "new", "else", "foreach", "lock", "using", "match"})
 KINDS = ("function", "class", "method")
