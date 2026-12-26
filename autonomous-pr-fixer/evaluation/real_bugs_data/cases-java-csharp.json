@@ -1,0 +1,641 @@
+{
+ "description": "Upstream fixes made in 2026 in open-source Java and C# libraries. Selection rule, fixed before any model run: per library the three newest commits on the default branch whose subject says fix and which change 1 to 3 source files by at most 60 lines, exactly one test file of at most 40,000 bytes, and nothing else but docs or changelog; the first of them whose upstream fix the gate admits. Libraries are in the order of the SHA-256 of their address. The first 12 of 22 Java and 21 C# libraries with a candidate were checked, and the first 6 usable ones of each language are the cases. Images: java21 and dotnet10. See evaluation/real_bugs_languages.py.",
+ "cases": [
+  {
+   "id": "commons-validator-6cddb3c",
+   "language": "java",
+   "url": "https://github.com/apache/commons-validator",
+   "date": "2026-06-25",
+   "title": "fix swapped constant maps when processing an extended form",
+   "base_commit": "f46670570921f96334aaff2e56b90c39016bc610",
+   "fix_commit": "6cddb3cb1d851319e14b3e32d9b458ca6da1bc5b",
+   "source_files": [
+    "src/main/java/org/apache/commons/validator/Form.java"
+   ],
+   "test_path": "src/test/java/org/apache/commons/validator/ExtensionTest.java",
+   "changed_lines": 2,
+   "default_scope": true
+  },
+  {
+   "id": "vavr-d52a062",
+   "language": "java",
+   "url": "https://github.com/vavr-io/vavr",
+   "date": "2026-05-24",
+   "title": "fix LinkedHashMultimap.toJavaMap() losing insertion order",
+   "base_commit": "ed3bc11e4e73cb3bdd2a54634a646f6cc22695ef",
+   "fix_commit": "d52a0623b077ca0c1d081bd1c63417dfc7259451",
+   "source_files": [
+    "vavr/src/main/java/io/vavr/collection/LinkedHashMultimap.java"
+   ],
+   "test_path": "vavr/src/test/java/io/vavr/collection/LinkedHashMultimapTest.java",
+   "changed_lines": 5,
+   "default_scope": true
+  },
+  {
+   "id": "commons-compress-bbd8732",
+   "language": "java",
+   "url": "https://github.com/apache/commons-compress",
+   "date": "2026-12-04",
+   "title": "Fix repeated reads and duplicate names for sparse TAR entries (f015)",
+   "base_commit": "0fa5251e1ec90f7f651f6d76591b2edc6700f4b3",
+   "fix_commit": "bbd87321b351c43c599c5acfaddf71eecc7ef6cd",
+   "source_files": [
+    "src/main/java/org/apache/commons/compress/archivers/tar/TarFile.java"
+   ],
+   "test_path": "src/test/java/org/apache/commons/compress/archivers/tar/TarFileSparseTest.java",
+   "changed_lines": 45,
+   "default_scope": true
+  },
+  {
+   "id": "commons-math-e0ad6a3",
+   "language": "java",
+   "url": "https://github.com/apache/commons-math",
+   "date": "2026-11-03",
+   "title": "MathArrays: fix int overflow in the int[] L1 and Linf distance",
+   "base_commit": "e253f396ba47edf008f60c903c4623496c7eef49",
+   "fix_commit": "e0ad6a3ad34f38ffe639ef1925e9e177b43f7dee",
+   "source_files": [
+    "commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java"
+   ],
+   "test_path": "commons-math-legacy-core/src/test/java/org/apache/commons/math4/legacy/core/MathArraysTest.java",
+   "changed_lines": 20,
+   "default_scope": true
+  },
+  {
+   "id": "commons-io-b10e131",
+   "language": "java",
+   "url": "https://github.com/apache/commons-io",
+   "date": "2026-12-21",
+   "title": "[IO-897] Fix UnsynchronizedByteArrayInputStream constructor overflow",
+   "base_commit": "7ae7c1ee24b0a1acf321be32dd4a49f5286ad3a2",
+   "fix_commit": "b10e1312967cb16c1ed5fc2f00dd244177b42593",
+   "source_files": [
+    "src/main/java/org/apache/commons/io/input/UnsynchronizedByteArrayInputStream.java"
+   ],
+   "test_path": "src/test/java/org/apache/commons/io/input/UnsynchronizedByteArrayInputStreamTest.java",
+   "changed_lines": 3,
+   "default_scope": true
+  },
+  {
+   "id": "jcommander-c4fb1e9",
+   "language": "java",
+   "url": "https://github.com/cbeust/jcommander",
+   "date": "2026-09-19",
+   "title": "Fix enum conversion with Turkish default locale",
+   "base_commit": "10e3ed91d4b1b3100a9aa43182e3ac83ca4abfa3",
+   "fix_commit": "c4fb1e9e0d0c8a7d0b70982230090837c20ca031",
+   "source_files": [
+    "src/main/java/com/beust/jcommander/converters/EnumConverter.java"
+   ],
+   "test_path": "src/test/java/com/beust/jcommander/converters/EnumConverterTest.java",
+   "changed_lines": 5,
+   "default_scope": true
+  },
+  {
+   "id": "yamldotnet-6132166",
+   "language": "csharp",
+   "url": "https://github.com/aaubry/YamlDotNet",
+   "date": "2026-11-04",
+   "title": "Fix block scalar chomping for CRLF and newline-only values",
+   "base_commit": "4f7e6e346649ec2a402607a3c1ea352c6fb5ecd3",
+   "fix_commit": "61321668f115915f020cd8ec6d13b436f6ce091c",
+   "source_files": [
+    "YamlDotNet/Core/Emitter.cs"
+   ],
+   "test_path": "YamlDotNet.Test/Serialization/TrailingLineBreakTests.cs",
+   "changed_lines": 17,
+   "default_scope": true
+  },
+  {
+   "id": "anglesharp-91b861b",
+   "language": "csharp",
+   "url": "https://github.com/AngleSharp/AngleSharp",
+   "date": "2026-12-21",
+   "title": "Fixed CSS selectors with :is and :scope",
+   "base_commit": "c94571170ab70e3b212ad96479a7e6408ff80072",
+   "fix_commit": "91b861b107fe761209ae76f2f57dc78b123a1071",
+   "source_files": [
+    "src/AngleSharp/Css/Dom/Internal/ArgumentPseudoClassSelector.cs"
+   ],
+   "test_path": "src/AngleSharp.Core.Tests/Css/CssSelectorParserTests.cs",
+   "changed_lines": 6,
+   "default_scope": true
+  },
+  {
+   "id": "handlebars-net-7a016d5",
+   "language": "csharp",
+   "url": "https://github.com/Handlebars-Net/Handlebars.Net",
+   "date": "2026-11-21",
+   "title": "fix: drop cached descriptor when the context value changes type",
+   "base_commit": "a1d79e9581eee0648a6fa5db01564e3d0c52f947",
+   "fix_commit": "7a016d50f1e6407439b46d5ca2e60e368a591e91",
+   "source_files": [
+    "source/Handlebars/BindingContext.cs"
+   ],
+   "test_path": "source/Handlebars.Test/IteratorTests.cs",
+   "changed_lines": 14,
+   "default_scope": true
+  },
+  {
+   "id": "closedxml-87ab3fa",
+   "language": "csharp",
+   "url": "https://github.com/ClosedXML/ClosedXML",
+   "date": "2026-06-15",
+   "title": "fix(cf): CF of type text had the value parsed as formula",
+   "base_commit": "e759410a83803791abfe5c8d8b4b8a880bfa0e5f",
+   "fix_commit": "87ab3fa1f96eeaebddd4834bd98ba0cc1aea95c4",
+   "source_files": [
+    "ClosedXML/Excel/IO/WorksheetPartReader.cs"
+   ],
+   "test_path": "ClosedXML.Tests/Excel/ConditionalFormats/ConditionalFormatTests.cs",
+   "changed_lines": 14,
+   "default_scope": true
+  },
+  {
+   "id": "fluentassertions-6ea7070",
+   "language": "csharp",
+   "url": "https://github.com/fluentassertions/fluentassertions",
+   "date": "2026-08-01",
+   "title": "Fix JsonNodeAssertions.HaveProperty/NotHaveProperty for properties with explicit null values",
+   "base_commit": "8a7dddef1c4c7feb5e9cf385aa275a524a38e85a",
+   "fix_commit": "6ea70708c33db3a78aad545a4d940bac038232da",
+   "source_files": [
+    "Src/FluentAssertions/Specialized/JsonNodeAssertions.cs"
+   ],
+   "test_path": "Tests/FluentAssertions.Specs/Specialized/JsonNodeSpecs.cs",
+   "changed_lines": 8,
+   "default_scope": true
+  },
+  {
+   "id": "serilog-bebc771",
+   "language": "csharp",
+   "url": "https://github.com/serilog/serilog",
+   "date": "2026-09-13",
+   "title": "fix: avoid OverflowException when alignment width is int.MinValue",
+   "base_commit": "49b5339ce85385dc52d4d8e8f2b8308becf23506",
+   "fix_commit": "bebc7719004f76187ae72e64ce138ec2540f2070",
+   "source_files": [
+    "src/Serilog/Parsing/MessageTemplateParser.cs"
+   ],
+   "test_path": "test/Serilog.Tests/Parsing/MessageTemplateParserTests.cs",
+   "changed_lines": 5,
+   "default_scope": true
+  }
+ ],
+ "usable_but_not_selected": [
+  {
+   "id": "commons-text-f65ff30",
+   "language": "java",
+   "url": "https://github.com/apache/commons-text",
+   "date": "2026-06-26",
+   "title": "Fix WordUtils.containsAllWords missing words across line breaks",
+   "base_commit": "0c21b84c0bae469bbeb4ae0b8adebf7504df9458",
+   "fix_commit": "f65ff30d4fdf373a083e3c3f931f479ca6eb3ef6",
+   "source_files": [
+    "src/main/java/org/apache/commons/text/WordUtils.java"
+   ],
+   "test_path": "src/test/java/org/apache/commons/text/WordUtilsTest.java",
+   "changed_lines": 2,
+   "default_scope": true
+  },
+  {
+   "id": "commons-lang-525d58b",
+   "language": "java",
+   "url": "https://github.com/apache/commons-lang",
+   "date": "2026-12-20",
+   "title": "Fix invalid JSON for non-finite floating-point values in JSON_STYLE",
+   "base_commit": "5c99c81dd3bc4cb0329a8851bb348c1bb51f3683",
+   "fix_commit": "525d58b46544172b0d88547884905db094c2917e",
+   "source_files": [
+    "src/main/java/org/apache/commons/lang3/builder/ToStringStyle.java"
+   ],
+   "test_path": "src/test/java/org/apache/commons/lang3/builder/JsonToStringStyleTest.java",
+   "changed_lines": 37,
+   "default_scope": true
+  },
+  {
+   "id": "commons-collections-14375bd",
+   "language": "java",
+   "url": "https://github.com/apache/commons-collections",
+   "date": "2026-07-17",
+   "title": "Fix Flat3Map entrySet remove ignoring the entry value",
+   "base_commit": "68a3c306d81dffe5bad59443dba3a7f5513178f4",
+   "fix_commit": "14375bdba38421c174d646c40b8b757cce52dd45",
+   "source_files": [
+    "src/main/java/org/apache/commons/collections4/map/Flat3Map.java"
+   ],
+   "test_path": "src/test/java/org/apache/commons/collections4/map/Flat3MapTest.java",
+   "changed_lines": 9,
+   "default_scope": true
+  }
+ ],
+ "rejected_candidates": [
+  {
+   "id": "assertj-7acf638",
+   "language": "java",
+   "url": "https://github.com/assertj/assertj",
+   "date": "2026-10-30",
+   "title": "Fix some bugs related to recursive comparison comparingOnlyFieldsOfTypes",
+   "base_commit": "4977582e566ed4f464f12b004b744e9ee74bf6da",
+   "fix_commit": "7acf638ca384e67436c5819ca4a852a341c61c10",
+   "source_files": [
+    "assertj-core/src/main/java/org/assertj/core/api/recursive/comparison/RecursiveComparisonDifferenceCalculator.java"
+   ],
+   "test_path": "assertj-tests/assertj-integration-tests/assertj-core-tests/src/test/java/org/assertj/tests/core/api/recursive/comparison/fields/RecursiveComparisonAssert_isEqualTo_comparingOnlyFieldsOfTypes_Test.java",
+   "changed_lines": 45,
+   "rejected": "ERROR : Dependency installation failed: tal time: 02:55 min [INFO] Finished at: 2026-12-25T23:26:53Z [INFO] ------------------------------------------------------------------------ [ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.16.0:testCompile (default-testCompile) "
+  },
+  {
+   "id": "assertj-512a81e",
+   "language": "java",
+   "url": "https://github.com/assertj/assertj",
+   "date": "2026-10-03",
+   "title": "fix: handle better invoking proxy method",
+   "base_commit": "1868053be57d9e86ec3e969ae11fc2ca0a70e6cb",
+   "fix_commit": "512a81e9a1015c917a6fa6e2dd510809e4108e77",
+   "source_files": [
+    "assertj-core/src/main/java/org/assertj/core/util/introspection/MethodSupport.java"
+   ],
+   "test_path": "assertj-core/src/test/java/org/assertj/core/api/iterable/IterableAssert_extractingResultOf_Test.java",
+   "changed_lines": 36,
+   "rejected": "ERROR : Dependency installation failed: ---------------------- [INFO] BUILD FAILURE [INFO] ------------------------------------------------------------------------ [INFO] Total time: 02:23 min [INFO] Finished at: 2026-12-25T23:29:57Z [INFO] -----------------------------------------------------------"
+  },
+  {
+   "id": "assertj-9596f2f",
+   "language": "java",
+   "url": "https://github.com/assertj/assertj",
+   "date": "2026-10-02",
+   "title": "fix: field location hasParent returns true is given location is root and current location is not",
+   "base_commit": "d5cf1cfccb3f49ee905d553360adec798c8f926f",
+   "fix_commit": "9596f2fbb874dce182815102566498b7502fcb42",
+   "source_files": [
+    "assertj-core/src/main/java/org/assertj/core/api/recursive/comparison/FieldLocation.java"
+   ],
+   "test_path": "assertj-tests/assertj-integration-tests/assertj-core-tests/src/test/java/org/assertj/tests/core/api/recursive/fieldlocation/FieldLocation_hasParent_Test.java",
+   "changed_lines": 1,
+   "rejected": "ERROR : Dependency installation failed: ---------------------- [INFO] BUILD FAILURE [INFO] ------------------------------------------------------------------------ [INFO] Total time: 02:36 min [INFO] Finished at: 2026-12-25T23:33:01Z [INFO] -----------------------------------------------------------"
+  },
+  {
+   "id": "jackson-core-2ad6e72",
+   "language": "java",
+   "url": "https://github.com/FasterXML/jackson-core",
+   "date": "2026-09-18",
+   "title": "Fix #1722: Make failed-construction cleanup helpers `protected`",
+   "base_commit": "30bd469eb1da2f21c1d6653864c4d8b31d48f88d",
+   "fix_commit": "2ad6e72dcb9e731be0f2f2b0525c470285ef9261",
+   "source_files": [
+    "src/main/java/tools/jackson/core/base/DecorableTSFactory.java"
+   ],
+   "test_path": "src/test/java/tools/jackson/core/unittest/base/FailedConstructionHelpersTest.java",
+   "changed_lines": 16,
+   "rejected": "ERROR : Dependency installation failed: 1.7-SNAPSHOT (/workspace/pom.xml) has 1 error [ERROR] Non-resolvable parent POM for tools.jackson.core:jackson-core:3.1.7-SNAPSHOT: The following artifacts could not be resolved: tools.jackson:jackson-base:pom:3.1.7-SNAPSHOT (absent): Could not transfer artifa"
+  },
+  {
+   "id": "vavr-e57be79",
+   "language": "java",
+   "url": "https://github.com/vavr-io/vavr",
+   "date": "2026-11-15",
+   "title": "Fix ConcatIterator dropping subsequent iterables",
+   "base_commit": "8a8e055575e649bb53b7978a0ac565e3fccee20b",
+   "fix_commit": "e57be79979c946de8bb66eace3b0d6e416ee36b8",
+   "source_files": [
+    "vavr/src/main/java/io/vavr/collection/Iterator.java"
+   ],
+   "test_path": "vavr/src/test/java/io/vavr/collection/IteratorTest.java",
+   "changed_lines": 10,
+   "rejected": "REFUSED GREEN_NOT_REACHED: No candidate patch made the reproduction test pass after 1 attempt(s). Last attempt: FAIL: AssertionError."
+  },
+  {
+   "id": "vavr-45f8698",
+   "language": "java",
+   "url": "https://github.com/vavr-io/vavr",
+   "date": "2026-05-24",
+   "title": "fix Validation#peek missing null check on action",
+   "base_commit": "31f01475d777f9260aff33efba56301e33ffe48b",
+   "fix_commit": "45f86989164dccdedab8a047c95668b20cacc448",
+   "source_files": [
+    "vavr/src/main/java/io/vavr/control/Validation.java"
+   ],
+   "test_path": "vavr/src/test/java/io/vavr/control/ValidationTest.java",
+   "changed_lines": 1,
+   "rejected": "REFUSED REGRESSION: The patch introduced regressions: vavr:io.vavr.collection.BitSetTest::shouldReturnHeadOfNonEmptyHavingReversedOrder (no longer runs), vavr:io.vavr.collection.BitSetTest::shouldConvertToPriorityQueueUsingImplicitComparator (no longer runs), vavr:io.vavr.collection.BitSetTest::shou"
+  },
+  {
+   "id": "commons-math-5c98cb3",
+   "language": "java",
+   "url": "https://github.com/apache/commons-math",
+   "date": "2026-12-24",
+   "title": "Fix integer division in MiniBatchKMeansClusterer convergence check",
+   "base_commit": "3dd7eeef924b6cb15e133b249651be922963f467",
+   "fix_commit": "5c98cb3b707f4c99bd5567e577c688b0879cf271",
+   "source_files": [
+    "commons-math-legacy/src/main/java/org/apache/commons/math4/legacy/ml/clustering/MiniBatchKMeansClusterer.java"
+   ],
+   "test_path": "commons-math-legacy/src/test/java/org/apache/commons/math4/legacy/ml/clustering/MiniBatchKMeansClustererTest.java",
+   "changed_lines": 2,
+   "rejected": "REFUSED REGRESSION: The patch introduced regressions: commons-math-legacy:org.apache.commons.math4.legacy.optim.nonlinear.scalar.noderiv.SimplexOptimizerTest::testFunctionWithMultiDirectional(Task)[31]"
+  },
+  {
+   "id": "jackson-databind-a12066c",
+   "language": "java",
+   "url": "https://github.com/FasterXML/jackson-databind",
+   "date": "2026-12-18",
+   "title": "Fix element index in `EnumSet` error path when reading next token fails",
+   "base_commit": "db2d81d849d272955ecbbf1eb1a76587747d1979",
+   "fix_commit": "a12066cc670de7834f5c2669a72449f122807991",
+   "source_files": [
+    "src/main/java/tools/jackson/databind/deser/jdk/EnumSetDeserializer.java"
+   ],
+   "test_path": "src/test/java/tools/jackson/databind/deser/jdk/SetDuplicateElements6177Test.java",
+   "changed_lines": 5,
+   "rejected": "ERROR : Dependency installation failed: SNAPSHOT (/workspace/pom.xml) has 1 error [ERROR] Non-resolvable parent POM for tools.jackson.core:jackson-databind:3.4.0-SNAPSHOT: The following artifacts could not be resolved: tools.jackson:jackson-base:pom:3.4.0-SNAPSHOT (absent): Could not transfer artifa"
+  },
+  {
+   "id": "jackson-databind-6ab788a",
+   "language": "java",
+   "url": "https://github.com/FasterXML/jackson-databind",
+   "date": "2026-10-15",
+   "title": "Fix serialization regression from #5967 fix: only strip fields for deserialization",
+   "base_commit": "80ecbab2f166bff33e9f6f2709be34cd62e70d57",
+   "fix_commit": "6ab788a840aa9bbedb9ece42226bb4e9f9a7c91b",
+   "source_files": [
+    "src/main/java/com/fasterxml/jackson/databind/introspect/POJOPropertiesCollector.java"
+   ],
+   "test_path": "src/test/java/com/fasterxml/jackson/databind/introspect/JsonIgnoreSetterFieldBypass5398Test.java",
+   "changed_lines": 6,
+   "rejected": "ERROR : Dependency installation failed: has 1 error [ERROR] Non-resolvable parent POM for com.fasterxml.jackson.core:jackson-databind:2.18.12-SNAPSHOT: The following artifacts could not be resolved: com.fasterxml.jackson:jackson-base:pom:2.18.12-SNAPSHOT (absent): Could not transfer artifact com.fas"
+  },
+  {
+   "id": "jackson-databind-7d114f5",
+   "language": "java",
+   "url": "https://github.com/FasterXML/jackson-databind",
+   "date": "2026-07-30",
+   "title": "Fix DefaultCacheProvider.Builder cache defaults",
+   "base_commit": "28c9cc249e081f7af44ca32b65188b71a8c83c56",
+   "fix_commit": "7d114f50a6e5ff51467c090ff540987af1525ba1",
+   "source_files": [
+    "src/main/java/tools/jackson/databind/cfg/DefaultCacheProvider.java"
+   ],
+   "test_path": "src/test/java/tools/jackson/databind/cfg/CacheProviderTest.java",
+   "changed_lines": 6,
+   "rejected": "ERROR : Dependency installation failed: SNAPSHOT (/workspace/pom.xml) has 1 error [ERROR] Non-resolvable parent POM for tools.jackson.core:jackson-databind:3.1.6-SNAPSHOT: The following artifacts could not be resolved: tools.jackson:jackson-base:pom:3.1.6-SNAPSHOT (absent): Could not transfer artifa"
+  },
+  {
+   "id": "commons-collections-b0ce37f",
+   "language": "java",
+   "url": "https://github.com/apache/commons-collections",
+   "date": "2026-09-03",
+   "title": "Fix putAll(K, Iterable) NPE for null value transformer",
+   "base_commit": "b76ec29cbf3b5659de244fe643b4875726a8fa49",
+   "fix_commit": "b0ce37f0d62f0a6efa306d90d446f6d0f9549bdb",
+   "source_files": [
+    "src/main/java/org/apache/commons/collections4/multimap/TransformedMultiValuedMap.java"
+   ],
+   "test_path": "src/test/java/org/apache/commons/collections4/multimap/TransformedMultiValuedMapTest.java",
+   "changed_lines": 2,
+   "rejected": "REFUSED GREEN_NOT_REACHED: No candidate patch made the reproduction test pass after 1 attempt(s). Last attempt: FAIL: AssertionError."
+  },
+  {
+   "id": "commons-collections-4390163",
+   "language": "java",
+   "url": "https://github.com/apache/commons-collections",
+   "date": "2026-08-08",
+   "title": "Fix inverted fixed-size guard in FixedSizeSortedMap.putAll",
+   "base_commit": "4abc176e0217478b8019c0e5c92b582eadae2b40",
+   "fix_commit": "4390163b87f556c3c3c6fff22613d323909e5aa9",
+   "source_files": [
+    "src/main/java/org/apache/commons/collections4/map/FixedSizeSortedMap.java"
+   ],
+   "test_path": "src/test/java/org/apache/commons/collections4/map/FixedSizeSortedMapTest.java",
+   "changed_lines": 2,
+   "rejected": "REFUSED GREEN_NOT_REACHED: No candidate patch made the reproduction test pass after 1 attempt(s). Last attempt: FAIL: AssertionError."
+  },
+  {
+   "id": "spectre-console-a1874aa",
+   "language": "csharp",
+   "url": "https://github.com/spectreconsole/spectre.console",
+   "date": "2026-11-17",
+   "title": "Fix OSC 8 link issue and add AnsiWriter unit tests",
+   "base_commit": "517c684278191a841c423c32b0c488621f698f99",
+   "fix_commit": "a1874aacb80c369ee03293ae7ccc1ae7be4c6547",
+   "source_files": [
+    "src/Spectre.Console.Ansi/AnsiWriter.cs"
+   ],
+   "test_path": "src/Spectre.Console.Ansi.Tests/AnsiWriterTests.cs",
+   "changed_lines": 2,
+   "rejected": "ERROR : Dependency installation failed: 10.0.405 [/usr/share/dotnet/sdk] The command could not be loaded, possibly because: * You intended to execute a .NET application: The application '--version' does not exist or is not a managed .dll or .exe. * You intended to execute a .NET SDK command: A compa"
+  },
+  {
+   "id": "spectre-console-3ba1023",
+   "language": "csharp",
+   "url": "https://github.com/spectreconsole/spectre.console",
+   "date": "2026-07-12",
+   "title": "Fix infinite loop in TableMeasurer.CollapseWidths when wrappable columns have zero width",
+   "base_commit": "bbbb5729dde27b58deee44f447a788eea46ee451",
+   "fix_commit": "3ba1023095399bb6a50d4f9f2f194d3d4d28187e",
+   "source_files": [
+    "src/Spectre.Console/Widgets/Table/TableMeasurer.cs"
+   ],
+   "test_path": "src/Spectre.Console.Tests/Unit/Widgets/Table/TableTests.cs",
+   "changed_lines": 4,
+   "rejected": "REFUSED RED_UNRELATED_TEST: Reproduction test rejected: the test does not reference any repository symbol named in the issue (CollapseWidths, TableMeasurer)."
+  },
+  {
+   "id": "spectre-console-bbf51e4",
+   "language": "csharp",
+   "url": "https://github.com/spectreconsole/spectre.console",
+   "date": "2026-05-23",
+   "title": "Fix grid regression where expansion did not work",
+   "base_commit": "09da7966bd3dd35513bd45f6eb7feaf899315e01",
+   "fix_commit": "bbf51e4c2841dae4d574193a7a5695499d453f60",
+   "source_files": [
+    "src/Spectre.Console/Widgets/Grid.cs"
+   ],
+   "test_path": "src/Spectre.Console.Tests/Unit/Widgets/GridTests.cs",
+   "changed_lines": 3,
+   "rejected": "REFUSED GREEN_NOT_REACHED: No candidate patch made the reproduction test pass after 1 attempt(s). Last attempt: FAIL: AssertionError."
+  },
+  {
+   "id": "cronos-a585ad2",
+   "language": "csharp",
+   "url": "https://github.com/HangfireIO/Cronos",
+   "date": "2026-09-10",
+   "title": "Fix GetPreviousOccurrence for occurrences in the spring-forward gap",
+   "base_commit": "22be6039f1c08f4ea5d869f69669c80421fef0bd",
+   "fix_commit": "a585ad2e6115f526252ebfbcf8b7a35bf047c3fb",
+   "source_files": [
+    "src/Cronos/CronExpression.cs"
+   ],
+   "test_path": "tests/Cronos.Tests/CronExpressionReverseFacts.cs",
+   "changed_lines": 42,
+   "rejected": "REFUSED REGRESSION: The patch introduced regressions: Cronos.Tests::Cronos.Tests.CronExpressionReverseFacts::GetPreviousOccurrence_AdjustsInvalidHashTimeBackwardAcrossSpringForward, Cronos.Tests::Cronos.Tests.CronExpressionReverseFacts::GetPreviousOccurrence_AdjustsInvalidTimeBackwardAcrossSpringFor"
+  },
+  {
+   "id": "html-agility-pack-f363694",
+   "language": "csharp",
+   "url": "https://github.com/zzzprojects/html-agility-pack",
+   "date": "2026-09-26",
+   "title": "Fix encapsulation of nullable value types",
+   "base_commit": "195cd0601fcf6bb033f2385c1255da132e330ffb",
+   "fix_commit": "f3636945517e4a57d8240ba9f03338ffce7bf0c8",
+   "source_files": [
+    "src/HtmlAgilityPack.Shared/HtmlNode.Encapsulator.cs"
+   ],
+   "test_path": "src/Tests/HtmlAgilityPack.Tests.NetStandard2_0/EncapsulatorTests.cs",
+   "changed_lines": 11,
+   "rejected": "ERROR : Dependency installation failed: 46: The type or namespace name 'HasXPath' could not be found (are you missing a using directive or an assembly reference?) /workspace/src/Tests/HtmlAgilityPack.Tests.NetStandard2_0/EncapsulatorTests.cs(174,10): error CS0246: The type or namespace name 'XPathAt"
+  },
+  {
+   "id": "html-agility-pack-abcad22",
+   "language": "csharp",
+   "url": "https://github.com/zzzprojects/html-agility-pack",
+   "date": "2026-09-06",
+   "title": "Fix HtmlEntity.DeEntitize duplicating '#' on invalid numeric entities",
+   "base_commit": "195cd0601fcf6bb033f2385c1255da132e330ffb",
+   "fix_commit": "abcad22c8884d2fd47e95aa60f8647f6855e8912",
+   "source_files": [
+    "src/HtmlAgilityPack.Shared/HtmlEntity.cs"
+   ],
+   "test_path": "src/Tests/HtmlAgilityPack.Tests.NetStandard2_0/HtmlEntityDeEntitizeTests.cs",
+   "changed_lines": 3,
+   "rejected": "ERROR : Dependency installation failed: 46: The type or namespace name 'HasXPath' could not be found (are you missing a using directive or an assembly reference?) /workspace/src/Tests/HtmlAgilityPack.Tests.NetStandard2_0/EncapsulatorTests.cs(174,10): error CS0246: The type or namespace name 'XPathAt"
+  },
+  {
+   "id": "ncalc-ec09802",
+   "language": "csharp",
+   "url": "https://github.com/ncalc/ncalc",
+   "date": "2026-12-08",
+   "title": "Fix incosistent MathHelper behaviour",
+   "base_commit": "2b1feb3a907c6e81c3c8f7d7e2faa877e11b7a90",
+   "fix_commit": "ec0980274aea0b55bee810ae6dbfd342a07572b1",
+   "source_files": [
+    "src/NCalc.Core/Helpers/MathHelper.cs"
+   ],
+   "test_path": "test/NCalc.Tests/MathTests.cs",
+   "changed_lines": 14,
+   "rejected": "ERROR : Dependency installation failed: 10.0.405 [/usr/share/dotnet/sdk] The command could not be loaded, possibly because: * You intended to execute a .NET application: The application '--version' does not exist or is not a managed .dll or .exe. * You intended to execute a .NET SDK command: A compa"
+  },
+  {
+   "id": "ncalc-911ca00",
+   "language": "csharp",
+   "url": "https://github.com/ncalc/ncalc",
+   "date": "2026-09-12",
+   "title": "Fix exponentiation with lambdas",
+   "base_commit": "89db9aece32951cb7df85badaba6e4e05cba9188",
+   "fix_commit": "911ca005cee72d4f9cc9a599894e059600abefbf",
+   "source_files": [
+    "src/Plugins/NCalc.LambdaCompilation/Visitors/LambdaExpressionVisitor.cs"
+   ],
+   "test_path": "test/NCalc.Tests/LambdaTests.cs",
+   "changed_lines": 50,
+   "rejected": "ERROR : Dependency installation failed: 018: --- End of inner exception stack trace --- /opt/cache/nuget/packages/nerdbank.gitversioning/3.8.118/build/Nerdbank.GitVersioning.Inner.targets(17,5): error MSB4018: at Nerdbank.GitVersioning.VersionOracle.<.ctor>g__ThrowShallowClone|5_0(Exception inner) /"
+  },
+  {
+   "id": "ncalc-e3a8aa6",
+   "language": "csharp",
+   "url": "https://github.com/ncalc/ncalc",
+   "date": "2026-08-07",
+   "title": "Fix: Honor StringComparer at `in` comparisons when NoStringTypeCoercion is set",
+   "base_commit": "04c134d75ce234e24ac5517a3f36462480aad34c",
+   "fix_commit": "e3a8aa60f710af4095091247b7d9b363b94a7fc2",
+   "source_files": [
+    "src/NCalc.Core/Helpers/EvaluationHelper.cs"
+   ],
+   "test_path": "test/NCalc.Tests/NoStringTypeCoercionTests.cs",
+   "changed_lines": 3,
+   "rejected": "ERROR : Dependency installation failed: 018: --- End of inner exception stack trace --- /opt/cache/nuget/packages/nerdbank.gitversioning/3.8.118/build/Nerdbank.GitVersioning.Inner.targets(17,5): error MSB4018: at Nerdbank.GitVersioning.VersionOracle.<.ctor>g__ThrowShallowClone|5_0(Exception inner) /"
+  },
+  {
+   "id": "fluid-79d0fb5",
+   "language": "csharp",
+   "url": "https://github.com/sebastienros/fluid",
+   "date": "2026-11-24",
+   "title": "fix: preserve argument exception parameter name",
+   "base_commit": "89852802b8f8a2c46591af304d762eb9a3c846dd",
+   "fix_commit": "79d0fb5c3115358738b0deb007a7a786c1cb44df",
+   "source_files": [
+    "Fluid/ExceptionHelper.cs"
+   ],
+   "test_path": "Fluid.Tests/MemberExpressionTests.cs",
+   "changed_lines": 2,
+   "rejected": "ERROR : Dependency installation failed: 10.0.405 [/usr/share/dotnet/sdk] The command could not be loaded, possibly because: * You intended to execute a .NET application: The application '--version' does not exist or is not a managed .dll or .exe. * You intended to execute a .NET SDK command: A compa"
+  },
+  {
+   "id": "fluid-122753d",
+   "language": "csharp",
+   "url": "https://github.com/sebastienros/fluid",
+   "date": "2026-10-03",
+   "title": "Fix date filtering for object-backed JSON strings",
+   "base_commit": "129fa9e63aaa0d020784fd0ea4c84451e6a1947a",
+   "fix_commit": "122753d8348c4c8e730abc143de92acd59fbec95",
+   "source_files": [
+    "Fluid.Benchmarks/FluidValueBenchmarks.cs",
+    "Fluid/Values/FluidValue.cs"
+   ],
+   "test_path": "Fluid.Tests/JsonNodeTests.cs",
+   "changed_lines": 14,
+   "rejected": "REFUSED REGRESSION_UNVERIFIABLE: Test results after the patch are unusable: JUnit report was not written: .cerberus/regression.json"
+  },
+  {
+   "id": "automapper-4d51a4b",
+   "language": "csharp",
+   "url": "https://github.com/LuckyPennySoftware/AutoMapper",
+   "date": "2026-10-30",
+   "title": "Fix GHSA-6vhm-j9h7-f9gh: count type depth before creating the destination",
+   "base_commit": "df65f2e318d3339acf1a5c44f5647fec0ca175c8",
+   "fix_commit": "4d51a4b8125b4d2302f2f1f455747c9648ad1acb",
+   "source_files": [
+    "src/AutoMapper/Execution/TypeMapPlanBuilder.cs"
+   ],
+   "test_path": "src/UnitTests/Bug/ConstructorMaxDepth.cs",
+   "changed_lines": 4,
+   "rejected": "REFUSED RED_INVALID_TEST: RED gate not satisfied: the reproduction test errored outside its test body (AutoMapper.UnitTests::::test run: the test run ended with exit code 1); setup, fixture and collection errors are not reproductions."
+  },
+  {
+   "id": "automapper-fe3aab6",
+   "language": "csharp",
+   "url": "https://github.com/LuckyPennySoftware/AutoMapper",
+   "date": "2026-06-18",
+   "title": "Run license validation off the construction path (fixes #4640)",
+   "base_commit": "fed6e64393a68837896c90128a6a2b9a76eededc",
+   "fix_commit": "fe3aab62482f1f0f64b9dd3005b8597a42e8af04",
+   "source_files": [
+    "src/AutoMapper/Configuration/MapperConfiguration.cs",
+    "src/AutoMapper/Licensing/LicenseAccessor.cs"
+   ],
+   "test_path": "src/UnitTests/Licensing/LicenseValidationBackgroundTests.cs",
+   "changed_lines": 33,
+   "rejected": "ERROR : Dependency installation failed: n. [/workspace/src/UnitTests/AutoMapper.UnitTests.csproj] /workspace/src/AutoMapper/AutoMapper.csproj : error NU1301: Name or service not known (pkgs.dev.azure.com:443) [/workspace/src/UnitTests/AutoMapper.UnitTests.csproj] /workspace/src/AutoMapper/AutoMapper"
+  },
+  {
+   "id": "automapper-0afaf1e",
+   "language": "csharp",
+   "url": "https://github.com/LuckyPennySoftware/AutoMapper",
+   "date": "2026-03-13",
+   "title": "Fix GHSA-rvv3-g6hj-g44x: apply default MaxDepth of 64 for self-referential types",
+   "base_commit": "c343d02c8a7d96752c0ce108a2a834be8da86baa",
+   "fix_commit": "0afaf1e91648fca1a57512e94dd00a76ee016816",
+   "source_files": [
+    "src/AutoMapper/Execution/TypeMapPlanBuilder.cs"
+   ],
+   "test_path": "src/UnitTests/Bug/DeepNestingStackOverflow.cs",
+   "changed_lines": 4,
+   "rejected": "ERROR : Dependency installation failed: public/_packaging/dotnet-eng/nuget/v3/index.json. [/workspace/src/UnitTests/AutoMapper.UnitTests.csproj] /workspace/src/AutoMapper/AutoMapper.csproj : error NU1301: Name or service not known (pkgs.dev.azure.com:443) [/workspace/src/UnitTests/AutoMapper.UnitTes"
+  },
+  {
+   "id": "fluentassertions-5574c67",
+   "language": "csharp",
+   "url": "https://github.com/fluentassertions/fluentassertions",
+   "date": "2026-08-10",
+   "title": "Fix Qodana-flagged possible multiple enumeration and unused auto-property warnings",
+   "base_commit": "6dcd236854c8c916aaee118928486aa111b335a6",
+   "fix_commit": "5574c6799fd351892de9ae2714004a2aeed37fe8",
+   "source_files": [
+    "Src/FluentAssertions/Collections/GenericCollectionAssertions.cs"
+   ],
+   "test_path": "Tests/FluentAssertions.Specs/Primitives/ObjectAssertionSpecs.BeJsonSerializable.cs",
+   "changed_lines": 24,
+   "rejected": "REFUSED RED_NOT_FAILING: RED gate not satisfied: the reproduction test passed on the unpatched code, so it does not reproduce the bug."
+  }
+ ]
+}

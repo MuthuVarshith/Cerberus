@@ -1,5 +1,7 @@
 """evaluation/real_bugs_languages.py: how a Java or C# case is chosen and set up. No Docker, no network, no model."""
+import json
 import os
+import re
 
 import pytest
 
@@ -51,3 +53,19 @@ def test_configure_allows_the_top_folder_and_leaves_the_setup_to_cerberus(tmp_pa
 def test_the_prompt_names_the_language_of_the_test(path, fence):
     assert f"\n```{fence}\nTEST\n```" in prompts.task_prompt("1", "t", "b", "TEST", path, 3, 50)
     assert f"\n```{fence}\nTEST\n```" in graph_prompts._issue({"issue_id": "1", "title": "t", "body": "b", "reproduction_test": "TEST"}, path)
+
+
+def test_every_case_is_pinned_and_after_the_model():
+    with open(rb.CASES, encoding="utf-8") as f:
+        data = json.load(f)
+    assert {c["language"] for c in data["cases"]} == {"java", "csharp"}
+    assert len({c["url"] for c in data["cases"]}) == len(data["cases"])  # one per library
+    for c in data["cases"]:
+        assert re.fullmatch(r"[0-9a-f]{40}", c["base_commit"]) and re.fullmatch(r"[0-9a-f]{40}", c["fix_commit"])
+        assert c["date"] >= rb.SINCE and c["changed_lines"] <= rb.MAX_LINES and "rejected" not in c
+    assert all(c["rejected"] for c in data["rejected_candidates"])
+
+
+def test_an_unknown_case_is_refused():
+    with pytest.raises(SystemExit):
+        rb.load_cases(["nope"])
