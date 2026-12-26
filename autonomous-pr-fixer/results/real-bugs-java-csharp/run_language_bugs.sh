@@ -1,6 +1,6 @@
 #!/bin/bash
 # run_language_bugs.sh COMMIT MODEL CASE... : the agent repairs each case of evaluation/real_bugs_data/cases-java-csharp.json once,
-# free local model, no key. Same model, context and limits as the second Python run (results/real-bugs-run2).
+# free local model, no key. Same model, context and limits as the third Python run (results/real-bugs-run3).
 # MODEL is gpt-oss-20b or nemotron-3-nano-4b.
 # After a restart run the same command again: finished runs are kept, an interrupted one has no result and starts over.
 set -euo pipefail
@@ -76,7 +76,7 @@ docker image inspect cerberus-sandbox:dotnet10-session >/dev/null 2>&1 || docker
 [ "$(swapon --show | wc -l)" -gt 0 ] || { fallocate -l 8G swapfile; chmod 600 swapfile; mkswap swapfile >/dev/null; swapon swapfile; sysctl -q vm.swappiness=10; } || echo "no swap"
 docker rm -f cerberus-llm >/dev/null 2>&1 || true
 docker run -d --name cerberus-llm -p 127.0.0.1:11434:8080 -v $W/models:/m:ro --entrypoint /app/llama-server $RUNNER \
-  -m /m/$MODEL.gguf --alias $MODEL --host 0.0.0.0 --port 8080 -c 98304 -ctk q8_0 -ctv q8_0 -fa on --cache-ram 0 -np 1 -t 4 --jinja --no-webui >/dev/null
+  -m /m/$MODEL.gguf --alias $MODEL --host 0.0.0.0 --port 8080 -c 98304 --cache-ram 0 -np 1 -t 4 --jinja --no-webui >/dev/null
 for i in $(seq 200); do curl -sf -m 3 http://127.0.0.1:11434/health >/dev/null && break; sleep 3; done; curl -sf -m 5 http://127.0.0.1:11434/health
 echo; echo "setup done $(date -u +%T), $(nproc) cores, $(lscpu | sed -n 's/^Model name: *//p')"
 cd src/autonomous-pr-fixer
@@ -84,7 +84,7 @@ export LLM_PROVIDER=local LLM_MODEL=$MODEL LLM_BASE_URL=http://127.0.0.1:11434/v
 export CERBERUS_SANDBOX=docker CERBERUS_SANDBOX_IMAGE=cerberus-sandbox:py3.11-session PYTHONUNBUFFERED=1
 export CERBERUS_SANDBOX_IMAGE_JAVA=cerberus-sandbox:java21-session CERBERUS_SANDBOX_IMAGE_CSHARP=cerberus-sandbox:dotnet10-session
 for CASE in "$@"; do
-  ID=rbl-$MODEL-$CASE; [ -f results/$ID/summary.json ] && ! grep -q '"final_status": *"SETUP_FAILURE"' results/$ID/task-results.jsonl && continue
+  ID=rbl2-$MODEL-$CASE; [ -f results/$ID/summary.json ] && ! grep -q '"final_status": *"SETUP_FAILURE"' results/$ID/task-results.jsonl && continue
   [ -d results/$ID ] && mv results/$ID results/$ID-interrupted-$(date +%s)
   echo "##### $CASE $(date -u +%T)"
   $W/venv/bin/python -m evaluation.real_bugs_languages --only $CASE --experiment-id $ID
@@ -94,7 +94,7 @@ $W/venv/bin/python - "$MODEL" "$@" <<'PY'
 import base64, glob, hashlib, json, lzma, sys
 out, model = {}, sys.argv[1]
 for case in sys.argv[2:]:
-    d = f"results/rbl-{model}-{case}"
+    d = f"results/rbl2-{model}-{case}"
     run, = (json.load(open(p)) for p in glob.glob(d + "/runs/*/agent_run.json"))
     out[case] = {
         "config": json.load(open(d + "/config.json")), "result": json.loads(open(d + "/task-results.jsonl").read()),

@@ -1,0 +1,19 @@
+== f16 (first trial) 02:34:10
+{'prompt_n': 7221, 'prompt_ms': 247479.41, 'prompt_per_second': 29.18, 'predicted_n': 48, 'predicted_per_second': 6.4}
+n_tokens =   2048, progress = 0.28, t =  61.44 s / 33.33 tokens per second
+n_tokens =   4096, progress = 0.57, t = 128.53 s / 31.87 tokens per second
+n_tokens =   6144, progress = 0.85, t = 203.23 s / 30.23 tokens per second
+n_tokens =   6705, progress = 0.93, t = 226.99 s / 29.54 tokens per second
+n_tokens =   7217, progress = 1.00, t = 247.00 s / 29.22 tokens per second
+VmRSS:	15033072 kB
+VmSwap:	    6864 kB
+== q8_0 + fa on (second run) 02:39:02
+{'prompt_n': 7221, 'prompt_ms': 504818.55, 'prompt_per_second': 14.3, 'predicted_n': 48, 'predicted_per_second': 4.92}
+n_tokens =   2048, progress = 0.28, t =  72.89 s / 28.10 tokens per second
+n_tokens =   4096, progress = 0.57, t = 180.27 s / 22.72 tokens per second
+n_tokens =   6144, progress = 0.85, t = 376.64 s / 16.31 tokens per second
+n_tokens =   6705, progress = 0.93, t = 441.64 s / 15.18 tokens per second
+n_tokens =   7217, progress = 1.00, t = 504.17 s / 14.31 tokens per second
+VmRSS:	15601948 kB
+VmSwap:	   47528 kB
+DONE 02:47:38
