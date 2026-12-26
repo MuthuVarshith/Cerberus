@@ -14,7 +14,9 @@ docker info >/dev/null 2>&1 || (setsid nohup dockerd > $W/dockerd.log 2>&1 &)
 for i in $(seq 60); do docker info >/dev/null 2>&1 && break; sleep 1; done; docker info >/dev/null
 [ -d src ] || git -C "$(git -C "$OLDPWD" rev-parse --show-toplevel 2>/dev/null || echo /home/user/Cerberus)" worktree add -q --detach $W/src $COMMIT
 git -C src checkout -q --detach $COMMIT; [ "$(git -C src rev-parse HEAD)" = "$COMMIT" ]
-[ -d venv ] || { python3.11 -m venv venv; venv/bin/pip install -q -r src/autonomous-pr-fixer/requirements.lock; }
+[ -d venv ] || python3.11 -m venv venv
+venv/bin/pip install -q -r src/autonomous-pr-fixer/requirements.lock  # also when the venv is from an earlier run: that one had no Java or C# parser
+venv/bin/python -c "import tree_sitter_java, tree_sitter_c_sharp"
 cat > fetch.py <<'PY'
 import hashlib, os, sys, threading, time, queue, httpx
 (repo, tag, want, out), n = sys.argv[1:], 12
@@ -82,7 +84,7 @@ export LLM_PROVIDER=local LLM_MODEL=$MODEL LLM_BASE_URL=http://127.0.0.1:11434/v
 export CERBERUS_SANDBOX=docker CERBERUS_SANDBOX_IMAGE=cerberus-sandbox:py3.11-session PYTHONUNBUFFERED=1
 export CERBERUS_SANDBOX_IMAGE_JAVA=cerberus-sandbox:java21-session CERBERUS_SANDBOX_IMAGE_CSHARP=cerberus-sandbox:dotnet10-session
 for CASE in "$@"; do
-  ID=rbl-$MODEL-$CASE; [ -f results/$ID/summary.json ] && continue
+  ID=rbl-$MODEL-$CASE; [ -f results/$ID/summary.json ] && ! grep -q '"final_status": *"SETUP_FAILURE"' results/$ID/task-results.jsonl && continue
   [ -d results/$ID ] && mv results/$ID results/$ID-interrupted-$(date +%s)
   echo "##### $CASE $(date -u +%T)"
   $W/venv/bin/python -m evaluation.real_bugs_languages --only $CASE --experiment-id $ID
