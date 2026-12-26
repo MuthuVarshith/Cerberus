@@ -57,8 +57,8 @@ their machine and started again from the beginning (`interrupted` in the results
 | markdown-it-py-44b9eac | the gate refused all three patches: GREEN_NOT_REACHED | 239,566 | 23 | 28 |
 
 - **The gate made a false admission here: 1 of 3** (95% interval 1% to 91%). The toolz patch returns early for an empty list.
-  An empty iterator or generator still raises `StopIteration`, which the upstream fix prevents. The reproduction test and the
-  hidden tests only use an empty list, so neither shows it. It was found by reading the patch and confirmed by running both
+  An empty iterator or generator still raises `StopIteration`, which the upstream fix prevents. For the empty case, the reproduction
+  test and the hidden tests only use a list, so neither shows it. It was found by reading the patch and confirmed by running both
   versions in the sandbox.
 - **The 4B model can do this work at all.** It ran on four bugs where a `gpt-oss-20b` patch had
   already been admitted in the first run, so this says nothing

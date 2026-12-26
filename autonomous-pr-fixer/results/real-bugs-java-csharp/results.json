@@ -1,0 +1,440 @@
+{
+ "commons-math-e0ad6a3": {
+  "attempts": [
+   {
+    "agent_tested_reproduction": true,
+    "attempt": 1,
+    "changed_files": [
+     "commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java"
+    ],
+    "diff": "diff --git a/commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java b/commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java\nindex 425d329..7d6a396 100644\n--- a/commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java\n+++ b/commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java\n@@ -208,11 +208,16 @@ public final class MathArrays {\n      */\n     public static int distance1(int[] p1, int[] p2) {\n         checkEqualLength(p1, p2);\n-        int sum = 0;\n+        long sum = 0L;\n         for (int i = 0; i < p1.length; i++) {\n-            sum += JdkMath.abs(p1[i] - p2[i]);\n+            long diff = (long) p1[i] - p2[i];\n+            long absDiff = JdkMath.abs(diff);\n+            sum += absDiff;\n+            if (sum > Integer.MAX_VALUE) {\n+                sum = Integer.MAX_VALUE;\n+            }\n         }\n-        return sum;\n+        return (int) sum;\n     }\n \n     /**\n@@ -280,7 +285,12 @@ public final class MathArrays {\n         checkEqualLength(p1, p2);\n         int max = 0;\n         for (int i = 0; i < p1.length; i++) {\n-            max = JdkMath.max(max, JdkMath.abs(p1[i] - p2[i]));\n+            long diff = (long) p1[i] - p2[i];\n+            long absDiff = JdkMath.abs(diff);\n+            if (absDiff > Integer.MAX_VALUE) {\n+                absDiff = Integer.MAX_VALUE;\n+            }\n+            max = JdkMath.max(max, (int) absDiff);\n         }\n         return max;\n     }\n",
+    "feedback": {
+     "allowed_files": [
+      "commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java",
+      "pattern:commons-math-legacy-core/**"
+     ],
+     "attempt": 1,
+     "changed_files": [
+      "commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java"
+     ],
+     "detail": "",
+     "duration_seconds": 387.46,
+     "failed_tests": [],
+     "failure_code": null,
+     "gate_run_id": "rbl2-gpt-oss-20b-commons-math-e0ad6a3-commons-math-e0ad6a3-g1",
+     "lines_added": 14,
+     "lines_deleted": 4,
+     "message": "",
+     "patch_applied": null,
+     "run_json_path": "/root/cerberus-eval/src/autonomous-pr-fixer/results/rbl2-gpt-oss-20b-commons-math-e0ad6a3/runs/rbl2-gpt-oss-20b-commons-math-e0ad6a3-commons-math-e0ad6a3/gate/rbl2-gpt-oss-20b-commons-math-e0ad6a3-commons-math-e0ad6a3-g1/run.json",
+     "stage": null,
+     "status": "ADMITTED",
+     "suggested_next_action": ""
+    }
+   }
+  ],
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 1500000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 10800,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "real-bugs-java-csharp-v1",
+   "experiment_id": "rbl2-gpt-oss-20b-commons-math-e0ad6a3",
+   "git_commit": "45639e08ed74bee02f7a1785b7090fd8a580c657",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.3",
+   "python": "3.11.18",
+   "started_utc": "2026-12-26T02:52:48.952439+00:00",
+   "task_ids": [
+    "commons-math-e0ad6a3"
+   ],
+   "task_sources": {
+    "commons-math-e0ad6a3": "https://github.com/apache/commons-math @ e253f396ba47 (upstream fix e0ad6a3ad34f, 2026-11-03)"
+   }
+  },
+  "failed_calls": [
+   [
+    "edit_file",
+    "INVALID_ARGUMENT",
+    "old_text occurs 2 times in commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java; "
+   ],
+   [
+    "edit_file",
+    "INVALID_ARGUMENT",
+    "old_text occurs 2 times in commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java; "
+   ],
+   [
+    "edit_file",
+    "INVALID_ARGUMENT",
+    "old_text occurs 2 times in commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java; "
+   ],
+   [
+    "edit_file",
+    "INVALID_ARGUMENT",
+    "old_text occurs 2 times in commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java; "
+   ]
+  ],
+  "interrupted": 0,
+  "llm_calls": 24,
+  "message": "Cerberus admitted the patch.",
+  "patch": "diff --git a/commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java b/commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java\nindex 425d329..7d6a396 100644\n--- a/commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java\n+++ b/commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java\n@@ -208,11 +208,16 @@ public final class MathArrays {\n      */\n     public static int distance1(int[] p1, int[] p2) {\n         checkEqualLength(p1, p2);\n-        int sum = 0;\n+        long sum = 0L;\n         for (int i = 0; i < p1.length; i++) {\n-            sum += JdkMath.abs(p1[i] - p2[i]);\n+            long diff = (long) p1[i] - p2[i];\n+            long absDiff = JdkMath.abs(diff);\n+            sum += absDiff;\n+            if (sum > Integer.MAX_VALUE) {\n+                sum = Integer.MAX_VALUE;\n+            }\n         }\n-        return sum;\n+        return (int) sum;\n     }\n \n     /**\n@@ -280,7 +285,12 @@ public final class MathArrays {\n         checkEqualLength(p1, p2);\n         int max = 0;\n         for (int i = 0; i < p1.length; i++) {\n-            max = JdkMath.max(max, JdkMath.abs(p1[i] - p2[i]));\n+            long diff = (long) p1[i] - p2[i];\n+            long absDiff = JdkMath.abs(diff);\n+            if (absDiff > Integer.MAX_VALUE) {\n+                absDiff = Integer.MAX_VALUE;\n+            }\n+            max = JdkMath.max(max, (int) absDiff);\n         }\n         return max;\n     }\n",
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 3878.67,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": "NOT_MEASURED",
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java"
+   ],
+   "hidden_check": "NOT_MEASURED",
+   "input_tokens": 391317,
+   "lines_added": 14,
+   "lines_deleted": 4,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 4152,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "commons-math-legacy-core/src/main/java/org/apache/commons/math4/legacy/core/MathArrays.java"
+   ],
+   "patch_generated": true,
+   "run_id": "rbl2-gpt-oss-20b-commons-math-e0ad6a3-commons-math-e0ad6a3",
+   "task_id": "commons-math-e0ad6a3",
+   "tool_calls": 24,
+   "tool_usage": {
+    "edit_file": 7,
+    "read_file": 9,
+    "run_test": 1,
+    "search_code": 6,
+    "submit_patch": 1
+   },
+   "total_tokens": 395469
+  },
+  "review": {
+   "note": "Computes in long and returns Integer.MAX_VALUE when the distance does not fit, as upstream does. The Javadoc is not updated.",
+   "verdict": "good"
+  }
+ },
+ "commons-validator-6cddb3c": {
+  "attempts": [
+   {
+    "agent_tested_reproduction": true,
+    "attempt": 1,
+    "changed_files": [
+     "src/main/java/org/apache/commons/validator/Form.java"
+    ],
+    "diff": "diff --git a/src/main/java/org/apache/commons/validator/Form.java b/src/main/java/org/apache/commons/validator/Form.java\nindex 63a6925..f110855 100644\n--- a/src/main/java/org/apache/commons/validator/Form.java\n+++ b/src/main/java/org/apache/commons/validator/Form.java\n@@ -221,7 +221,20 @@ public class Form implements Serializable {\n             if (parent != null) {\n                 if (!parent.isProcessed()) {\n                     // we want to go all the way up the tree\n-                    parent.process(constants, globalConstants, forms);\n+                    // NOTE: The order of arguments must match the contract of\n+                    // {@link Form#process(Map, Map, Map)}. The first map is the\n+                    // global constants and the second is the form-set specific\n+                    // constants.  The original code accidentally swapped\n+                    // these two maps when recursing into the parent form.\n+                    // This caused a parent form to resolve a constant using\n+                    // the form-set constants as if they were global values\n+                    // and vice\u2011versa.  The unit test\n+                    // ExtensionTest.testConstantOrderWhenExtending checks\n+                    // that a form-set constant overrides a global one for\n+                    // an extended form.  Because of the swapped arguments the\n+                    // override failed, leading to a test failure.  The\n+                    // corrected call below preserves the intended order.\n+                    parent.process(globalConstants, constants, forms);\n                 }\n                 for (final Field f : parent.getFields()) {\n                     // we want to be able to override any fields we like\n",
+    "feedback": {
+     "allowed_files": [
+      "src/main/java/org/apache/commons/validator/Form.java",
+      "pattern:src/**"
+     ],
+     "attempt": 1,
+     "changed_files": [
+      "src/main/java/org/apache/commons/validator/Form.java"
+     ],
+     "detail": "",
+     "duration_seconds": 154.9,
+     "failed_tests": [],
+     "failure_code": null,
+     "gate_run_id": "rbl2-gpt-oss-20b-commons-validator-6cddb3c-commons-validator-6cddb3c-g1",
+     "lines_added": 14,
+     "lines_deleted": 1,
+     "message": "",
+     "patch_applied": null,
+     "run_json_path": "/root/cerberus-eval/src/autonomous-pr-fixer/results/rbl2-gpt-oss-20b-commons-validator-6cddb3c/runs/rbl2-gpt-oss-20b-commons-validator-6cddb3c-commons-validator-6cddb3c/gate/rbl2-gpt-oss-20b-commons-validator-6cddb3c-commons-validator-6cddb3c-g1/run.json",
+     "stage": null,
+     "status": "ADMITTED",
+     "suggested_next_action": ""
+    }
+   }
+  ],
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 1500000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 10800,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "real-bugs-java-csharp-v1",
+   "experiment_id": "rbl2-gpt-oss-20b-commons-validator-6cddb3c",
+   "git_commit": "45639e08ed74bee02f7a1785b7090fd8a580c657",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.3",
+   "python": "3.11.18",
+   "started_utc": "2026-12-26T02:49:04.043289+00:00",
+   "task_ids": [
+    "commons-validator-6cddb3c"
+   ],
+   "task_sources": {
+    "commons-validator-6cddb3c": "https://github.com/apache/commons-validator @ f46670570921 (upstream fix 6cddb3cb1d85, 2026-06-25)"
+   }
+  },
+  "failed_calls": [
+   [
+    "run_test",
+    "INVALID_ARGUMENT",
+    "target must be the path of one test file"
+   ]
+  ],
+  "interrupted": 0,
+  "llm_calls": 9,
+  "message": "Cerberus admitted the patch.",
+  "patch": "diff --git a/src/main/java/org/apache/commons/validator/Form.java b/src/main/java/org/apache/commons/validator/Form.java\nindex 63a6925..f110855 100644\n--- a/src/main/java/org/apache/commons/validator/Form.java\n+++ b/src/main/java/org/apache/commons/validator/Form.java\n@@ -221,7 +221,20 @@ public class Form implements Serializable {\n             if (parent != null) {\n                 if (!parent.isProcessed()) {\n                     // we want to go all the way up the tree\n-                    parent.process(constants, globalConstants, forms);\n+                    // NOTE: The order of arguments must match the contract of\n+                    // {@link Form#process(Map, Map, Map)}. The first map is the\n+                    // global constants and the second is the form-set specific\n+                    // constants.  The original code accidentally swapped\n+                    // these two maps when recursing into the parent form.\n+                    // This caused a parent form to resolve a constant using\n+                    // the form-set constants as if they were global values\n+                    // and vice\u2011versa.  The unit test\n+                    // ExtensionTest.testConstantOrderWhenExtending checks\n+                    // that a form-set constant overrides a global one for\n+                    // an extended form.  Because of the swapped arguments the\n+                    // override failed, leading to a test failure.  The\n+                    // corrected call below preserves the intended order.\n+                    parent.process(globalConstants, constants, forms);\n                 }\n                 for (final Field f : parent.getFields()) {\n                     // we want to be able to override any fields we like\n",
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 1240.89,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": "NOT_MEASURED",
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "src/main/java/org/apache/commons/validator/Form.java"
+   ],
+   "hidden_check": "NOT_MEASURED",
+   "input_tokens": 89632,
+   "lines_added": 14,
+   "lines_deleted": 1,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 1001,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "src/main/java/org/apache/commons/validator/Form.java"
+   ],
+   "patch_generated": true,
+   "run_id": "rbl2-gpt-oss-20b-commons-validator-6cddb3c-commons-validator-6cddb3c",
+   "task_id": "commons-validator-6cddb3c",
+   "tool_calls": 8,
+   "tool_usage": {
+    "apply_patch": 1,
+    "git_diff": 1,
+    "read_file": 1,
+    "run_test": 2,
+    "search_code": 2,
+    "submit_patch": 1
+   },
+   "total_tokens": 90633
+  },
+  "review": {
+   "note": "The same change as the upstream fix, with a 13-line comment that is not needed.",
+   "verdict": "good"
+  }
+ },
+ "jcommander-c4fb1e9": {
+  "attempts": [
+   {
+    "agent_tested_reproduction": true,
+    "attempt": 1,
+    "changed_files": [
+     "src/main/java/com/beust/jcommander/converters/EnumConverter.java"
+    ],
+    "diff": "diff --git a/src/main/java/com/beust/jcommander/converters/EnumConverter.java b/src/main/java/com/beust/jcommander/converters/EnumConverter.java\nindex d6e98c8..6d95c84 100644\n--- a/src/main/java/com/beust/jcommander/converters/EnumConverter.java\n+++ b/src/main/java/com/beust/jcommander/converters/EnumConverter.java\n@@ -4,6 +4,7 @@ import com.beust.jcommander.IStringConverter;\n import com.beust.jcommander.ParameterException;\n \n import java.util.EnumSet;\n+import java.util.Locale;\n \n /**\n  * A converter to parse enums\n@@ -29,8 +30,10 @@ public class EnumConverter<T extends Enum<T>> implements IStringConverter<T> {\n   public T convert(String value) {\n     for (T constant : EnumSet.allOf(clazz)) {\n       // the toString method may be overridden, causing what is printed (or what user types) is different from it's declared name\n-      if (constant.name().equals(value) || constant.name().equals(value.toUpperCase())\n-          || constant.toString().equals(value) || constant.toString().equals(value.toUpperCase())) {\n+      String valueUpper = value.toUpperCase(Locale.ROOT);\n+      String constantToStringUpper = constant.toString().toUpperCase(Locale.ROOT);\n+      if (constant.name().equals(value) || constant.name().equals(valueUpper)\n+          || constant.toString().equals(value) || constantToStringUpper.equals(valueUpper)) {\n         return constant;\n       }\n     }\n",
+    "feedback": {
+     "allowed_files": [
+      "src/main/java/com/beust/jcommander/DefaultUsageFormatter.java",
+      "pattern:src/**"
+     ],
+     "attempt": 1,
+     "changed_files": [
+      "src/main/java/com/beust/jcommander/converters/EnumConverter.java"
+     ],
+     "detail": "",
+     "duration_seconds": 163.18,
+     "failed_tests": [],
+     "failure_code": null,
+     "gate_run_id": "rbl2-gpt-oss-20b-jcommander-c4fb1e9-jcommander-c4fb1e9-g1",
+     "lines_added": 5,
+     "lines_deleted": 2,
+     "message": "",
+     "patch_applied": null,
+     "run_json_path": "/root/cerberus-eval/src/autonomous-pr-fixer/results/rbl2-gpt-oss-20b-jcommander-c4fb1e9/runs/rbl2-gpt-oss-20b-jcommander-c4fb1e9-jcommander-c4fb1e9/gate/rbl2-gpt-oss-20b-jcommander-c4fb1e9-jcommander-c4fb1e9-g1/run.json",
+     "stage": null,
+     "status": "ADMITTED",
+     "suggested_next_action": ""
+    }
+   }
+  ],
+  "config": {
+   "config": {
+    "checkpoint_db": null,
+    "effort": "medium",
+    "input_price_per_mtok": 0.0,
+    "isolation": null,
+    "max_agent_tokens": 1500000,
+    "max_attempts": 3,
+    "max_cost_per_task": 1.25,
+    "max_evaluation_cost": 15.0,
+    "max_output_tokens": 16000,
+    "max_run_seconds": 10800,
+    "max_text_only_turns": 3,
+    "max_tool_calls": 50,
+    "max_tool_output_chars": 12000,
+    "min_seconds_between_calls": 0.0,
+    "model": "gpt-oss-20b",
+    "orchestrator": "loop",
+    "output_price_per_mtok": 0.0,
+    "provider": "local",
+    "repair_history": false,
+    "retrieval": null,
+    "review": false,
+    "review_policy": "all",
+    "seed": null,
+    "server_fallbacks": true,
+    "temperature": null,
+    "tool_timeout_seconds": 120
+   },
+   "dataset": "real-bugs-java-csharp-v1",
+   "experiment_id": "rbl2-gpt-oss-20b-jcommander-c4fb1e9",
+   "git_commit": "45639e08ed74bee02f7a1785b7090fd8a580c657",
+   "git_dirty": false,
+   "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+   "prompt_version": "p1.3",
+   "python": "3.11.18",
+   "started_utc": "2026-12-26T02:52:32.342525+00:00",
+   "task_ids": [
+    "jcommander-c4fb1e9"
+   ],
+   "task_sources": {
+    "jcommander-c4fb1e9": "https://github.com/cbeust/jcommander @ 10e3ed91d4b1 (upstream fix c4fb1e9e0d0c, 2026-09-19)"
+   }
+  },
+  "failed_calls": [
+   [
+    "edit_file",
+    "NOT_FOUND",
+    "old_text occurs 0 times in src/main/java/com/beust/jcommander/converters/EnumConverter.java; it must occur exactly once "
+   ],
+   [
+    "run_test",
+    "INVALID_ARGUMENT",
+    "target must be the path of one test file"
+   ],
+   [
+    "run_test",
+    "NOT_FOUND",
+    "src/test/java/com/beust/jcommander/ConvertersTest.java does not exist"
+   ],
+   [
+    "run_test",
+    "NOT_FOUND",
+    "src/test/java/com/beust/jcommander/converters/SetOfEnumTest.java does not exist"
+   ]
+  ],
+  "interrupted": 0,
+  "llm_calls": 15,
+  "message": "Cerberus admitted the patch.",
+  "patch": "diff --git a/src/main/java/com/beust/jcommander/converters/EnumConverter.java b/src/main/java/com/beust/jcommander/converters/EnumConverter.java\nindex d6e98c8..6d95c84 100644\n--- a/src/main/java/com/beust/jcommander/converters/EnumConverter.java\n+++ b/src/main/java/com/beust/jcommander/converters/EnumConverter.java\n@@ -4,6 +4,7 @@ import com.beust.jcommander.IStringConverter;\n import com.beust.jcommander.ParameterException;\n \n import java.util.EnumSet;\n+import java.util.Locale;\n \n /**\n  * A converter to parse enums\n@@ -29,8 +30,10 @@ public class EnumConverter<T extends Enum<T>> implements IStringConverter<T> {\n   public T convert(String value) {\n     for (T constant : EnumSet.allOf(clazz)) {\n       // the toString method may be overridden, causing what is printed (or what user types) is different from it's declared name\n-      if (constant.name().equals(value) || constant.name().equals(value.toUpperCase())\n-          || constant.toString().equals(value) || constant.toString().equals(value.toUpperCase())) {\n+      String valueUpper = value.toUpperCase(Locale.ROOT);\n+      String constantToStringUpper = constant.toString().toUpperCase(Locale.ROOT);\n+      if (constant.name().equals(value) || constant.name().equals(valueUpper)\n+          || constant.toString().equals(value) || constantToStringUpper.equals(valueUpper)) {\n         return constant;\n       }\n     }\n",
+  "result": {
+   "admitted": true,
+   "agent_claimed_success": true,
+   "attempts": 1,
+   "cost_usd": 0.0,
+   "duration_seconds": 890.56,
+   "failure_code": null,
+   "failure_stage": null,
+   "false_admission": "NOT_MEASURED",
+   "final_status": "ADMITTED",
+   "gate_results": [
+    "ADMITTED"
+   ],
+   "ground_truth_files": [
+    "src/main/java/com/beust/jcommander/converters/EnumConverter.java"
+   ],
+   "hidden_check": "NOT_MEASURED",
+   "input_tokens": 87609,
+   "lines_added": 5,
+   "lines_deleted": 2,
+   "localization_success": true,
+   "model": "gpt-oss-20b",
+   "note": "",
+   "output_tokens": 1660,
+   "patch_apply_failures": 0,
+   "patch_files": [
+    "src/main/java/com/beust/jcommander/converters/EnumConverter.java"
+   ],
+   "patch_generated": true,
+   "run_id": "rbl2-gpt-oss-20b-jcommander-c4fb1e9-jcommander-c4fb1e9",
+   "task_id": "jcommander-c4fb1e9",
+   "tool_calls": 15,
+   "tool_usage": {
+    "edit_file": 3,
+    "find_symbol": 1,
+    "read_file": 2,
+    "read_test": 1,
+    "run_test": 6,
+    "search_code": 1,
+    "submit_patch": 1
+   },
+   "total_tokens": 89269
+  },
+  "review": {
+   "note": "Fixes the Turkish locale, but also ignores upper and lower case in the text of the enum value. For an enum with the values m and M, \"M\" now gives m; the original code and the upstream fix give M (run in the sandbox on all three versions). A false admission that the test suite does not show.",
+   "verdict": "bad"
+  }
+ }
+}

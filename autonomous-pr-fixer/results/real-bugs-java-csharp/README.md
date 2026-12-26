@@ -10,9 +10,9 @@
 
 | Bug | Language | Result | Tokens | Model calls | Minutes |
 | --- | --- | --- | ---: | ---: | ---: |
-| commons-validator-6cddb3c | Java | fixed | VTOK | VCALL | VMIN |
-| commons-math-e0ad6a3 | Java | fixed | MTOK | MCALL | MMIN |
-| jcommander-c4fb1e9 | Java | admitted, **but breaks another case** | JTOK | JCALL | JMIN |
+| commons-validator-6cddb3c | Java | fixed | 90,633 | 9 | 21 |
+| commons-math-e0ad6a3 | Java | fixed | 395,469 | 24 | 65 |
+| jcommander-c4fb1e9 | Java | admitted, **but breaks another case** | 89,269 | 15 | 15 |
 
 - **The gate made a false admission.** The JCommander patch fixes the reported bug and also ignores upper and lower case in the
   text of the enum value. For an enum with the values `m` and `M`, `M` now gives `m`. The original code and the upstream fix
